@@ -22,6 +22,12 @@ pub fn run() {
                 export_dir: data_dir.join("exports"),
             });
             app.manage(lab_commands::LabState::new(core_content::bundled_labs()?));
+            // E2E 빌드: 창이 다른 앱에 가려져 hidden이 되면 웹뷰가 그리기(rAF)를 멈춰 xterm 같은 화면이 갱신되지 않는다.
+            #[cfg(feature = "e2e")]
+            if let Some(w) = app.get_webview_window("main") {
+                w.set_always_on_top(true)?;
+                w.set_focus()?;
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
