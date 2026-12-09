@@ -16,3 +16,10 @@ export function summarize({ courses, completions }: Learning) {
     next: lessons.find((l) => !done.has(l.id)),
   };
 }
+
+/** 과정과 이어지는 실습(없으면 키 없음). 콘텐츠 정의에 연결 필드가 생기면 그쪽으로 옮긴다. */
+export const courseLab: Record<string, string> = {
+  "linux-terminal": "terminal-basics",
+  "log-reading": "auth-log-hunt",
+  "sql-injection": "mock-login-sqli",
+};

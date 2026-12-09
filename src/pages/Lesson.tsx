@@ -1,12 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, FlaskConical } from "lucide-react";
 import { Link, useParams } from "react-router";
+import { Breadcrumb } from "@/components/Breadcrumb";
+import { LessonSteps } from "@/components/LessonSteps";
 import { Markdown } from "@/components/Markdown";
 import { QueryState } from "@/components/QueryState";
 import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
 import { completeLesson, openLesson } from "@/lib/api";
-import { summarize, useLearning } from "@/lib/learning";
+import { useLabs } from "@/lib/labs";
+import { courseLab, summarize, useLearning } from "@/lib/learning";
 import { cn } from "@/lib/utils";
 
 export function Lesson() {
@@ -18,6 +21,7 @@ export function Lesson() {
 function LessonView({ lessonId }: { lessonId: string }) {
   const client = useQueryClient();
   const learning = useLearning();
+  const labs = useLabs().data ?? [];
   const body = useQuery({
     queryKey: ["lesson", lessonId],
     queryFn: async () => {
@@ -37,78 +41,127 @@ function LessonView({ lessonId }: { lessonId: string }) {
   const index = lessons.findIndex((l) => l.id === lessonId);
   const lesson = lessons[index];
   if (!lesson) return <p role="alert">{ko.lesson.notFound}</p>;
-  const prev = lessons[index - 1];
-  const next = lessons[index + 1];
+  const prev = lessons[index - 1]?.course === lesson.course ? lessons[index - 1] : undefined;
+  const next = lessons[index + 1]?.course === lesson.course ? lessons[index + 1] : undefined;
+  const lab = labs.find((l) => l.id === courseLab[lesson.course.id]);
+  const courseLessons = lesson.course.lessons;
+  const nth = courseLessons.findIndex((l) => l.id === lessonId) + 1;
 
   return (
-    <div className="flex gap-6">
-      <nav aria-label={ko.lesson.tocLabel} className="w-52 shrink-0">
-        <Link to="/learning" className="mb-2 block text-muted hover:text-primary">
-          {ko.lesson.backToList}
-        </Link>
-        <h2 className="mb-1 font-semibold">{lesson.course.title}</h2>
-        <ol>
-          {lesson.course.lessons.map((l) => (
-            <li key={l.id}>
-              <Link
-                to={`/learning/${l.id}`}
-                aria-current={l.id === lessonId ? "page" : undefined}
-                className={cn(
-                  "flex items-center gap-2 rounded-md px-2 py-1 text-secondary hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent",
-                  l.id === lessonId && "bg-raised text-primary",
-                )}
-              >
-                <span className="flex-1">{l.title}</span>
-                {done.has(l.id) && (
-                  <Check className="size-3.5 text-success" aria-label={ko.lesson.done} />
-                )}
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </nav>
+    <div>
+      <Breadcrumb
+        items={[
+          { label: ko.nav.learning, to: "/learning" },
+          { label: lesson.course.title, to: `/learning/course/${lesson.course.id}` },
+          { label: lesson.title },
+        ]}
+      />
+      <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
+        <nav
+          aria-label={ko.lesson.tocLabel}
+          className="hidden w-60 shrink-0 self-start rounded-md border border-border bg-panel p-2 lg:sticky lg:top-0 lg:block"
+        >
+          <h2 className="px-2 pt-1 pb-2 font-semibold">{lesson.course.title}</h2>
+          <LessonSteps lessons={courseLessons} done={done} activeId={lessonId} compact />
+        </nav>
 
-      <article className="max-w-2xl min-w-0 flex-1">
-        <h1 className="mb-1 text-[1.25rem] font-semibold">{lesson.title}</h1>
-        <p className="mb-4 text-muted">{ko.common.minutes(lesson.minutes)}</p>
-        {body.data === undefined ? (
-          <QueryState isError={body.isError} retry={body.refetch} />
-        ) : (
-          <Markdown>{body.data}</Markdown>
-        )}
-
-        <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-border pt-4">
-          {done.has(lessonId) ? (
-            <p role="status" className="flex items-center gap-1 text-success">
-              <Check className="size-4" aria-hidden />
-              {ko.lesson.completed}
-            </p>
+        <article className="min-w-0 max-w-[70ch] flex-1">
+          <p className="mb-1 text-muted">
+            {ko.lesson.position(nth, courseLessons.length)} · {ko.common.minutes(lesson.minutes)}
+          </p>
+          <h1 className="mb-5 text-[1.5rem] leading-snug font-semibold">{lesson.title}</h1>
+          {body.data === undefined ? (
+            <QueryState isError={body.isError} retry={body.refetch} />
           ) : (
-            <Button
-              onClick={() => complete.mutate()}
-              disabled={body.data === undefined || complete.isPending}
-            >
-              {ko.lesson.complete}
-            </Button>
+            <Markdown>{body.data}</Markdown>
           )}
-          {complete.isError && (
-            <p role="alert" className="text-danger">
-              {ko.lesson.completeError}
-            </p>
-          )}
-          <span className="flex-1" />
-          {prev && (
-            <Button asChild variant="ghost">
-              <Link to={`/learning/${prev.id}`}>{ko.lesson.prev}</Link>
-            </Button>
-          )}
-          {next && (
-            <Button asChild variant="ghost">
-              <Link to={`/learning/${next.id}`}>{ko.lesson.next}</Link>
-            </Button>
-          )}
-        </div>
-      </article>
+
+          <div className="mt-10 grid gap-3 border-t border-border pt-6">
+            {done.has(lessonId) ? (
+              <p
+                role="status"
+                className="flex h-12 items-center justify-center gap-2 rounded-md border border-success/50 text-[0.9375rem] font-semibold text-success"
+              >
+                <Check className="size-5" aria-hidden />
+                {ko.lesson.completed}
+              </p>
+            ) : (
+              <Button
+                className="h-12 text-[0.9375rem]"
+                onClick={() => complete.mutate()}
+                disabled={body.data === undefined || complete.isPending}
+              >
+                {ko.lesson.complete}
+              </Button>
+            )}
+            {complete.isError && (
+              <p role="alert" className="text-danger">
+                {ko.lesson.completeError}
+              </p>
+            )}
+            <div className="grid gap-3 sm:grid-cols-2">
+              {prev ? (
+                <NavCard
+                  to={`/learning/${prev.id}`}
+                  label={ko.lesson.prev}
+                  title={prev.title}
+                  icon="prev"
+                />
+              ) : (
+                <span />
+              )}
+              {next && (
+                <NavCard
+                  to={`/learning/${next.id}`}
+                  label={ko.lesson.next}
+                  title={next.title}
+                  icon="next"
+                />
+              )}
+            </div>
+            {!next && lab && (
+              <div className="rounded-md border border-accent/50 bg-panel p-4">
+                <p className="mb-3 text-secondary">{ko.lesson.lastLesson}</p>
+                <Button asChild className="h-12 w-full text-[0.9375rem]">
+                  <Link to={`/practice/${lab.id}`}>
+                    <FlaskConical className="size-4" aria-hidden />
+                    {ko.lesson.practiceLabel(lab.title)}
+                  </Link>
+                </Button>
+              </div>
+            )}
+          </div>
+        </article>
+      </div>
     </div>
+  );
+}
+
+function NavCard({
+  to,
+  label,
+  title,
+  icon,
+}: {
+  to: string;
+  label: string;
+  title: string;
+  icon: "prev" | "next";
+}) {
+  const Icon = icon === "prev" ? ArrowLeft : ArrowRight;
+  return (
+    <Link
+      to={to}
+      className={cn(
+        "flex min-h-14 items-center gap-3 rounded-md border border-border bg-panel px-4 py-2 hover:bg-raised",
+        icon === "next" && "flex-row-reverse text-right sm:col-start-2",
+      )}
+    >
+      <Icon className="size-4 shrink-0 text-muted" aria-hidden />
+      <span className="min-w-0 flex-1">
+        <span className="block text-muted">{label}</span>
+        <span className="block truncate font-semibold">{title}</span>
+      </span>
+    </Link>
   );
 }
