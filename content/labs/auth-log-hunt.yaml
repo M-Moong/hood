@@ -1,0 +1,134 @@
+id: auth-log-hunt
+title: 로그 읽기 — auth.log에서 무차별 대입 흔적 찾기
+summary: 가짜 서버 로그에서 로그인 실패가 몰린 IP를 찾고, 그 IP가 결국 들어왔는지 확인합니다.
+order: 2
+minutes: 15
+intro: |
+  서버 `hood-server`의 로그인 기록 `/var/log/auth.log`가 있다. 새벽에 이상한 일이 있었다는 신고가 들어왔다.
+
+  **무차별 대입(brute force)**은 비밀번호를 수없이 바꿔 가며 계속 로그인을 시도하는 공격이다. 흔적은 로그에 남는다.
+  같은 IP에서 짧은 시간에 `Failed password`가 줄줄이 나온다면 사람이 아니라 프로그램일 가능성이 크다.
+
+  - 로그 파일은 길다. `head`, `tail`, `grep`, `wc`로 필요한 부분만 골라 보자.
+  - 이 로그는 **가짜**다. IP 주소는 문서용으로 예약된 주소라 실제 누구의 것도 아니다.
+  - 답은 홈 폴더(`~`)에 파일로 적는다. 예: `echo 값 > 파일이름`
+user: student
+cwd: /home/student
+groups:
+  - { name: student, gid: 1000 }
+  - { name: adm, gid: 4 }
+  - { name: deploy, gid: 1001 }
+users:
+  - { name: student, uid: 1000, gid: 1000, groups: [adm] }
+  - { name: deploy, uid: 1001, gid: 1001 }
+files:
+  - { path: /home/student, dir: true }
+  - { path: /var/log, dir: true, owner: root, group: root }
+  - path: /var/log/auth.log
+    owner: root
+    group: adm
+    mode: "640"
+    content: |
+      Dec  9 00:17:01 hood-server CRON[1123]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec  9 00:17:01 hood-server CRON[1135]: pam_unix(cron:session): session closed for user root
+      Dec  9 01:17:01 hood-server CRON[1163]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec  9 01:17:01 hood-server CRON[1169]: pam_unix(cron:session): session closed for user root
+      Dec  9 02:17:01 hood-server CRON[1176]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec  9 02:17:01 hood-server CRON[1213]: pam_unix(cron:session): session closed for user root
+      Dec  9 03:12:22 hood-server sshd[1563]: Failed password for root from 203.0.113.77 port 40100 ssh2
+      Dec  9 03:12:28 hood-server sshd[1580]: Failed password for root from 203.0.113.77 port 40108 ssh2
+      Dec  9 03:12:43 hood-server sshd[1620]: Invalid user admin from 203.0.113.77 port 40116
+      Dec  9 03:12:44 hood-server sshd[1626]: Failed password for invalid user admin from 203.0.113.77 port 40116 ssh2
+      Dec  9 03:12:58 hood-server sshd[1666]: Invalid user test from 203.0.113.77 port 40124
+      Dec  9 03:12:59 hood-server sshd[1694]: Failed password for invalid user test from 203.0.113.77 port 40124 ssh2
+      Dec  9 03:13:04 hood-server sshd[1711]: Invalid user oracle from 203.0.113.77 port 40132
+      Dec  9 03:13:05 hood-server sshd[1716]: Failed password for invalid user oracle from 203.0.113.77 port 40132 ssh2
+      Dec  9 03:13:18 hood-server sshd[1727]: Invalid user ubuntu from 203.0.113.77 port 40140
+      Dec  9 03:13:19 hood-server sshd[1748]: Failed password for invalid user ubuntu from 203.0.113.77 port 40140 ssh2
+      Dec  9 03:13:30 hood-server sshd[1760]: Failed password for root from 203.0.113.77 port 40148 ssh2
+      Dec  9 03:13:43 hood-server sshd[1770]: Invalid user postgres from 203.0.113.77 port 40156
+      Dec  9 03:13:44 hood-server sshd[1809]: Failed password for invalid user postgres from 203.0.113.77 port 40156 ssh2
+      Dec  9 03:13:53 hood-server sshd[1847]: Failed password for deploy from 203.0.113.77 port 40164 ssh2
+      Dec  9 03:14:11 hood-server sshd[1861]: Invalid user user from 203.0.113.77 port 40172
+      Dec  9 03:14:12 hood-server sshd[1870]: Failed password for invalid user user from 203.0.113.77 port 40172 ssh2
+      Dec  9 03:14:26 hood-server sshd[1909]: Failed password for root from 203.0.113.77 port 40180 ssh2
+      Dec  9 03:14:41 hood-server sshd[1924]: Invalid user admin from 203.0.113.77 port 40188
+      Dec  9 03:14:42 hood-server sshd[1950]: Failed password for invalid user admin from 203.0.113.77 port 40188 ssh2
+      Dec  9 03:14:48 hood-server sshd[1988]: Invalid user git from 203.0.113.77 port 40196
+      Dec  9 03:14:49 hood-server sshd[1995]: Failed password for invalid user git from 203.0.113.77 port 40196 ssh2
+      Dec  9 03:15:03 hood-server sshd[2001]: Failed password for deploy from 203.0.113.77 port 40204 ssh2
+      Dec  9 03:15:17 hood-server sshd[2017]: Invalid user ftp from 203.0.113.77 port 40212
+      Dec  9 03:15:18 hood-server sshd[2051]: Failed password for invalid user ftp from 203.0.113.77 port 40212 ssh2
+      Dec  9 03:15:33 hood-server sshd[2088]: Failed password for root from 203.0.113.77 port 40220 ssh2
+      Dec  9 03:15:44 hood-server sshd[2111]: Invalid user www-data from 203.0.113.77 port 40228
+      Dec  9 03:15:45 hood-server sshd[2143]: Failed password for invalid user www-data from 203.0.113.77 port 40228 ssh2
+      Dec  9 03:15:59 hood-server sshd[2175]: Invalid user admin from 203.0.113.77 port 40236
+      Dec  9 03:16:00 hood-server sshd[2201]: Failed password for invalid user admin from 203.0.113.77 port 40236 ssh2
+      Dec  9 03:16:09 hood-server sshd[2219]: Invalid user pi from 203.0.113.77 port 40244
+      Dec  9 03:16:10 hood-server sshd[2233]: Failed password for invalid user pi from 203.0.113.77 port 40244 ssh2
+      Dec  9 03:16:26 hood-server sshd[2251]: Failed password for deploy from 203.0.113.77 port 40252 ssh2
+      Dec  9 03:16:32 hood-server sshd[2290]: Failed password for root from 203.0.113.77 port 40260 ssh2
+      Dec  9 03:16:41 hood-server sshd[2326]: Failed password for root from 203.0.113.77 port 40268 ssh2
+      Dec  9 03:16:53 hood-server sshd[2350]: Invalid user admin from 203.0.113.77 port 40276
+      Dec  9 03:16:54 hood-server sshd[2381]: Failed password for invalid user admin from 203.0.113.77 port 40276 ssh2
+      Dec  9 03:17:01 hood-server CRON[1222]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec  9 03:17:01 hood-server CRON[1248]: pam_unix(cron:session): session closed for user root
+      Dec  9 03:17:03 hood-server sshd[2388]: Invalid user test from 203.0.113.77 port 40284
+      Dec  9 03:17:04 hood-server sshd[2398]: Failed password for invalid user test from 203.0.113.77 port 40284 ssh2
+      Dec  9 03:17:17 hood-server sshd[2427]: Invalid user oracle from 203.0.113.77 port 40292
+      Dec  9 03:17:18 hood-server sshd[2440]: Failed password for invalid user oracle from 203.0.113.77 port 40292 ssh2
+      Dec  9 03:17:35 hood-server sshd[2464]: Invalid user ubuntu from 203.0.113.77 port 40300
+      Dec  9 03:17:36 hood-server sshd[2476]: Failed password for invalid user ubuntu from 203.0.113.77 port 40300 ssh2
+      Dec  9 03:17:55 hood-server sshd[2510]: Failed password for root from 203.0.113.77 port 40308 ssh2
+      Dec  9 03:18:06 hood-server sshd[2515]: Invalid user postgres from 203.0.113.77 port 40316
+      Dec  9 03:18:07 hood-server sshd[2522]: Failed password for invalid user postgres from 203.0.113.77 port 40316 ssh2
+      Dec  9 03:18:24 hood-server sshd[2560]: Failed password for deploy from 203.0.113.77 port 40324 ssh2
+      Dec  9 03:18:38 hood-server sshd[2583]: Invalid user user from 203.0.113.77 port 40332
+      Dec  9 03:18:39 hood-server sshd[2607]: Failed password for invalid user user from 203.0.113.77 port 40332 ssh2
+      Dec  9 03:18:55 hood-server sshd[2632]: Failed password for root from 203.0.113.77 port 40340 ssh2
+      Dec  9 03:19:09 hood-server sshd[2666]: Invalid user admin from 203.0.113.77 port 40348
+      Dec  9 03:19:10 hood-server sshd[2706]: Failed password for invalid user admin from 203.0.113.77 port 40348 ssh2
+      Dec  9 03:19:27 hood-server sshd[2738]: Invalid user git from 203.0.113.77 port 40356
+      Dec  9 03:19:28 hood-server sshd[2745]: Failed password for invalid user git from 203.0.113.77 port 40356 ssh2
+      Dec  9 03:19:46 hood-server sshd[2753]: Failed password for deploy from 203.0.113.77 port 40364 ssh2
+      Dec  9 03:20:00 hood-server sshd[2773]: Accepted password for deploy from 203.0.113.77 port 40888 ssh2
+      Dec  9 03:20:00 hood-server sshd[2806]: pam_unix(sshd:session): session opened for user deploy(uid=1001) by (uid=0)
+      Dec  9 04:17:01 hood-server CRON[1288]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec  9 04:17:01 hood-server CRON[1294]: pam_unix(cron:session): session closed for user root
+      Dec  9 05:17:01 hood-server CRON[1329]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec  9 05:17:01 hood-server CRON[1345]: pam_unix(cron:session): session closed for user root
+      Dec  9 08:02:11 hood-server sshd[1350]: Accepted password for student from 192.0.2.50 port 51022 ssh2
+      Dec  9 08:02:11 hood-server sshd[1358]: pam_unix(sshd:session): session opened for user student(uid=1000) by (uid=0)
+      Dec  9 12:40:03 hood-server sshd[1388]: Failed password for student from 198.51.100.23 port 44012 ssh2
+      Dec  9 12:40:09 hood-server sshd[1417]: Failed password for student from 198.51.100.23 port 44014 ssh2
+      Dec  9 12:40:15 hood-server sshd[1424]: Failed password for student from 198.51.100.23 port 44018 ssh2
+      Dec  9 12:40:31 hood-server sshd[1442]: Accepted password for student from 198.51.100.23 port 44020 ssh2
+      Dec  9 14:05:44 hood-server sshd[1450]: Invalid user guest from 192.0.2.14 port 38811
+      Dec  9 14:05:46 hood-server sshd[1488]: Failed password for invalid user guest from 192.0.2.14 port 38811 ssh2
+      Dec  9 14:06:02 hood-server sshd[1518]: Failed password for invalid user guest from 192.0.2.14 port 38815 ssh2
+      Dec  9 18:30:00 hood-server sshd[1524]: Received disconnect from 192.0.2.50 port 51022:11: disconnected by user
+  - path: /var/log/README.txt
+    owner: root
+    group: root
+    content: |
+      이 서버의 로그 폴더입니다. auth.log는 로그인 기록입니다.
+goals:
+  - id: open-log
+    text: "auth.log를 열어 내용을 본다 (cat, head, tail)"
+    check: { type: ran, arg: auth.log }
+  - id: filter-failed
+    text: "로그인 실패 줄만 골라 본다 (grep Failed)"
+    check: { type: ran, command: grep, arg: failed }
+  - id: find-ip
+    text: "실패가 가장 많이 몰린 IP를 ~/answer.txt에 적는다"
+    check: { type: file_text, path: /home/student/answer.txt, equals: 203.0.113.77 }
+  - id: find-account
+    text: "그 IP가 로그인에 성공한 계정 이름을 ~/account.txt에 적는다"
+    check: { type: file_text, path: /home/student/account.txt, equals: deploy }
+hints:
+  - "먼저 `ls /var/log`로 로그 폴더를 보거라. 우리가 볼 파일은 `auth.log`, 누가 로그인하려 했는지의 기록이다."
+  - "전부 읽으려 들지 마라. `head -n 5 /var/log/auth.log`로 앞부분, `tail -n 5 /var/log/auth.log`로 끝부분만 먼저 보아라. 한 줄이 어떤 모양인지 익혀라."
+  - "로그인 실패는 `Failed password`라고 적힌다. `grep Failed /var/log/auth.log`로 걸러라. 대소문자가 헷갈리면 `-i`를 붙인다."
+  - "걸러낸 줄에서 `from` 뒤의 IP를 보아라. 같은 IP가 몇 초 간격으로 줄줄이 나온다면… 사람의 손이 아니다."
+  - "후보 IP를 정했으면 `grep Failed /var/log/auth.log | grep 후보IP | wc -l`로 개수를 세어 다른 IP와 비교해라. 확신이 서면 `echo IP > answer.txt`."
+  - "그 IP가 결국 들어왔을까? `grep Accepted /var/log/auth.log | grep 후보IP`. `for` 뒤가 계정 이름이다. `echo 계정 > account.txt`로 적어라."

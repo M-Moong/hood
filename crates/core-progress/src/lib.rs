@@ -8,11 +8,14 @@ use std::{
 };
 
 /// 순서대로 적용한다. `PRAGMA user_version` = 적용한 개수. 배포된 항목은 고치지 말고 뒤에 추가한다.
-const MIGRATIONS: &[&str] = &["
+const MIGRATIONS: &[&str] = &[
+    "
     CREATE TABLE completions (lesson_id TEXT PRIMARY KEY, completed_at INTEGER NOT NULL);
     CREATE TABLE recent (lesson_id TEXT PRIMARY KEY, viewed_at INTEGER NOT NULL);
     CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-"];
+",
+    "CREATE TABLE lab_completions (lab_id TEXT PRIMARY KEY, completed_at INTEGER NOT NULL);",
+];
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
@@ -60,6 +63,14 @@ pub struct Entry {
     pub at: i64,
 }
 
+/// 실습 하나의 완료 기록. `at`은 Unix epoch 밀리초.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LabEntry {
+    pub lab_id: String,
+    pub at: i64,
+}
+
 fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -94,6 +105,29 @@ impl Store {
             params![lesson_id, now_ms()],
         )?;
         Ok(())
+    }
+
+    /// 실습을 완료로 기록한다. 처음 완료한 시각을 유지한다.
+    pub fn complete_lab(&self, lab_id: &str) -> Result<()> {
+        self.conn.execute(
+            "INSERT OR IGNORE INTO lab_completions VALUES (?1, ?2)",
+            params![lab_id, now_ms()],
+        )?;
+        Ok(())
+    }
+
+    /// 최신순.
+    pub fn lab_completions(&self) -> Result<Vec<LabEntry>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT lab_id, completed_at FROM lab_completions ORDER BY completed_at DESC, rowid DESC",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok(LabEntry {
+                lab_id: r.get(0)?,
+                at: r.get(1)?,
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
     pub fn touch_recent(&self, lesson_id: &str) -> Result<()> {
@@ -153,6 +187,7 @@ impl Store {
             "exportedAt": at,
             "completions": self.completions()?,
             "recent": self.recent()?,
+            "labCompletions": self.lab_completions()?,
             "settings": self.settings()?,
         });
         fs::create_dir_all(dir)?;
@@ -162,10 +197,10 @@ impl Store {
         Ok(path)
     }
 
-    /// 완료 기록·최근 학습·설정을 모두 지운다. 내보낸 파일은 남는다.
+    /// 완료 기록·실습 완료·최근 학습·설정을 모두 지운다. 내보낸 파일은 남는다.
     pub fn reset(&mut self) -> Result<()> {
         let tx = self.conn.transaction()?;
-        tx.execute_batch("DELETE FROM completions; DELETE FROM recent; DELETE FROM settings;")?;
+        tx.execute_batch("DELETE FROM completions; DELETE FROM recent; DELETE FROM settings; DELETE FROM lab_completions;")?;
         tx.commit()?;
         Ok(())
     }
@@ -229,6 +264,24 @@ mod tests {
     }
 
     #[test]
+    fn lab_completion_keeps_first_time_and_survives_reopen() {
+        let dir = temp("labs");
+        let db = dir.join("hood.db");
+        let store = Store::open(&db).unwrap();
+        assert!(store.lab_completions().unwrap().is_empty());
+        store.complete_lab("a").unwrap();
+        store.complete_lab("b").unwrap();
+        let first = store.lab_completions().unwrap();
+        store.complete_lab("a").unwrap();
+        assert_eq!(store.lab_completions().unwrap(), first);
+        drop(store);
+        let store = Store::open(&db).unwrap();
+        assert_eq!(store.lab_completions().unwrap(), first);
+        assert_eq!(first.len(), 2);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn migrates_once_and_rejects_newer_schema() {
         let dir = temp("migrate");
         let db = dir.join("hood.db");
@@ -250,16 +303,19 @@ mod tests {
         let dir = temp("export");
         let mut store = Store::open(&dir.join("hood.db")).unwrap();
         store.complete("a").unwrap();
+        store.complete_lab("lab-a").unwrap();
         store.touch_recent("a").unwrap();
         store.set_settings(LIGHT).unwrap();
         let path = store.export(&dir.join("exports")).unwrap();
         let json: serde_json::Value =
             serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
         assert_eq!(json["completions"][0]["lessonId"], "a");
+        assert_eq!(json["labCompletions"][0]["labId"], "lab-a");
         assert_eq!(json["settings"]["fontSize"], "large");
 
         store.reset().unwrap();
         assert!(store.completions().unwrap().is_empty());
+        assert!(store.lab_completions().unwrap().is_empty());
         assert!(store.recent().unwrap().is_empty());
         assert_eq!(store.settings().unwrap(), Settings::default());
         assert!(path.exists());

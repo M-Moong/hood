@@ -1,0 +1,670 @@
+use crate::*;
+
+fn file(path: &str, content: &str, mode: &str, owner: &str, group: &str) -> FileDef {
+    FileDef {
+        path: path.into(),
+        dir: false,
+        content: content.into(),
+        mode: Some(mode.into()),
+        owner: Some(owner.into()),
+        group: Some(group.into()),
+    }
+}
+
+fn dir(path: &str, mode: &str, owner: &str, group: &str) -> FileDef {
+    FileDef {
+        dir: true,
+        ..file(path, "", mode, owner, group)
+    }
+}
+
+fn goal(id: &str, check: Check) -> GoalDef {
+    GoalDef {
+        id: id.into(),
+        text: id.into(),
+        check,
+    }
+}
+
+fn lab() -> LabDef {
+    LabDef {
+        id: "t".into(),
+        title: "T".into(),
+        summary: "s".into(),
+        order: 1,
+        minutes: 1,
+        intro: "i".into(),
+        user: "student".into(),
+        cwd: "/home/student".into(),
+        groups: vec![
+            GroupDef {
+                name: "student".into(),
+                gid: 1000,
+            },
+            GroupDef {
+                name: "adm".into(),
+                gid: 4,
+            },
+            GroupDef {
+                name: "guest".into(),
+                gid: 1001,
+            },
+        ],
+        users: vec![
+            UserDef {
+                name: "student".into(),
+                uid: 1000,
+                gid: 1000,
+                groups: vec!["adm".into()],
+            },
+            UserDef {
+                name: "guest".into(),
+                uid: 1001,
+                gid: 1001,
+                groups: vec![],
+            },
+        ],
+        files: vec![
+            dir("/home/student", "755", "student", "student"),
+            file(
+                "/home/student/a.txt",
+                "hello\nworld\nHello again\n",
+                "644",
+                "student",
+                "student",
+            ),
+            file("/home/student/.hidden", "h\n", "644", "student", "student"),
+            dir("/home/student/docs", "755", "student", "student"),
+            file(
+                "/home/student/docs/n.txt",
+                "Foo\nbar\nfoo\n",
+                "644",
+                "student",
+                "student",
+            ),
+            dir("/srv", "755", "root", "root"),
+            file("/srv/private.txt", "root only\n", "600", "root", "root"),
+            file("/srv/adm.txt", "adm can read\n", "640", "root", "adm"),
+            file("/srv/guest.txt", "guest\n", "600", "guest", "guest"),
+            dir("/srv/locked", "700", "root", "root"),
+            file("/srv/locked/x.txt", "x\n", "644", "root", "root"),
+        ],
+        goals: vec![
+            goal(
+                "moved",
+                Check::FileExists {
+                    path: "/home/student/docs/a.txt".into(),
+                },
+            ),
+            goal(
+                "mode",
+                Check::Mode {
+                    path: "/home/student/docs/a.txt".into(),
+                    mode: "600".into(),
+                },
+            ),
+            goal(
+                "ran",
+                Check::Ran {
+                    command: Some("grep".into()),
+                    arg: Some("HELLO".into()),
+                },
+            ),
+        ],
+        hints: vec!["첫째".into(), "둘째".into()],
+    }
+}
+
+fn session() -> Session {
+    Session::new(&lab(), Limits::default()).unwrap()
+}
+
+fn run(s: &mut Session, line: &str) -> String {
+    s.run(line).text
+}
+
+#[test]
+fn basics_prompt_identity() {
+    let mut s = session();
+    assert_eq!(s.prompt(), "student@hood:~$ ");
+    assert_eq!(run(&mut s, "pwd"), "/home/student\n");
+    assert_eq!(run(&mut s, "whoami"), "student\n");
+    assert_eq!(
+        run(&mut s, "id"),
+        "uid=1000(student) gid=1000(student) groups=1000(student),4(adm)\n"
+    );
+    run(&mut s, "cd docs");
+    assert_eq!(s.prompt(), "student@hood:~/docs$ ");
+    run(&mut s, "cd /srv");
+    assert_eq!(s.prompt(), "student@hood:/srv$ ");
+    assert_eq!(run(&mut s, ""), "");
+    assert_eq!(run(&mut s, "   "), "");
+}
+
+#[test]
+fn ls_variants() {
+    let mut s = session();
+    assert_eq!(run(&mut s, "ls"), "a.txt\ndocs\n");
+    assert_eq!(run(&mut s, "ls -a"), ".\n..\na.txt\ndocs\n.hidden\n");
+    let long = run(&mut s, "ls -l");
+    let lines: Vec<_> = long.lines().collect();
+    assert_eq!(
+        lines[0],
+        "-rw-r--r-- 1 student student   24 Dec  9 09:00 a.txt"
+    );
+    assert_eq!(
+        lines[1],
+        "drwxr-xr-x 2 student student 4096 Dec  9 09:00 docs"
+    );
+    assert_eq!(run(&mut s, "ls -la docs | wc -l"), "3\n");
+    assert_eq!(run(&mut s, "ls a.txt docs"), "a.txt\n\ndocs:\nn.txt\n");
+    assert!(run(&mut s, "ls /nope").contains("cannot access '/nope': No such file or directory"));
+    assert!(run(&mut s, "ls /srv/locked").contains("Permission denied"));
+    assert!(run(&mut s, "ls -z").contains("invalid option"));
+    assert_eq!(
+        run(&mut s, "ls -l /srv/private.txt"),
+        "-rw------- 1 root root 10 Dec  9 09:00 /srv/private.txt\n"
+    );
+}
+
+#[test]
+fn cd_and_paths() {
+    let mut s = session();
+    run(&mut s, "cd docs");
+    assert_eq!(run(&mut s, "pwd"), "/home/student/docs\n");
+    run(&mut s, "cd ..");
+    run(&mut s, "cd ./docs/../docs/.");
+    assert_eq!(run(&mut s, "pwd"), "/home/student/docs\n");
+    run(&mut s, "cd");
+    assert_eq!(run(&mut s, "pwd"), "/home/student\n");
+    run(&mut s, "cd /");
+    run(&mut s, "cd ~/docs");
+    assert_eq!(run(&mut s, "pwd"), "/home/student/docs\n");
+    assert!(run(&mut s, "cd /nope").contains("No such file"));
+    assert!(run(&mut s, "cd /srv/locked").contains("Permission denied"));
+    assert!(run(&mut s, "cd n.txt").contains("Not a directory"));
+    assert_eq!(run(&mut s, "pwd"), "/home/student/docs\n");
+    run(&mut s, "cd ../../..");
+    assert_eq!(run(&mut s, "pwd"), "/\n");
+    run(&mut s, "cd ../..");
+    assert_eq!(run(&mut s, "pwd"), "/\n");
+}
+
+#[test]
+fn cat_echo_redirect_quotes_pipes() {
+    let mut s = session();
+    assert_eq!(run(&mut s, "cat a.txt docs/n.txt | wc -l"), "6\n");
+    assert_eq!(run(&mut s, "echo   hi   there"), "hi there\n");
+    assert_eq!(
+        run(&mut s, "echo \"hi   there\" 'x  y'"),
+        "hi   there x  y\n"
+    );
+    assert_eq!(run(&mut s, "echo -n hi"), "hi");
+    assert_eq!(run(&mut s, "echo one > f.txt"), "");
+    run(&mut s, "echo two >> f.txt");
+    assert_eq!(run(&mut s, "cat f.txt"), "one\ntwo\n");
+    run(&mut s, "echo three > f.txt");
+    assert_eq!(run(&mut s, "cat f.txt"), "three\n");
+    assert_eq!(
+        run(&mut s, "cat nofile"),
+        "cat: nofile: No such file or directory\n  → 그런 파일이나 폴더가 없어요. ls로 이름과 위치를 확인해 보세요.\n"
+    );
+    // 오류는 파이프로 흐르지 않고 화면에 보인다.
+    assert!(run(&mut s, "cat nofile | wc -l").contains("No such file"));
+    assert!(run(&mut s, "cat nofile | wc -l").ends_with("0\n"));
+    assert!(run(&mut s, "cat docs").contains("Is a directory"));
+    assert!(run(&mut s, "echo x > /srv/new").contains("Permission denied"));
+    assert!(run(&mut s, "echo x > docs").contains("Is a directory"));
+    assert!(run(&mut s, "echo x > /nope/f").contains("No such file"));
+    assert_eq!(run(&mut s, "echo a | cat | cat"), "a\n");
+    assert!(run(&mut s, "cat").contains("파일 이름"));
+}
+
+#[test]
+fn mkdir_touch_cp_mv_rm() {
+    let mut s = session();
+    run(&mut s, "mkdir a/b/c");
+    assert_eq!(
+        run(&mut s, "mkdir a/b/c"),
+        "mkdir: cannot create directory 'a/b/c': No such file or directory\n  → 그런 파일이나 폴더가 없어요. ls로 이름과 위치를 확인해 보세요.\n"
+    );
+    run(&mut s, "mkdir -p a/b/c");
+    run(&mut s, "mkdir -p a/b/c");
+    assert!(run(&mut s, "mkdir docs").contains("File exists"));
+    run(&mut s, "touch a/new.txt");
+    assert_eq!(run(&mut s, "ls a"), "b\nnew.txt\n");
+    run(&mut s, "touch a.txt");
+    assert_eq!(run(&mut s, "cat a.txt | wc -c"), "24\n");
+
+    run(&mut s, "cp a.txt b.txt");
+    assert_eq!(run(&mut s, "cat b.txt | head -1"), "hello\n");
+    run(&mut s, "cp a.txt docs");
+    assert_eq!(run(&mut s, "ls docs"), "a.txt\nn.txt\n");
+    assert!(run(&mut s, "cp docs d2").contains("-r"));
+    run(&mut s, "cp -r docs d2");
+    assert_eq!(run(&mut s, "ls d2"), "a.txt\nn.txt\n");
+    assert!(run(&mut s, "cp a.txt a.txt").contains("same file"));
+    assert!(run(&mut s, "cp -r docs docs/in").contains("itself"));
+    assert!(run(&mut s, "cp /srv/private.txt .").contains("Permission denied"));
+    assert!(run(&mut s, "cp a.txt b.txt docs/nope").contains("not a directory"));
+    assert!(run(&mut s, "cp a.txt").contains("원본과 대상"));
+
+    run(&mut s, "mv b.txt c.txt");
+    assert!(run(&mut s, "cat b.txt").contains("No such file"));
+    run(&mut s, "mv c.txt a");
+    assert_eq!(run(&mut s, "ls a"), "b\nc.txt\nnew.txt\n");
+    run(&mut s, "mv a d3");
+    assert_eq!(run(&mut s, "ls d3"), "b\nc.txt\nnew.txt\n");
+    assert!(run(&mut s, "mv /srv/adm.txt .").contains("Permission denied"));
+    assert!(run(&mut s, "mv d3 d3/b").contains("itself"));
+    assert!(run(&mut s, "mv nope x").contains("No such file"));
+    assert!(run(&mut s, "mv docs a.txt").contains("Not a directory"));
+
+    assert!(run(&mut s, "rm d3").contains("Is a directory"));
+    assert!(run(&mut s, "rm d3").contains("rm -r"));
+    assert_eq!(run(&mut s, "rm -r d3"), "");
+    assert!(run(&mut s, "ls d3").contains("No such file"));
+    assert!(run(&mut s, "rm nope").contains("No such file"));
+    assert_eq!(run(&mut s, "rm -f nope"), "");
+    assert_eq!(
+        run(&mut s, "rm c.txt a.txt"),
+        "rm: cannot remove 'c.txt': No such file or directory\n  → 그런 파일이나 폴더가 없어요. ls로 이름과 위치를 확인해 보세요.\n"
+    );
+    assert!(run(&mut s, "ls a.txt").contains("No such file"));
+    // 지금 있는 폴더와 맨 위는 지울 수 없다.
+    assert!(run(&mut s, "rm -rf /").contains("지울 수 없어요"));
+    assert!(run(&mut s, "rm -rf .").contains("지울 수 없어요"));
+    assert!(run(&mut s, "rm -rf ../..").contains("지울 수 없어요"));
+    assert!(run(&mut s, "mv ../student /tmpx").contains("옮길 수 없어요"));
+    assert!(run(&mut s, "rm /srv/private.txt").contains("Permission denied"));
+    assert!(run(&mut s, "rm").contains("지울 대상"));
+}
+
+#[test]
+fn chmod_changes_what_can_be_read_and_written() {
+    let mut s = session();
+    run(&mut s, "chmod 000 a.txt");
+    assert!(run(&mut s, "cat a.txt").contains("Permission denied"));
+    assert!(run(&mut s, "echo x >> a.txt").contains("Permission denied"));
+    run(&mut s, "chmod 444 a.txt");
+    assert!(run(&mut s, "cat a.txt").contains("hello"));
+    assert!(run(&mut s, "echo x >> a.txt").contains("Permission denied"));
+    run(&mut s, "chmod u+w a.txt");
+    assert_eq!(run(&mut s, "echo x >> a.txt"), "");
+    assert!(run(&mut s, "ls -l a.txt").starts_with("-rw-r--r--"));
+    run(&mut s, "chmod go-r,u=rwx a.txt");
+    assert!(run(&mut s, "ls -l a.txt").starts_with("-rwx------"));
+    run(&mut s, "chmod +x a.txt");
+    assert!(run(&mut s, "ls -l a.txt").starts_with("-rwx--x--x"));
+    run(&mut s, "chmod 0644 a.txt");
+    assert!(run(&mut s, "ls -l a.txt").starts_with("-rw-r--r--"));
+    run(&mut s, "chmod 600 a.txt docs/n.txt");
+    assert!(run(&mut s, "ls -l docs").starts_with("-rw-------"));
+    // 폴더 권한: x가 없으면 들어갈 수 없다.
+    run(&mut s, "chmod 600 docs");
+    assert!(run(&mut s, "cd docs").contains("Permission denied"));
+    assert!(run(&mut s, "cat docs/n.txt").contains("Permission denied"));
+    run(&mut s, "chmod 755 docs");
+    assert!(run(&mut s, "cat docs/n.txt").contains("Foo"));
+    // 쓰기 권한이 없는 폴더에는 새 파일을 못 만든다.
+    run(&mut s, "chmod 555 docs");
+    assert!(run(&mut s, "touch docs/z").contains("Permission denied"));
+    assert!(run(&mut s, "rm docs/n.txt").contains("Permission denied"));
+    // 주인이 아니면 바꿀 수 없다.
+    assert!(run(&mut s, "chmod 777 /srv/adm.txt").contains("Operation not permitted"));
+    // 잘못된 모드.
+    for bad in [
+        "chmod 999 a.txt",
+        "chmod rwx a.txt",
+        "chmod u+q a.txt",
+        "chmod 7777 a.txt",
+    ] {
+        assert!(run(&mut s, bad).contains("invalid mode"), "{bad}");
+    }
+    assert!(run(&mut s, "chmod 644").contains("모드와 파일"));
+    assert!(run(&mut s, "chmod 644 nope").contains("No such file"));
+}
+
+#[test]
+fn group_permission_uses_supplementary_groups() {
+    let mut s = session();
+    assert_eq!(run(&mut s, "cat /srv/adm.txt"), "adm can read\n");
+    assert!(run(&mut s, "cat /srv/private.txt").contains("Permission denied"));
+    assert!(run(&mut s, "cat /srv/guest.txt").contains("Permission denied"));
+}
+
+#[test]
+fn grep_head_tail_wc() {
+    let mut s = session();
+    assert_eq!(run(&mut s, "grep hello a.txt"), "hello\n");
+    assert_eq!(run(&mut s, "grep -i hello a.txt"), "hello\nHello again\n");
+    assert_eq!(
+        run(&mut s, "grep -n -i hello a.txt"),
+        "1:hello\n3:Hello again\n"
+    );
+    assert_eq!(
+        run(&mut s, "grep -in hello a.txt"),
+        "1:hello\n3:Hello again\n"
+    );
+    assert_eq!(run(&mut s, "grep -v hello a.txt"), "world\nHello again\n");
+    assert_eq!(run(&mut s, "grep -vi hello a.txt"), "world\n");
+    assert_eq!(run(&mut s, "grep wor a.txt docs/n.txt"), "a.txt:world\n");
+    assert_eq!(
+        run(&mut s, "grep -i foo a.txt docs/n.txt"),
+        "docs/n.txt:Foo\ndocs/n.txt:foo\n"
+    );
+    assert_eq!(run(&mut s, "cat a.txt | grep world"), "world\n");
+    assert_eq!(run(&mut s, "grep \"Hello again\" a.txt"), "Hello again\n");
+    assert_eq!(run(&mut s, "grep zzz a.txt"), "");
+    assert_eq!(run(&mut s, "grep zzz a.txt | wc -l"), "0\n");
+    assert!(run(&mut s, "grep x nope").contains("No such file"));
+    assert!(run(&mut s, "grep").contains("찾을 글자"));
+    assert!(run(&mut s, "grep -E x a.txt").contains("-i -n -v"));
+    assert!(run(&mut s, "grep x").contains("파일 이름"));
+
+    assert_eq!(run(&mut s, "head -n 1 a.txt"), "hello\n");
+    assert_eq!(run(&mut s, "head -1 a.txt"), "hello\n");
+    assert_eq!(run(&mut s, "head -n2 a.txt"), "hello\nworld\n");
+    assert_eq!(run(&mut s, "tail -n 1 a.txt"), "Hello again\n");
+    assert_eq!(run(&mut s, "tail -2 a.txt"), "world\nHello again\n");
+    assert_eq!(run(&mut s, "tail a.txt | wc -l"), "3\n");
+    assert_eq!(run(&mut s, "head -n 0 a.txt"), "");
+    assert_eq!(
+        run(&mut s, "head -n 1 a.txt docs/n.txt"),
+        "==> a.txt <==\nhello\n\n==> docs/n.txt <==\nFoo\n"
+    );
+    assert!(run(&mut s, "head -n x a.txt").contains("숫자"));
+
+    assert_eq!(run(&mut s, "wc -l a.txt"), "3 a.txt\n");
+    assert_eq!(run(&mut s, "wc -w a.txt"), "4 a.txt\n");
+    assert_eq!(run(&mut s, "wc -c a.txt"), "24 a.txt\n");
+    assert_eq!(run(&mut s, "wc a.txt"), " 3  4 24 a.txt\n");
+    assert_eq!(run(&mut s, "cat a.txt | wc -l"), "3\n");
+    assert_eq!(
+        run(&mut s, "wc -l a.txt docs/n.txt"),
+        "3 a.txt\n3 docs/n.txt\n6 total\n"
+    );
+}
+
+#[test]
+fn history_clear_help_and_unknown() {
+    let mut s = session();
+    run(&mut s, "pwd");
+    run(&mut s, "nonsense");
+    assert_eq!(
+        run(&mut s, "history"),
+        "    1  pwd\n    2  nonsense\n    3  history\n"
+    );
+    assert!(s.run("clear").clear);
+    assert!(!s.run("pwd").clear);
+    assert!(run(&mut s, "help").contains("chmod"));
+
+    let u = run(&mut s, "foo");
+    assert!(u.starts_with("bash: foo: command not found"));
+    assert!(u.contains("help"));
+    assert!(run(&mut s, "sl").contains("'ls'"));
+    assert!(run(&mut s, "cta a.txt").contains("'cat'"));
+    assert!(run(&mut s, "chmdo").contains("'chmod'"));
+    let n = run(&mut s, "curl http://example.com");
+    assert!(n.contains("네트워크"));
+    assert!(!run(&mut s, "sudo ls").contains("'ls'을"));
+    assert!(run(&mut s, "./run.sh").contains("command not found"));
+    assert!(run(&mut s, "id root").contains("id만"));
+}
+
+#[test]
+fn limits_are_enforced() {
+    let mut s = session();
+    assert!(run(&mut s, &"a".repeat(1025)).contains("너무 길어요"));
+    assert!(run(&mut s, &"a".repeat(1024)).contains("command not found"));
+    assert!(run(&mut s, "echo a\u{1b}[2J").contains("제어 문자"));
+    assert!(run(&mut s, "echo a\nls").contains("제어 문자"));
+    assert!(run(&mut s, "cat a.txt | ".repeat(9).trim_end_matches("| ")).contains("8개"));
+    assert!(run(&mut s, &format!("cd {}", "a/".repeat(40))).contains("Path too deep"));
+    assert!(run(&mut s, &format!("touch {}", "x".repeat(300))).contains("File name too long"));
+    // 기록은 상한까지만 보관한다.
+    for i in 0..250 {
+        run(&mut s, &format!("echo {i}"));
+    }
+    assert!(run(&mut s, "history").lines().count() <= 200);
+}
+
+#[test]
+fn output_and_disk_are_capped() {
+    let limits = Limits {
+        max_output: 100,
+        max_bytes: 400,
+        max_nodes: 20,
+        ..Limits::default()
+    };
+    let mut s = Session::new(&lab(), limits).unwrap();
+    run(
+        &mut s,
+        "echo 0123456789012345678901234567890123456789 > big.txt",
+    );
+    for _ in 0..4 {
+        run(&mut s, "cat big.txt >> big2.txt");
+    }
+    let out = run(&mut s, "cat big2.txt big2.txt big2.txt");
+    assert!(out.len() < 100 + 100, "{}", out.len());
+    assert!(out.contains("잘라") || out.contains("출력이 너무"));
+    // 디스크가 가득 차면 쓰기가 실패하고 기존 내용은 남는다.
+    let before = run(&mut s, "cat big.txt");
+    let mut full = false;
+    for _ in 0..20 {
+        full |= run(&mut s, "cat big.txt >> big.txt").contains("No space left");
+        full |= run(
+            &mut s,
+            "echo 0123456789012345678901234567890123456789 >> big.txt",
+        )
+        .contains("No space left");
+    }
+    assert!(full);
+    assert!(run(&mut s, "cat big.txt").starts_with(before.trim_end()));
+    // 파일 개수도 제한한다.
+    let mut nodes_full = false;
+    for i in 0..20 {
+        nodes_full |= run(&mut s, &format!("touch f{i}")).contains("No space left");
+    }
+    assert!(nodes_full);
+    // 초기 파일 정의가 한도를 넘으면 세션을 만들 수 없다.
+    let tiny = Limits {
+        max_nodes: 3,
+        ..Limits::default()
+    };
+    assert!(Session::new(&lab(), tiny).is_err());
+}
+
+#[test]
+fn sessions_are_isolated_and_reset_recreates() {
+    let def = lab();
+    let mut a = Session::new(&def, Limits::default()).unwrap();
+    let mut b = Session::new(&def, Limits::default()).unwrap();
+    run(&mut a, "rm a.txt");
+    run(&mut a, "mkdir only-a");
+    run(&mut a, "cd docs");
+    assert!(run(&mut b, "ls").contains("a.txt"));
+    assert!(!run(&mut b, "ls").contains("only-a"));
+    assert_eq!(run(&mut b, "pwd"), "/home/student\n");
+    assert_eq!(
+        run(&mut b, "history"),
+        "    1  ls\n    2  ls\n    3  pwd\n    4  history\n"
+    );
+    // 초기화 = 새 세션: 파일·위치·기록·목표·힌트가 모두 처음으로 돌아간다.
+    run(&mut a, "mv n.txt a.txt");
+    a.next_hint();
+    let mut a = Session::new(&def, Limits::default()).unwrap();
+    assert_eq!(run(&mut a, "ls"), "a.txt\ndocs\n");
+    assert_eq!(a.goals(), [false; 3]);
+    assert_eq!((a.hints_shown(), a.hints_total()), (0, 2));
+}
+
+#[test]
+fn goals_are_sticky_and_hints_reveal_in_order() {
+    let mut s = session();
+    assert_eq!(s.goals(), [false, false, false]);
+    run(&mut s, "cp a.txt docs/a.txt");
+    assert_eq!(s.goals(), [true, false, false]);
+    run(&mut s, "chmod 600 docs/a.txt");
+    run(&mut s, "cat a.txt | grep -i hello");
+    assert_eq!(s.goals(), [true, true, true]);
+    assert!(s.is_complete());
+    run(&mut s, "rm docs/a.txt");
+    assert!(s.is_complete());
+    assert_eq!(s.next_hint(), Some("첫째"));
+    assert_eq!(s.next_hint(), Some("둘째"));
+    assert_eq!(s.next_hint(), None);
+    assert_eq!(s.hints_shown(), 2);
+}
+
+#[test]
+fn ran_check_ignores_failed_commands() {
+    let mut s = session();
+    run(&mut s, "grep -i hello nofile");
+    assert!(!s.goals()[2]);
+    run(&mut s, "echo hello | grep hello");
+    assert!(s.goals()[2]);
+}
+
+#[test]
+fn bad_definitions_are_rejected() {
+    let check = |f: fn(&mut LabDef)| {
+        let mut d = lab();
+        f(&mut d);
+        Session::new(&d, Limits::default())
+            .err()
+            .unwrap_or_else(|| panic!("거절되어야 함"))
+            .0
+    };
+    assert!(check(|d| d.id = "Bad_Id".into()).contains("id"));
+    assert!(check(|d| d.user = "nobody".into()).contains("user"));
+    assert!(check(|d| d.cwd = "relative".into()).contains("절대"));
+    assert!(check(|d| d.cwd = "/nope".into()).contains("cwd"));
+    assert!(check(|d| d.goals.clear()).contains("목표"));
+    assert!(check(|d| d.goals[1].id = d.goals[0].id.clone()).contains("중복"));
+    assert!(check(|d| d.files[1].mode = Some("999".into())).contains("mode"));
+    assert!(check(|d| d.files[1].owner = Some("ghost".into())).contains("owner"));
+    assert!(check(|d| d.files[1].path = "/home/student/docs/n.txt".into()).contains("n.txt"));
+    assert!(check(|d| d.files[1].path = "no-slash".into()).contains("no-slash"));
+    assert!(check(|d| d.users[0].uid = 0).contains("사용자"));
+    assert!(check(|d| d.users[0].groups = vec!["ghost".into()]).contains("ghost"));
+    assert!(
+        check(|d| d.goals[1].check = Check::Mode {
+            path: "/a".into(),
+            mode: "9".into()
+        })
+        .contains("mode")
+    );
+    assert!(
+        check(|d| d.goals[2].check = Check::Ran {
+            command: None,
+            arg: None
+        })
+        .contains("ran")
+    );
+    assert!(check(|d| d.hints = vec![" ".into()]).contains("힌트"));
+}
+
+#[test]
+fn engine_source_has_no_host_access() {
+    // 금지 토큰은 조각으로 이어 붙여 이 파일 자신이 검색에 걸리지 않게 한다.
+    let banned = [
+        concat!("std::", "process"),
+        concat!("Command", "::new"),
+        concat!("std::", "net"),
+        concat!("std::", "fs"),
+        concat!("std::", "env"),
+        concat!("std::", "os"),
+        concat!("reqw", "est"),
+        concat!("Tcp", "Stream"),
+        concat!("Udp", "Socket"),
+        concat!("tok", "io"),
+        concat!("File", "::open"),
+        concat!("File", "::create"),
+        concat!("libc", "::"),
+    ];
+    let sources = [
+        include_str!("lib.rs"),
+        include_str!("cmds.rs"),
+        include_str!("def.rs"),
+        include_str!("parse.rs"),
+        include_str!("session.rs"),
+        include_str!("vfs.rs"),
+        include_str!("../Cargo.toml"),
+    ];
+    for src in sources {
+        for token in banned {
+            assert!(!src.contains(token), "금지된 호스트 접근 코드: {token}");
+        }
+    }
+}
+
+#[test]
+fn arbitrary_input_never_panics_or_escapes_limits() {
+    let tokens = [
+        "ls",
+        "cd",
+        "cat",
+        "echo",
+        "mkdir",
+        "touch",
+        "mv",
+        "cp",
+        "rm",
+        "chmod",
+        "grep",
+        "head",
+        "tail",
+        "wc",
+        "-r",
+        "-rf",
+        "-l",
+        "-a",
+        "-n",
+        "-i",
+        "-v",
+        "|",
+        ">",
+        ">>",
+        "'",
+        "\"",
+        "\\",
+        "~",
+        "..",
+        ".",
+        "/",
+        "a",
+        "docs",
+        "a.txt",
+        "/srv/locked",
+        "한글",
+        "\u{1F600}",
+        "600",
+        "u+x",
+        "999",
+        "-5",
+        "--",
+        "-",
+        "*",
+        "$",
+        ";",
+        " ",
+        "  ",
+    ];
+    let mut seed = 0x2545_f491_u64;
+    let mut next = move || {
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (seed >> 33) as usize
+    };
+    let mut s = session();
+    for _ in 0..4000 {
+        let line: Vec<_> = (0..next() % 8)
+            .map(|_| tokens[next() % tokens.len()])
+            .collect();
+        let out = s.run(&line.join(" "));
+        assert!(out.text.len() < Limits::default().max_output + 200);
+        assert!(s.prompt().ends_with("$ "));
+    }
+}

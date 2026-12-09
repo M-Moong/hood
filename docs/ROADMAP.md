@@ -19,6 +19,8 @@
 
 진행 메모: 학습 플랫폼 기반(콘텐츠 로더, SQLite 진행도·설정, Learning Center, Dashboard, Progress, Settings)을 구현했다. 위 표의 Phase 3(마스킹·로그·policy), 7(온보딩·로그 내보내기)의 나머지와 실습(Phase 5·6)은 남아 있다.
 
+실습 엔진·Practice Lab 1차: Rust VFS·셸 명령 20개·환경 생명주기·한도, 실습 2개(터미널 기초, auth.log)와 Practice Lab UI·진행도 기록을 구현했다(Phase 5·6 일부). Mock HTTP 시뮬레이터, SQL 인젝션 실습, 실습 E2E, 외부 접속 0건 E2E 검증은 남아 있다.
+
 ## 승인 게이트 (BRIEF)
 
 스택 주요 변경, 대규모 데이터 구조 변경, 데이터 삭제, 보안 경계·권한 확대, 대규모 아키텍처 변경, 외부 네트워크 정책 변경은 구현 전 오너 승인. 컨테이너·VM 도입, 실제 파일 접근 도입도 해당.

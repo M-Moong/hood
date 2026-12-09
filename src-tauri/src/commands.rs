@@ -16,7 +16,7 @@ pub struct AppState {
 }
 
 impl AppState {
-    fn store(&self) -> MutexGuard<'_, Store> {
+    pub(crate) fn store(&self) -> MutexGuard<'_, Store> {
         // 트랜잭션은 drop 시 롤백되므로 poison 뒤에도 계속 써도 된다.
         self.store.lock().unwrap_or_else(|e| e.into_inner())
     }

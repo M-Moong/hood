@@ -32,6 +32,14 @@ cargo test --workspace
 - 정의하지 않은 키, 중복 id·order, 빈 본문은 거부한다. `cargo test -p core-content`로 확인.
 - 빌드 때 바이너리에 번들한다(`crates/core-content/build.rs`). 원시 HTML은 렌더링하지 않고 링크·이미지는 글자로만 보인다.
 
+## 실습 정의
+
+- `content/labs/<id>.yaml` (파일 이름 = `id`). 정의하지 않은 키는 거부한다. 필드: `id`, `title`, `summary`, `order`, `minutes`, `intro`(마크다운), `user`, `cwd`, `groups`, `users`, `files`, `goals`, `hints`.
+- `files`: `path`(절대 경로), `dir`, `content`, `mode`("640" 같은 8진수 문자열), `owner`, `group`. 소유자 기본값은 실습 사용자. 상위 폴더는 root 소유로 자동 생성되므로 소유자가 중요한 폴더는 먼저 적는다.
+- `goals[].check.type`: `cwd` `dir_exists` `file_exists` `missing` `mode` `file_text` `ran` `all`(`checks` 목록). `ran`은 성공한 명령의 이름(`command`)과 인자 일부(`arg`, 대소문자 무시)로 판정한다.
+- 로드할 때 초기 파일시스템을 실제로 만들어 검증한다. `cargo test -p core-content -p core-lab-env`로 확인. 두 실습은 `crates/core-lab-env/tests/labs.rs`가 명령 시퀀스로 끝까지 푼다.
+- 안전: 실습 안의 명령은 Rust 시뮬레이터만 해석한다. 엔진 크레이트에서 `grep -rn "std::process\|Command::new\|std::net\|reqwest" crates/core-lab-engine`는 결과가 없어야 한다.
+
 ## 로컬 데이터
 
 앱 데이터 폴더(macOS: `~/Library/Application Support/app.hood.desktop/`)의 `hood.db`. JSON 내보내기는 같은 폴더의 `exports/`에 쓴다.
