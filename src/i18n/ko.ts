@@ -7,6 +7,10 @@ export const ko = {
     practice: "Practice Lab",
     progress: "Progress",
     settings: "Settings",
+    groupLearn: "학습",
+    collapse: "메뉴 접기",
+    expand: "메뉴 펼치기",
+    here: "현재 위치",
   },
   common: {
     loading: "불러오는 중…",
@@ -77,8 +81,15 @@ export const ko = {
     resetError: "초기화하지 못했습니다.",
   },
   settings: {
-    fontSize: "글꼴 크기",
-    fontSizes: { small: "작게", medium: "보통", large: "크게" },
+    fontSize: "화면 크기",
+    fontSizeHint: "Cmd(Ctrl) + / − / 0 으로도 바꿀 수 있어요.",
+    fontSizes: {
+      small: "작게",
+      medium: "보통",
+      large: "크게",
+      xlarge: "더 크게",
+      xxlarge: "가장 크게",
+    },
     saveError: "설정을 저장하지 못했습니다.",
   },
   practice: {

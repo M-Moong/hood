@@ -2,24 +2,25 @@
 
 /* 디자인 토큰: docs/DESIGN_SYSTEM.md §3. 보라빛 검정 surface + 진홍 accent. */
 :root {
-  --bg: #0b0910;
-  --panel: #15121b;
-  --raised: #1d1925;
-  --overlay: #26222e;
-  --border: #33303c;
+  /* 표면 단계: bg(바탕) < panel(카드·사이드바·제목 바) < raised(hover·선택) < overlay(팝업·트랙). */
+  --bg: #1a1722;
+  --panel: #242030;
+  --raised: #2f2a3b;
+  --overlay: #3b3548;
+  --border: #4a4458;
   --accent: #e5383b;
   --accent-solid: #c92a2d;
   --accent-hover: #ff4d4f;
   /* 진홍 버튼 hover. 흰 글자 대비 4.5:1 이상 유지(#e5383b는 4.23이라 못 씀). */
   --accent-solid-hover: #d6302f;
   /* 입력 칸 테두리. 배경 대비 3:1 이상(WCAG 1.4.11). 장식용 --border와 구분. */
-  --control-border: #76707f;
-  --text-primary: #ece9f2;
-  --text-secondary: #b3adc0;
-  --text-muted: #8d869b;
+  --control-border: #8a8398;
+  --text-primary: #f3f1f8;
+  --text-secondary: #c9c3d6;
+  --text-muted: #a8a1b8;
   --success: #3fb97f;
   --warning: #e0a63a;
-  --danger: #ff6b6d;
+  --danger: #ff7b7d;
   --info: #5aa9e6;
   color-scheme: dark;
 }

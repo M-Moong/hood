@@ -18,16 +18,16 @@
 
 | 조합 | 대비 | 결과 | 조치 |
 |---|---|---|---|
-| primary/secondary/muted 글자 × bg·panel·raised | 4.6 이상(muted×raised 4.7) | 통과 | — |
-| success·warning·danger·info 글자 × bg·panel | 5 이상 | 통과 | — |
+| primary/secondary/muted 글자 × bg·panel·raised | 5.58 이상(muted×raised 5.58, secondary 8.09 이상) | 통과 | 2026-12-09 표면을 밝히며 토큰 재조정 |
+| success·warning·danger·info 글자 × bg·panel | 6.2 이상 | 통과 | — |
 | 흰 글자 × `--accent-solid` `#c92a2d` (버튼) | 5.45 | 통과 | — |
-| 흰 글자 × `--accent` `#e5383b` (버튼 hover) | 4.23 | **미달** | hover 배경을 새 토큰 `--accent-solid-hover` `#d6302f`(4.86)로 교체 |
-| `--accent` 글자 × panel (Dashboard 링크 hover) | 4.37 | **미달** | `--accent-hover` `#ff4d4f`(5.28)로 교체 |
-| `--accent` 포커스 윤곽선 × bg·panel·raised (UI 3:1) | 4.07 이상 | 통과 | — |
-| 입력 칸 테두리 `--border` × bg | 1.44 | **미달**(UI 3:1) | 새 토큰 `--control-border` `#76707f`(bg 4.14, panel 3.87) 사용 |
-| `--text-muted` × `--overlay` | 4.45 | 글자로 쓰이지 않음(overlay는 진행률 트랙) | — |
+| 흰 글자 × `--accent` `#e5383b` (버튼 hover) | 4.23(밝아진 표면에서도 동일) | **미달** | hover 배경을 새 토큰 `--accent-solid-hover` `#d6302f`(4.86)로 교체 |
+| `--accent` 글자 × panel (Dashboard 링크 hover) | 4.37 | **미달** | `--accent-hover` `#ff4d4f`(panel 4.85)로 교체 |
+| `--accent` 포커스 윤곽선 × bg·panel·raised (UI 3:1) | 3.27 이상 | 통과 | — |
+| 입력 칸 테두리 `--border` × bg | 1.9 | **미달**(UI 3:1) | `--control-border` `#8a8398`(bg 4.86, panel 4.37, raised 3.82) 사용 |
+| `--text-muted` × `--overlay` | 4.73 | 글자로 쓰이지 않음(overlay는 진행률 트랙) | — |
 
-카드 구분선 `--border`는 장식이라 대비 요구 대상이 아니다(정보는 제목·글자로 전달).
+카드 구분선 `--border` `#4a4458`(bg 1.9, panel 1.7)는 장식이라 대비 요구 대상이 아니다(정보는 제목·글자로 전달).
 
 ## 스크린리더
 

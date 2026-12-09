@@ -26,7 +26,7 @@ export interface Learning {
   recent: Entry[];
 }
 export interface Settings {
-  fontSize: "small" | "medium" | "large";
+  fontSize: "small" | "medium" | "large" | "xlarge" | "xxlarge";
 }
 
 export const getAppInfo = () => invoke<AppInfo>("app_info");

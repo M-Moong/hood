@@ -18,11 +18,12 @@ export function Settings() {
     key: K,
     legend: string,
     labels: Record<Values[K], string>,
+    hint?: string,
   ) {
     return (
       <fieldset className="mb-4 rounded-md border border-border bg-panel p-4">
         <legend className="px-1 text-muted">{legend}</legend>
-        <div className="flex gap-4">
+        <div className="flex flex-wrap gap-x-4 gap-y-2">
           {(Object.entries(labels) as [Values[K], string][]).map(([value, label]) => (
             <label key={value} className="flex items-center gap-1.5">
               <input
@@ -36,6 +37,7 @@ export function Settings() {
             </label>
           ))}
         </div>
+        {hint && <p className="mt-2 text-muted">{hint}</p>}
       </fieldset>
     );
   }
@@ -43,7 +45,7 @@ export function Settings() {
   return (
     <section className="max-w-md">
       <h1 className="mb-4 text-[1rem] font-semibold">{ko.nav.settings}</h1>
-      {group("fontSize", ko.settings.fontSize, ko.settings.fontSizes)}
+      {group("fontSize", ko.settings.fontSize, ko.settings.fontSizes, ko.settings.fontSizeHint)}
       {save.isError && (
         <p role="alert" className="text-danger">
           {ko.settings.saveError}
