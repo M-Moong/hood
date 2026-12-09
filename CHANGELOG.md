@@ -17,4 +17,5 @@
 - Practice Lab 화면: 실습 목록, xterm.js 가상 터미널, 목표 체크리스트, 힌트 단계 공개, 초기화(확인 후), 완료 시 SQLite에 기록(내보내기·전체 초기화에 포함).
 
 ### Changed
+- Progress 완료 이력에 실습(이름·완료 시각)을 레슨과 함께 표시하고, Dashboard 전체 진행률에 실습을 포함. `list_labs`가 `completedAt`을 돌려줌.
 - 쓰지 않게 된 빈 화면 컴포넌트(`EmptyPage`)와 문구 제거.

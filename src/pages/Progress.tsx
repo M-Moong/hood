@@ -4,11 +4,14 @@ import { QueryState } from "@/components/QueryState";
 import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
 import { exportProgress, resetAll } from "@/lib/api";
+import { useLabs } from "@/lib/labs";
 import { summarize, useLearning } from "@/lib/learning";
 
 export function Progress() {
   const client = useQueryClient();
-  const { data, isError, refetch } = useLearning();
+  const learning = useLearning();
+  const labs = useLabs();
+  const { data } = learning;
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const exporting = useMutation({ mutationFn: exportProgress });
   const reset = useMutation({
@@ -19,21 +22,48 @@ export function Progress() {
     },
   });
 
-  if (!data) return <QueryState isError={isError} retry={refetch} />;
+  if (!data || !labs.data) {
+    return (
+      <QueryState
+        isError={learning.isError || labs.isError}
+        retry={() => {
+          void learning.refetch();
+          void labs.refetch();
+        }}
+      />
+    );
+  }
   const { lessons } = summarize(data);
+  // 레슨과 실습 완료를 한 목록에 최신순으로 보여 준다. 콘텐츠에서 사라진 실습 기록은 숨긴다.
+  const history = [
+    ...data.completions.map((c) => ({
+      key: `lesson:${c.lessonId}`,
+      kind: ko.progress.kindLesson,
+      title: lessons.find((l) => l.id === c.lessonId)?.title ?? c.lessonId,
+      at: c.at,
+    })),
+    ...labs.data.flatMap((l) =>
+      l.completedAt === null
+        ? []
+        : [{ key: `lab:${l.id}`, kind: ko.progress.kindLab, title: l.title, at: l.completedAt }],
+    ),
+  ].sort((a, b) => b.at - a.at);
 
   return (
     <section className="max-w-2xl">
       <h1 className="mb-4 text-[1rem] font-semibold">{ko.nav.progress}</h1>
 
       <h2 className="mb-2 text-muted">{ko.progress.history}</h2>
-      {data.completions.length === 0 && <p>{ko.progress.empty}</p>}
+      {history.length === 0 && <p>{ko.progress.empty}</p>}
       <ul className="mb-6">
-        {data.completions.map((c) => (
-          <li key={c.lessonId} className="flex justify-between gap-3 border-b border-border py-1.5">
-            <span>{lessons.find((l) => l.id === c.lessonId)?.title ?? c.lessonId}</span>
-            <time className="text-muted" dateTime={new Date(c.at).toISOString()}>
-              {new Date(c.at).toLocaleString("ko-KR")}
+        {history.map((h) => (
+          <li key={h.key} className="flex justify-between gap-3 border-b border-border py-1.5">
+            <span>
+              <span className="mr-2 text-muted">{h.kind}</span>
+              {h.title}
+            </span>
+            <time className="text-muted" dateTime={new Date(h.at).toISOString()}>
+              {new Date(h.at).toLocaleString("ko-KR")}
             </time>
           </li>
         ))}

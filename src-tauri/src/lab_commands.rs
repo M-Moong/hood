@@ -36,6 +36,8 @@ pub struct LabSummary {
     minutes: u32,
     goals: usize,
     completed: bool,
+    /// 처음 완료한 시각(Unix epoch 밀리초).
+    completed_at: Option<i64>,
 }
 
 #[derive(Debug, Serialize)]
@@ -110,13 +112,17 @@ fn list(app: &AppState, labs: &LabState) -> Result<Vec<LabSummary>, String> {
         .env()
         .labs()
         .iter()
-        .map(|l| LabSummary {
-            id: l.id.clone(),
-            title: l.title.clone(),
-            summary: l.summary.clone(),
-            minutes: l.minutes,
-            goals: l.goals.len(),
-            completed: done.iter().any(|d| d.lab_id == l.id),
+        .map(|l| {
+            let at = done.iter().find(|d| d.lab_id == l.id).map(|d| d.at);
+            LabSummary {
+                id: l.id.clone(),
+                title: l.title.clone(),
+                summary: l.summary.clone(),
+                minutes: l.minutes,
+                goals: l.goals.len(),
+                completed: at.is_some(),
+                completed_at: at,
+            }
         })
         .collect())
 }
@@ -245,6 +251,9 @@ mod tests {
                 ("auth-log-hunt".into(), false)
             ]
         );
+        let all = list(&app, &labs).unwrap();
+        assert_eq!(all[0].completed_at, Some(rows[0].at));
+        assert_eq!(all[1].completed_at, None);
     }
 
     #[test]

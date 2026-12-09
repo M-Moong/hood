@@ -46,6 +46,8 @@ export interface LabSummary {
   minutes: number;
   goals: number;
   completed: boolean;
+  /** 처음 완료한 시각(Unix epoch 밀리초). 미완료면 null */
+  completedAt: number | null;
 }
 export interface LabStarted {
   session: string;

@@ -36,6 +36,8 @@ export const ko = {
   },
   progress: {
     history: "완료 이력",
+    kindLesson: "레슨",
+    kindLab: "실습",
     empty: "아직 완료한 레슨이 없습니다.",
     data: "내 데이터",
     export: "JSON 내보내기",

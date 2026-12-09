@@ -4,20 +4,28 @@ import { ProgressBar } from "@/components/ProgressBar";
 import { QueryState } from "@/components/QueryState";
 import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
-import { getAppInfo } from "@/lib/api";
+import { getAppInfo, type LabSummary } from "@/lib/api";
+import { useLabs } from "@/lib/labs";
 import { summarize, useLearning } from "@/lib/learning";
 
 export function Dashboard() {
   const learning = useLearning();
+  const labs = useLabs();
   const info = useQuery({ queryKey: ["app_info"], queryFn: getAppInfo });
 
   return (
     <section className="max-w-2xl">
       <h1 className="mb-4 text-[1rem] font-semibold">{ko.nav.dashboard}</h1>
-      {learning.data ? (
-        <Overview {...learning.data} />
+      {learning.data && labs.data ? (
+        <Overview data={learning.data} labs={labs.data} />
       ) : (
-        <QueryState isError={learning.isError} retry={learning.refetch} />
+        <QueryState
+          isError={learning.isError || labs.isError}
+          retry={() => {
+            void learning.refetch();
+            void labs.refetch();
+          }}
+        />
       )}
       {info.data && (
         <p data-testid="app-info" className="mt-4 text-muted">
@@ -28,8 +36,12 @@ export function Dashboard() {
   );
 }
 
-function Overview(data: Parameters<typeof summarize>[0]) {
-  const { lessons, doneCount, percent, next } = summarize(data);
+/** 전체 진행률은 레슨과 실습을 함께 센다. */
+function Overview({ data, labs }: { data: Parameters<typeof summarize>[0]; labs: LabSummary[] }) {
+  const { lessons, doneCount: lessonsDone, next } = summarize(data);
+  const total = lessons.length + labs.length;
+  const doneCount = lessonsDone + labs.filter((l) => l.completed).length;
+  const percent = total ? Math.round((doneCount / total) * 100) : 0;
   const recent = data.recent.flatMap((r) => lessons.filter((l) => l.id === r.lessonId)).slice(0, 3);
 
   return (
@@ -39,10 +51,10 @@ function Overview(data: Parameters<typeof summarize>[0]) {
         <p className="mb-2 text-[1.25rem] font-semibold">
           {percent}%{" "}
           <span className="text-[0.8125rem] font-normal text-secondary">
-            {ko.common.count(doneCount, lessons.length)}
+            {ko.common.count(doneCount, total)}
           </span>
         </p>
-        <ProgressBar value={doneCount} max={lessons.length} label={ko.dashboard.progress} />
+        <ProgressBar value={doneCount} max={total} label={ko.dashboard.progress} />
       </div>
 
       <div className="rounded-md border border-border bg-panel p-4">

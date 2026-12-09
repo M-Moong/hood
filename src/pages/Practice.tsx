@@ -1,12 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { Link } from "react-router";
 import { QueryState } from "@/components/QueryState";
 import { ko } from "@/i18n/ko";
-import { listLabs } from "@/lib/api";
+import { useLabs } from "@/lib/labs";
 
 export function Practice() {
-  const { data, isError, refetch } = useQuery({ queryKey: ["labs"], queryFn: listLabs });
+  const { data, isError, refetch } = useLabs();
 
   return (
     <section className="max-w-2xl">

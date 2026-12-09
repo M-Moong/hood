@@ -39,6 +39,7 @@ function show(element: ReactNode) {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(api.getLearning).mockResolvedValue(learning);
+  vi.mocked(api.listLabs).mockResolvedValue([]);
 });
 
 test("완료 처리하면 저장하고 완료 상태를 표시한다. 원시 HTML은 렌더링하지 않는다", async () => {

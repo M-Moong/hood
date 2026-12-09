@@ -67,8 +67,24 @@ beforeEach(() => {
 
 test("실습 목록은 완료한 실습을 표시하고 각 실습으로 연결한다", async () => {
   vi.mocked(api.listLabs).mockResolvedValue([
-    { id: "a", title: "첫 실습", summary: "요약 A", minutes: 10, goals: 5, completed: true },
-    { id: "b", title: "둘째 실습", summary: "요약 B", minutes: 15, goals: 4, completed: false },
+    {
+      id: "a",
+      title: "첫 실습",
+      summary: "요약 A",
+      minutes: 10,
+      goals: 5,
+      completed: true,
+      completedAt: 1,
+    },
+    {
+      id: "b",
+      title: "둘째 실습",
+      summary: "요약 B",
+      minutes: 15,
+      goals: 4,
+      completed: false,
+      completedAt: null,
+    },
   ]);
   const router = createMemoryRouter([{ path: "/", element: <Practice /> }]);
   render(
