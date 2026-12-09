@@ -2,7 +2,7 @@
 //!
 //! 형식: `content/<course-id>/course.yaml` + `content/<course-id>/*.md`(YAML front matter).
 pub use core_lab_engine::LabDef;
-use core_lab_engine::{Limits, Session};
+use core_lab_engine::{LabSession, Limits};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 
@@ -82,7 +82,7 @@ pub fn load_labs(files: &[(&str, &str)]) -> Result<Vec<LabDef>, ContentError> {
         if labs.iter().any(|l| l.order == def.order) {
             return Err(err(file, format!("중복된 order: {}", def.order)));
         }
-        Session::new(&def, Limits::default()).map_err(|e| err(file, e.to_string()))?;
+        LabSession::new(&def, Limits::default()).map_err(|e| err(file, e.to_string()))?;
         labs.push(def);
     }
     labs.sort_by_key(|l| l.order);
@@ -270,7 +270,7 @@ mod tests {
     fn bundled_labs_are_valid() {
         let labs = bundled_labs().unwrap();
         let ids: Vec<_> = labs.iter().map(|l| l.id.as_str()).collect();
-        assert_eq!(ids, ["terminal-basics", "auth-log-hunt"]);
+        assert_eq!(ids, ["terminal-basics", "auth-log-hunt", "mock-login-sqli"]);
     }
 
     #[test]

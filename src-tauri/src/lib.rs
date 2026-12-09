@@ -42,6 +42,7 @@ pub fn run() {
             lab_commands::list_labs,
             lab_commands::start_lab,
             lab_commands::lab_input,
+            lab_commands::lab_web,
             lab_commands::lab_hint,
             lab_commands::reset_lab,
             lab_commands::stop_lab,

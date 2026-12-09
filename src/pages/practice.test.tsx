@@ -30,6 +30,7 @@ const started: api.LabStarted = {
   done: [false, false],
   hintsTotal: 2,
   prompt: "student@hood:~$ ",
+  web: null,
 };
 const reply = (over: Partial<api.LabReply>): api.LabReply => ({
   output: "",
@@ -192,6 +193,37 @@ test("초기화는 확인한 뒤에만 실행하고, 목표와 힌트도 처음�
   await waitFor(() => expect(screen.queryByText("첫 힌트")).toBeNull());
   expect(screen.getByRole("heading", { name: "목표 (0/2)" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "처음부터 다시" })).toBeInTheDocument();
+});
+
+test("웹 실습은 터미널 대신 가짜 브라우저를 보여 주고, 완료하면 안내를 보인다", async () => {
+  vi.mocked(api.startLab).mockResolvedValue({
+    ...started,
+    prompt: "",
+    web: {
+      address: "hood.lab/login",
+      vulnerableCode: "v",
+      safeCode: "s",
+      outro: "실제 서비스는 불법",
+    },
+  });
+  show();
+  await screen.findByRole("heading", { name: "데모 실습" });
+  expect(screen.queryByTestId("terminal")).toBeNull();
+  expect(screen.getByTestId("address-bar")).toHaveTextContent("hood.lab/login");
+  expect(screen.queryByText("실제 서비스는 불법")).toBeNull();
+
+  vi.mocked(api.labWeb).mockResolvedValueOnce({
+    safe: false,
+    exchange: null,
+    log: [],
+    done: [true, true],
+    completed: true,
+    saveFailed: false,
+  });
+  click("로그인");
+  expect(await screen.findByText("실제 서비스는 불법")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "목표 (2/2)" })).toBeInTheDocument();
+  expect(screen.getByText(/모든 목표를 달성했습니다/)).toBeInTheDocument();
 });
 
 test("세션이 끊기면 안내하고 다시 시작할 수 있다", async () => {

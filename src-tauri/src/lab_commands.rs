@@ -1,7 +1,7 @@
 //! Practice Lab IPC command. 얇은 어댑터: 입력 검증·진행도 기록만 하고 시뮬레이션은 `core-lab-env`가 맡는다.
 //! 실제 셸·프로세스·파일·네트워크를 쓰지 않는다 (ADR 0002).
 use crate::commands::AppState;
-use core_lab_env::{EnvConfig, EnvError, LabEnv, View};
+use core_lab_env::{EnvConfig, EnvError, LabEnv, View, WebAction, WebOutcome};
 use serde::Serialize;
 use std::sync::{Mutex, MutexGuard};
 use tauri::State;
@@ -46,6 +46,36 @@ pub struct GoalView {
     text: String,
 }
 
+/// 가짜 웹 실습에서만 있는 화면 정보.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WebStarted {
+    address: String,
+    vulnerable_code: String,
+    safe_code: String,
+    outro: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ExchangeView {
+    request: String,
+    status: u16,
+    response: String,
+    page: String,
+    ok: bool,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WebReplyView {
+    safe: bool,
+    exchange: Option<ExchangeView>,
+    log: Vec<String>,
+    done: Vec<bool>,
+    completed: bool,
+    save_failed: bool,
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LabStarted {
@@ -57,6 +87,8 @@ pub struct LabStarted {
     done: Vec<bool>,
     hints_total: usize,
     prompt: String,
+    /// 있으면 터미널 대신 가짜 브라우저를 보여 준다.
+    web: Option<WebStarted>,
 }
 
 #[derive(Debug, Serialize)]
@@ -100,6 +132,12 @@ fn started(env: &LabEnv, v: View) -> Result<LabStarted, String> {
         done: v.goals,
         hints_total: v.hints_total,
         prompt: v.prompt,
+        web: lab.web.as_ref().map(|w| WebStarted {
+            address: w.address.clone(),
+            vulnerable_code: w.vulnerable_code.clone(),
+            safe_code: w.safe_code.clone(),
+            outro: w.outro.clone(),
+        }),
     })
 }
 
@@ -127,22 +165,53 @@ fn list(app: &AppState, labs: &LabState) -> Result<Vec<LabSummary>, String> {
         .collect())
 }
 
+/// 처음 완료한 실습을 진행도에 기록한다. 이미 완료한 실습을 다시 풀어도 처음 완료 시각이 남는다. 저장에 성공하면 `true`.
+fn save(app: &AppState, lab_id: &str) -> bool {
+    app.store()
+        .complete_lab(lab_id)
+        .map_err(|e| eprintln!("{e}"))
+        .is_ok()
+}
+
 fn input(app: &AppState, labs: &LabState, session: &str, line: &str) -> Result<LabReply, String> {
     let r = labs.env().input(session, line).map_err(code)?;
-    let mut save_failed = false;
-    if r.newly_completed {
-        // 이미 완료한 실습을 다시 풀어도 처음 완료 시각이 남는다.
-        if let Err(e) = app.store().complete_lab(&r.lab_id) {
-            eprintln!("{e}");
-            save_failed = true;
-        }
-    }
+    let save_failed = r.newly_completed && !save(app, &r.lab_id);
     Ok(LabReply {
         output: r.output,
         clear: r.clear,
         prompt: r.prompt,
         done: r.goals,
         completed: r.completed,
+        save_failed,
+    })
+}
+
+fn web(
+    app: &AppState,
+    labs: &LabState,
+    session: &str,
+    action: &WebAction,
+) -> Result<WebReplyView, String> {
+    let WebOutcome {
+        lab_id,
+        reply,
+        goals,
+        completed,
+        newly_completed,
+    } = labs.env().web(session, action).map_err(code)?;
+    let save_failed = newly_completed && !save(app, &lab_id);
+    Ok(WebReplyView {
+        safe: reply.safe,
+        exchange: reply.exchange.map(|x| ExchangeView {
+            request: x.request,
+            status: x.status,
+            response: x.response,
+            page: x.page,
+            ok: x.ok,
+        }),
+        log: reply.log,
+        done: goals,
+        completed,
         save_failed,
     })
 }
@@ -171,6 +240,17 @@ pub fn lab_input(
     line: String,
 ) -> Result<LabReply, String> {
     input(&app, &labs, &session, &line)
+}
+
+/// 가짜 웹 실습의 동작(로그인·코드 바꾸기·로그 열기). 실제 네트워크 요청은 없다.
+#[tauri::command(async)]
+pub fn lab_web(
+    app: State<'_, AppState>,
+    labs: State<'_, LabState>,
+    session: String,
+    action: WebAction,
+) -> Result<WebReplyView, String> {
+    web(&app, &labs, &session, &action)
 }
 
 #[tauri::command(async)]
@@ -248,12 +328,59 @@ mod tests {
             done,
             [
                 ("terminal-basics".into(), true),
-                ("auth-log-hunt".into(), false)
+                ("auth-log-hunt".into(), false),
+                ("mock-login-sqli".into(), false)
             ]
         );
         let all = list(&app, &labs).unwrap();
         assert_eq!(all[0].completed_at, Some(rows[0].at));
         assert_eq!(all[1].completed_at, None);
+    }
+
+    #[test]
+    fn solving_the_sqli_lab_records_progress_once() {
+        let (app, labs) = state();
+        let s = start(&labs, "mock-login-sqli");
+        assert_eq!((s.goals.len(), s.prompt.as_str()), (4, ""));
+        let w = s.web.as_ref().unwrap();
+        assert_eq!(w.address, "hood.lab/login");
+        assert!(w.vulnerable_code.contains("+ username +") && w.safe_code.contains('?'));
+        let login = |u: &str, p: &str| WebAction::Login {
+            username: u.into(),
+            password: p.into(),
+        };
+        for a in [
+            login("a", "b"),
+            WebAction::ViewLog,
+            login("admin' --", "x"),
+            WebAction::Mode { safe: true },
+        ] {
+            let r = web(&app, &labs, &s.session, &a).unwrap();
+            assert!(!r.completed);
+            assert!(app.store().lab_completions().unwrap().is_empty());
+        }
+        let r = web(&app, &labs, &s.session, &login("admin' --", "x")).unwrap();
+        assert!(r.completed && !r.save_failed && r.safe);
+        assert!(!r.exchange.unwrap().ok);
+        let rows = app.store().lab_completions().unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].lab_id, "mock-login-sqli");
+        // 터미널 입력은 웹 실습에 쓸 수 없다.
+        assert_eq!(
+            input(&app, &labs, &s.session, "ls").unwrap_err(),
+            "invalid_input"
+        );
+    }
+
+    #[test]
+    fn web_actions_from_the_frontend_are_strictly_typed() {
+        let ok = |j: &str| serde_json::from_str::<WebAction>(j).is_ok();
+        assert!(ok(r#"{"type":"login","username":"a","password":"b"}"#));
+        assert!(ok(r#"{"type":"mode","safe":true}"#));
+        assert!(ok(r#"{"type":"view_log"}"#));
+        assert!(!ok(r#"{"type":"login","username":"a"}"#));
+        assert!(!ok(r#"{"type":"mode","safe":true,"url":"http://x"}"#));
+        assert!(!ok(r#"{"type":"fetch","url":"http://x"}"#));
     }
 
     #[test]

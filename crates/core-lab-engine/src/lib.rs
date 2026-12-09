@@ -3,12 +3,18 @@
 //! 모든 상태는 세션별 메모리에만 있다. 호스트 프로세스·파일·네트워크에 접근하지 않는다 (ADR 0002).
 mod cmds;
 mod def;
+mod lab;
 mod parse;
 mod session;
+mod sql;
+mod sqli;
 mod vfs;
 
 pub use def::{Check, FileDef, GoalDef, GroupDef, LabDef, LabError, UserDef};
+pub use lab::LabSession;
 pub use session::{Output, Session};
+pub use sql::{Rows, Select, SqlError, Table};
+pub use sqli::{EVENTS, Exchange, TableDef, WebAction, WebDef, WebReply, WebSession};
 
 /// 세션 하나가 쓸 수 있는 자원의 상한.
 #[derive(Debug, Clone, Copy)]
@@ -45,3 +51,6 @@ impl Default for Limits {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod sqli_tests;

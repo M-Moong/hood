@@ -1,5 +1,5 @@
-//! 번들된 실습 두 개를 명령 시퀀스로 끝까지 푼다. UI 없이 엔진·콘텐츠만 쓴다.
-use core_lab_env::{EnvConfig, LabEnv};
+//! 번들된 실습 세 개를 끝까지 푼다. UI 없이 엔진·콘텐츠만 쓴다.
+use core_lab_env::{EnvConfig, LabEnv, WebAction};
 
 fn start(lab: &str) -> (LabEnv, String) {
     let mut env = LabEnv::new(core_content::bundled_labs().unwrap(), EnvConfig::default());
@@ -145,4 +145,72 @@ fn every_lab_has_working_hints_and_can_be_reset_mid_way() {
         assert_eq!(v.prompt, "student@hood:~$ ");
         assert!(!env.input(&id, "ls -a").unwrap().output.contains("junk.txt"));
     }
+}
+
+fn login(env: &mut LabEnv, id: &str, u: &str, p: &str) -> core_lab_env::WebOutcome {
+    let a = WebAction::Login {
+        username: u.into(),
+        password: p.into(),
+    };
+    env.web(id, &a).unwrap()
+}
+
+#[test]
+fn mock_login_sqli_can_be_solved() {
+    let mut env = LabEnv::new(core_content::bundled_labs().unwrap(), EnvConfig::default());
+    let v = env.start("mock-login-sqli").unwrap();
+    assert_eq!(
+        (v.prompt.as_str(), v.goals.len(), v.hints_total),
+        ("", 4, 6)
+    );
+    let id = v.session;
+
+    // 터미널 입력은 웹 실습에서 받지 않는다.
+    assert!(env.input(&id, "ls").is_err());
+
+    let o = login(&mut env, &id, "hoodman", "1234");
+    assert_eq!(o.goals, [true, false, false, false]);
+    assert_eq!(o.reply.exchange.unwrap().status, 401);
+    let o = env.web(&id, &WebAction::ViewLog).unwrap();
+    assert_eq!(o.goals, [true, true, false, false]);
+    assert!(o.reply.log[0].contains("username = 'hoodman' AND password = '1234'"));
+
+    let o = login(&mut env, &id, "admin' --", "아무거나");
+    let x = o.reply.exchange.unwrap();
+    assert!(x.ok && x.page.contains("admin"));
+    assert_eq!(o.goals, [true, true, true, false]);
+    assert!(!o.completed);
+
+    env.web(&id, &WebAction::Mode { safe: true }).unwrap();
+    let o = login(&mut env, &id, "admin' --", "아무거나");
+    assert!(!o.reply.exchange.unwrap().ok);
+    assert!(o.completed && o.newly_completed);
+    // 완료는 세션당 한 번만 알린다.
+    assert!(!login(&mut env, &id, "admin' --", "아무거나").newly_completed);
+
+    // 초기화하면 목표·로그·코드 모드가 처음으로 돌아간다.
+    env.reset(&id).unwrap();
+    let o = env.web(&id, &WebAction::ViewLog).unwrap();
+    assert!(o.reply.log.is_empty() && !o.reply.safe);
+    assert_eq!(o.goals, [false; 4]);
+    assert_eq!(env.hint(&id).unwrap().shown, 1);
+
+    // 과대한 입력은 IPC에서 거절한다.
+    let long = "a".repeat(5000);
+    assert!(
+        env.web(
+            &id,
+            &WebAction::Login {
+                username: long,
+                password: String::new()
+            }
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn web_actions_are_rejected_on_terminal_labs() {
+    let (mut env, id) = start("terminal-basics");
+    assert!(env.web(&id, &WebAction::ViewLog).is_err());
 }

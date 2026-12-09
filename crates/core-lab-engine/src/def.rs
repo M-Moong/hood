@@ -84,6 +84,10 @@ pub enum Check {
     All {
         checks: Vec<Check>,
     },
+    /// 웹 실습에서 일어난 사건(`sqli::EVENTS`). 웹 실습의 목표는 이것만 쓴다.
+    Event {
+        name: String,
+    },
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -104,15 +108,23 @@ pub struct LabDef {
     pub minutes: u32,
     /// 시작 안내(마크다운).
     pub intro: String,
-    /// 실습 사용자 이름.
+    /// 실습 사용자 이름. (터미널 실습)
+    #[serde(default)]
     pub user: String,
-    /// 시작 폴더.
+    /// 시작 폴더. (터미널 실습)
+    #[serde(default)]
     pub cwd: String,
+    #[serde(default)]
     pub groups: Vec<GroupDef>,
+    #[serde(default)]
     pub users: Vec<UserDef>,
+    #[serde(default)]
     pub files: Vec<FileDef>,
     pub goals: Vec<GoalDef>,
     pub hints: Vec<String>,
+    /// 있으면 터미널이 아니라 가짜 웹 로그인 실습이다(위 터미널 항목은 비워 둔다).
+    #[serde(default)]
+    pub web: Option<crate::sqli::WebDef>,
 }
 
 pub(crate) fn parse_mode(s: &str) -> Option<u16> {
@@ -164,6 +176,7 @@ impl Check {
                 }
                 checks.iter().try_for_each(Check::validate)
             }
+            Self::Event { .. } => bad("event는 웹 실습에서만 쓸 수 있습니다"),
         }
     }
 }
@@ -276,7 +289,8 @@ impl LabDef {
         Ok((acc, fs))
     }
 
-    fn check(&self, limits: crate::Limits) -> Result<(), LabError> {
+    /// 터미널·웹 실습이 함께 지키는 항목(id, 글, 목표, 힌트)을 검증한다.
+    pub(crate) fn check_common(&self) -> Result<(), LabError> {
         if !valid_id(&self.id) {
             return bad(format!("id는 a-z, 0-9, - 1~64자여야 합니다: {:?}", self.id));
         }
@@ -295,7 +309,6 @@ impl LabDef {
         if self.hints.len() > 20 || self.hints.iter().any(|h| h.trim().is_empty()) {
             return bad("힌트는 비어 있지 않은 글 20개 이하여야 합니다");
         }
-        abs(&self.cwd)?;
         let mut seen = HashSet::new();
         for g in &self.goals {
             if !valid_id(&g.id) || !seen.insert(&g.id) {
@@ -304,8 +317,17 @@ impl LabDef {
             if g.text.trim().is_empty() {
                 return bad(format!("목표 {} 설명이 비어 있습니다", g.id));
             }
-            g.check.validate()?;
         }
+        Ok(())
+    }
+
+    fn check(&self, limits: crate::Limits) -> Result<(), LabError> {
+        self.check_common()?;
+        if self.web.is_some() {
+            return bad("터미널 실습이 아닙니다");
+        }
+        abs(&self.cwd)?;
+        self.goals.iter().try_for_each(|g| g.check.validate())?;
         let mut uids = HashSet::new();
         let mut names = HashSet::new();
         for u in &self.users {

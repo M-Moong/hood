@@ -2,11 +2,20 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Circle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
+import { LoginBrowser } from "@/components/LoginBrowser";
 import { Markdown } from "@/components/Markdown";
 import { Terminal, type TerminalReply } from "@/components/Terminal";
 import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
-import { labHint, labInput, resetLab, startLab, stopLab, type LabStarted } from "@/lib/api";
+import {
+  labHint,
+  labInput,
+  resetLab,
+  startLab,
+  stopLab,
+  type LabStarted,
+  type WebReply,
+} from "@/lib/api";
 
 const stop = (session: string) => void Promise.resolve(stopLab(session)).catch(() => {});
 
@@ -90,6 +99,14 @@ function LabView({ labId }: { labId: string }) {
 
   const completed = done.length > 0 && done.every(Boolean);
 
+  const onWebReply = (r: WebReply) => {
+    setDone(r.done);
+    if (r.completed) {
+      setSaveFailed(r.saveFailed);
+      void client.invalidateQueries({ queryKey: ["labs"] });
+    }
+  };
+
   const run = async (line: string): Promise<TerminalReply> => {
     try {
       const r = await labInput(lab.session, line);
@@ -141,6 +158,11 @@ function LabView({ labId }: { labId: string }) {
           {completed && (
             <p role="status" className="mt-2 rounded-md border border-success p-2 text-success">
               {ko.practice.allDone}
+            </p>
+          )}
+          {completed && lab.web && (
+            <p className="mt-2 rounded-md border border-warning p-2 text-warning">
+              {lab.web.outro}
             </p>
           )}
           {saveFailed && (
@@ -203,18 +225,36 @@ function LabView({ labId }: { labId: string }) {
           </div>
         </aside>
 
-        <section aria-label={ko.practice.terminal} className="min-w-0">
-          <div className="h-[28rem] rounded-md border border-border bg-panel">
-            <Terminal
-              key={`${lab.session}-${generation}`}
-              label={ko.practice.terminal}
-              banner={ko.practice.banner}
-              prompt={lab.prompt}
-              run={run}
-              onExit={() => goalsHeading.current?.focus()}
-            />
-          </div>
-          <p className="mt-1 text-muted">{ko.practice.terminalHelp}</p>
+        <section
+          aria-label={lab.web ? ko.practice.web.browser : ko.practice.terminal}
+          className="min-w-0"
+        >
+          {lab.web ? (
+            <>
+              <LoginBrowser
+                key={`${lab.session}-${generation}`}
+                session={lab.session}
+                web={lab.web}
+                onReply={onWebReply}
+                onLost={() => setLost(true)}
+              />
+              <p className="mt-1 text-muted">{ko.practice.web.help}</p>
+            </>
+          ) : (
+            <>
+              <div className="h-[28rem] rounded-md border border-border bg-panel">
+                <Terminal
+                  key={`${lab.session}-${generation}`}
+                  label={ko.practice.terminal}
+                  banner={ko.practice.banner}
+                  prompt={lab.prompt}
+                  run={run}
+                  onExit={() => goalsHeading.current?.focus()}
+                />
+              </div>
+              <p className="mt-1 text-muted">{ko.practice.terminalHelp}</p>
+            </>
+          )}
           {lost && (
             <div className="mt-2 flex items-center gap-3">
               <p role="alert" className="text-danger">

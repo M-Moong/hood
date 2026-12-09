@@ -2,7 +2,8 @@
 //!
 //! 상태 전이: `start`(Ready) → `input`(Running) → `reset`(재생성 후 Ready) → `stop`(Destroyed).
 //! 환경은 메모리에만 있고, 정리할 호스트 파일·프로세스가 없다. 앱이 끝나면 함께 사라진다.
-use core_lab_engine::{LabDef, LabError, Limits, Session};
+pub use core_lab_engine::{Exchange, WebAction, WebReply};
+use core_lab_engine::{LabDef, LabError, LabSession, Limits};
 use std::{
     collections::HashMap,
     time::{Duration, Instant},
@@ -82,6 +83,15 @@ pub struct Reply {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WebOutcome {
+    pub lab_id: String,
+    pub reply: WebReply,
+    pub goals: Vec<bool>,
+    pub completed: bool,
+    pub newly_completed: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hint {
     pub text: Option<String>,
     pub shown: usize,
@@ -90,7 +100,7 @@ pub struct Hint {
 
 struct Entry {
     lab: usize,
-    session: Session,
+    session: LabSession,
     state: State,
     last_used: Instant,
     completion_reported: bool,
@@ -165,7 +175,7 @@ impl LabEnv {
             .iter()
             .position(|l| l.id == lab_id)
             .ok_or(EnvError::UnknownLab)?;
-        let session = Session::new(&self.labs[lab], self.cfg.limits)?;
+        let session = LabSession::new(&self.labs[lab], self.cfg.limits)?;
         self.sweep();
         while self.sessions.len() >= self.cfg.max_sessions.max(1) {
             let oldest = self
@@ -198,9 +208,12 @@ impl LabEnv {
             return Err(EnvError::InvalidInput("명령이 너무 깁니다"));
         }
         let e = self.entry(session)?;
+        let LabSession::Shell(shell) = &mut e.session else {
+            return Err(EnvError::InvalidInput("터미널 실습이 아닙니다"));
+        };
         e.state = State::Running;
         e.last_used = Instant::now();
-        let out = e.session.run(line);
+        let out = shell.run(line);
         let completed = e.session.is_complete();
         let newly_completed = completed && !e.completion_reported;
         e.completion_reported |= completed;
@@ -212,6 +225,36 @@ impl LabEnv {
             output: out.text,
             clear: out.clear,
             prompt,
+            goals,
+            completed,
+            newly_completed,
+        })
+    }
+
+    /// 가짜 웹 실습에서 동작 하나(로그인·코드 바꾸기·로그 열기)를 처리한다.
+    pub fn web(&mut self, session: &str, action: &WebAction) -> Result<WebOutcome, EnvError> {
+        if let WebAction::Login { username, password } = action {
+            // 칸 길이는 실습 쪽에서 400 응답으로 다루지만, IPC로 과대한 글이 들어오지 않게 먼저 거른다.
+            if username.len().max(password.len()) > self.cfg.limits.max_line {
+                return Err(EnvError::InvalidInput("입력이 너무 깁니다"));
+            }
+        }
+        let e = self.entry(session)?;
+        let LabSession::Web(web) = &mut e.session else {
+            return Err(EnvError::InvalidInput("웹 실습이 아닙니다"));
+        };
+        e.state = State::Running;
+        e.last_used = Instant::now();
+        let reply = web.act(action);
+        let completed = web.is_complete();
+        let goals = web.goals();
+        let newly_completed = completed && !e.completion_reported;
+        e.completion_reported |= completed;
+        let lab = e.lab;
+        let lab_id = self.labs[lab].id.clone();
+        Ok(WebOutcome {
+            lab_id,
+            reply,
             goals,
             completed,
             newly_completed,
@@ -234,7 +277,7 @@ impl LabEnv {
         let limits = self.cfg.limits;
         let e = self.entry(session)?;
         let lab = e.lab;
-        let fresh = Session::new(&self.labs[lab], limits)?;
+        let fresh = LabSession::new(&self.labs[lab], limits)?;
         let e = self.entry(session)?;
         *e = Entry {
             lab,

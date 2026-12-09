@@ -219,6 +219,7 @@ impl Session {
                         .is_none_or(|a| args.contains(&a.to_lowercase()))
             }),
             Check::All { checks } => checks.iter().all(|c| self.eval(c)),
+            Check::Event { .. } => false,
         }
     }
 }

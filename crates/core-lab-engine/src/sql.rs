@@ -1,0 +1,449 @@
+//! 실습용 최소 SQL 해석기. 진짜 SQL 엔진이 아니라 아래 문법만 이해하는 작은 해석기다.
+//!
+//! ```text
+//! SELECT (* | 열, 열…) FROM 표 [WHERE 조건] [;]
+//! 조건 := 조건 OR 조건 | 조건 AND 조건 | ( 조건 ) | 값 (= | != | <>) 값
+//! 값   := 열 이름 | '문자열'('' 로 따옴표) | 정수 | ?(바인딩 자리)
+//! ```
+//!
+//! `--` 뒤는 주석이다. 그 밖의 SQL(UNION, DROP, 여러 문장 등)은 한국어 안내로 거절한다.
+//! 모든 값은 글자로 비교한다(`1 = '1'`은 참). 데이터는 읽기만 한다.
+
+/// 해석·실행 오류. 사용자에게 그대로 보여 줄 한국어 문장이다.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqlError(pub String);
+
+fn fail<T>(msg: impl Into<String>) -> Result<T, SqlError> {
+    Err(SqlError(msg.into()))
+}
+
+/// SQL 글자 수 상한(토큰). 넘으면 거절한다.
+const MAX_TOKENS: usize = 200;
+/// 한 번에 돌려주는 행 수 상한.
+pub const MAX_ROWS: usize = 50;
+
+/// 실습에서 "다루지 않는" 것으로 안내할 SQL 낱말.
+const OUT_OF_SCOPE: &[&str] = &[
+    "union", "insert", "update", "delete", "drop", "create", "alter", "truncate", "limit", "order",
+    "group", "having", "join", "like", "not", "in", "is", "between", "exists", "case", "exec",
+    "sleep", "into", "set", "as", "distinct", "offset", "with", "null", "declare",
+];
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Tok {
+    Ident(String),
+    Str(String),
+    Int(String),
+    Star,
+    Comma,
+    LParen,
+    RParen,
+    Eq,
+    Ne,
+    Param,
+    Semi,
+}
+
+fn show(t: &Tok) -> String {
+    match t {
+        Tok::Ident(s) | Tok::Int(s) => s.clone(),
+        Tok::Str(s) => format!("'{s}'"),
+        Tok::Star => "*".into(),
+        Tok::Comma => ",".into(),
+        Tok::LParen => "(".into(),
+        Tok::RParen => ")".into(),
+        Tok::Eq => "=".into(),
+        Tok::Ne => "!=".into(),
+        Tok::Param => "?".into(),
+        Tok::Semi => ";".into(),
+    }
+}
+
+fn lex(sql: &str) -> Result<Vec<Tok>, SqlError> {
+    let mut out = Vec::new();
+    let mut it = sql.chars().peekable();
+    while let Some(&c) = it.peek() {
+        if out.len() > MAX_TOKENS {
+            return fail("SQL이 너무 길어요. 이 실습은 짧은 조건만 해석해요.");
+        }
+        match c {
+            c if c.is_whitespace() => {
+                it.next();
+            }
+            '-' => {
+                it.next();
+                if it.next() != Some('-') {
+                    return fail("`-` 기호는 해석할 수 없어요. 주석은 `--` 두 개로 써요.");
+                }
+                break; // `--` 뒤는 줄 끝까지 주석
+            }
+            '\'' => {
+                it.next();
+                let mut s = String::new();
+                loop {
+                    match it.next() {
+                        None => {
+                            return fail("문법 오류: 문자열의 따옴표(')가 닫히지 않았어요.");
+                        }
+                        Some('\'') if it.peek() == Some(&'\'') => {
+                            it.next();
+                            s.push('\'');
+                        }
+                        Some('\'') => break,
+                        Some(c) => s.push(c),
+                    }
+                }
+                out.push(Tok::Str(s));
+            }
+            '0'..='9' => {
+                let mut n = String::new();
+                while let Some(d) = it.next_if(char::is_ascii_digit) {
+                    n.push(d);
+                }
+                if it.peek().is_some_and(|c| c.is_alphanumeric() || *c == '_') {
+                    return fail(format!("문법 오류: `{n}` 뒤에 글자가 붙어 있어요."));
+                }
+                out.push(Tok::Int(n));
+            }
+            c if c.is_ascii_alphabetic() || c == '_' => {
+                let mut id = String::new();
+                while let Some(d) = it.next_if(|c| c.is_ascii_alphanumeric() || *c == '_') {
+                    id.push(d);
+                }
+                out.push(Tok::Ident(id));
+            }
+            '*' | ',' | '(' | ')' | '=' | '?' | ';' => {
+                it.next();
+                out.push(match c {
+                    '*' => Tok::Star,
+                    ',' => Tok::Comma,
+                    '(' => Tok::LParen,
+                    ')' => Tok::RParen,
+                    '=' => Tok::Eq,
+                    '?' => Tok::Param,
+                    _ => Tok::Semi,
+                });
+            }
+            '!' | '<' => {
+                it.next();
+                match (c, it.next()) {
+                    ('!', Some('=')) | ('<', Some('>')) => out.push(Tok::Ne),
+                    _ => return fail("이 실습은 `=`, `!=`, `<>` 비교만 해석해요."),
+                }
+            }
+            '/' | '#' => {
+                return fail(format!(
+                    "`{c}` 주석은 이 실습에서 다루지 않아요. 주석은 `--`만 해석해요."
+                ));
+            }
+            c => {
+                return fail(format!(
+                    "`{c}` 기호는 이 실습의 SQL 해석기가 다루지 않아요."
+                ));
+            }
+        }
+    }
+    Ok(out)
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Operand {
+    Column(String),
+    Lit(String),
+    Param(usize),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Expr {
+    Or(Box<Expr>, Box<Expr>),
+    And(Box<Expr>, Box<Expr>),
+    Cmp(Operand, bool, Operand),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Select {
+    /// `*`이면 비어 있다.
+    columns: Vec<String>,
+    table: String,
+    filter: Option<Expr>,
+    params: usize,
+}
+
+struct Parser {
+    toks: Vec<Tok>,
+    pos: usize,
+    params: usize,
+}
+
+impl Parser {
+    fn peek(&self) -> Option<&Tok> {
+        self.toks.get(self.pos)
+    }
+
+    fn bump(&mut self) -> Option<Tok> {
+        let t = self.toks.get(self.pos).cloned();
+        self.pos += 1;
+        t
+    }
+
+    fn kw(&mut self, word: &str) -> bool {
+        let hit = matches!(self.peek(), Some(Tok::Ident(s)) if s.eq_ignore_ascii_case(word));
+        if hit {
+            self.pos += 1;
+        }
+        hit
+    }
+
+    fn unexpected<T>(&self, expected: &str) -> Result<T, SqlError> {
+        match self.toks.get(self.pos) {
+            Some(Tok::Ident(w)) if OUT_OF_SCOPE.contains(&w.to_ascii_lowercase().as_str()) => {
+                fail(format!(
+                    "`{w}`는 이 실습에서 다루지 않는 SQL이에요. 여기서는 SELECT ... FROM ... WHERE 와 AND/OR 비교만 해석해요."
+                ))
+            }
+            Some(t) => fail(format!(
+                "문법 오류: `{}` 근처에서 {expected}이(가) 필요해요.",
+                show(t)
+            )),
+            None => fail(format!(
+                "문법 오류: SQL이 끝났는데 {expected}이(가) 필요해요."
+            )),
+        }
+    }
+
+    fn ident(&mut self, what: &str) -> Result<String, SqlError> {
+        match self.peek() {
+            Some(Tok::Ident(s))
+                if !OUT_OF_SCOPE.contains(&s.to_ascii_lowercase().as_str())
+                    && !["select", "from", "where", "and", "or"]
+                        .contains(&s.to_ascii_lowercase().as_str()) =>
+            {
+                let s = s.to_ascii_lowercase();
+                self.pos += 1;
+                Ok(s)
+            }
+            _ => self.unexpected(what),
+        }
+    }
+
+    fn query(&mut self) -> Result<Select, SqlError> {
+        if !self.kw("select") {
+            return self.unexpected("SELECT");
+        }
+        let mut columns = Vec::new();
+        if self.peek() == Some(&Tok::Star) {
+            self.pos += 1;
+        } else {
+            loop {
+                columns.push(self.ident("열 이름")?);
+                if self.peek() == Some(&Tok::Comma) {
+                    self.pos += 1;
+                } else {
+                    break;
+                }
+            }
+        }
+        if !self.kw("from") {
+            return self.unexpected("FROM");
+        }
+        let table = self.ident("표 이름")?;
+        let filter = if self.kw("where") {
+            Some(self.or()?)
+        } else {
+            None
+        };
+        let ended = self.peek() == Some(&Tok::Semi);
+        if ended {
+            self.pos += 1;
+        }
+        if self.pos < self.toks.len() {
+            return if ended {
+                fail("한 번에 한 문장만 실행할 수 있어요. `;` 뒤에 다른 SQL을 이을 수 없어요.")
+            } else {
+                self.unexpected("문장의 끝")
+            };
+        }
+        Ok(Select {
+            columns,
+            table,
+            filter,
+            params: self.params,
+        })
+    }
+
+    fn or(&mut self) -> Result<Expr, SqlError> {
+        let mut left = self.and()?;
+        while self.kw("or") {
+            left = Expr::Or(Box::new(left), Box::new(self.and()?));
+        }
+        Ok(left)
+    }
+
+    fn and(&mut self) -> Result<Expr, SqlError> {
+        let mut left = self.primary()?;
+        while self.kw("and") {
+            left = Expr::And(Box::new(left), Box::new(self.primary()?));
+        }
+        Ok(left)
+    }
+
+    fn primary(&mut self) -> Result<Expr, SqlError> {
+        if self.peek() == Some(&Tok::LParen) {
+            self.pos += 1;
+            let e = self.or()?;
+            if self.bump() != Some(Tok::RParen) {
+                self.pos -= 1;
+                return self.unexpected("닫는 괄호 `)`");
+            }
+            return Ok(e);
+        }
+        let left = self.operand()?;
+        let eq = match self.peek() {
+            Some(Tok::Eq) => true,
+            Some(Tok::Ne) => false,
+            _ => return self.unexpected("비교 연산자(=, !=, <>)"),
+        };
+        self.pos += 1;
+        Ok(Expr::Cmp(left, eq, self.operand()?))
+    }
+
+    fn operand(&mut self) -> Result<Operand, SqlError> {
+        match self.peek() {
+            Some(Tok::Str(s) | Tok::Int(s)) => {
+                let s = s.clone();
+                self.pos += 1;
+                Ok(Operand::Lit(s))
+            }
+            Some(Tok::Param) => {
+                self.pos += 1;
+                self.params += 1;
+                Ok(Operand::Param(self.params - 1))
+            }
+            _ => Ok(Operand::Column(self.ident("열 이름이나 값")?)),
+        }
+    }
+}
+
+/// 실행 결과: 열 이름과 행(최대 [`MAX_ROWS`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Rows {
+    pub columns: Vec<String>,
+    pub rows: Vec<Vec<String>>,
+    /// 조건에 맞는 행이 상한보다 많아 잘랐다.
+    pub truncated: bool,
+}
+
+/// 메모리 표. 읽기만 한다.
+#[derive(Debug, Clone)]
+pub struct Table {
+    pub name: String,
+    pub columns: Vec<String>,
+    pub rows: Vec<Vec<String>>,
+}
+
+impl Select {
+    /// SQL 글을 해석한다. 문법을 벗어나면 한국어 안내 오류.
+    pub fn parse(sql: &str) -> Result<Self, SqlError> {
+        let toks = lex(sql)?;
+        Parser {
+            toks,
+            pos: 0,
+            params: 0,
+        }
+        .query()
+    }
+
+    /// 바인딩 자리(`?`) 수.
+    pub fn params(&self) -> usize {
+        self.params
+    }
+
+    /// 표들에서 실행한다. `params`는 `?`에 순서대로 들어갈 값이다(값으로만 쓰이고 SQL로 해석되지 않는다).
+    pub fn run(&self, tables: &[Table], params: &[String]) -> Result<Rows, SqlError> {
+        if params.len() != self.params {
+            return fail(format!(
+                "바인딩 값이 {}개 필요한데 {}개를 받았어요.",
+                self.params,
+                params.len()
+            ));
+        }
+        let table = tables
+            .iter()
+            .find(|t| t.name == self.table)
+            .ok_or_else(|| SqlError(format!("`{}` 표가 없어요.", self.table)))?;
+        let col = |name: &str| {
+            table
+                .columns
+                .iter()
+                .position(|c| c == name)
+                .ok_or_else(|| SqlError(format!("`{name}` 열이 없어요.")))
+        };
+        let picked: Vec<usize> = if self.columns.is_empty() {
+            (0..table.columns.len()).collect()
+        } else {
+            self.columns
+                .iter()
+                .map(|c| col(c))
+                .collect::<Result<_, _>>()?
+        };
+        if let Some(f) = &self.filter {
+            check_columns(f, &col)?;
+        }
+        let mut rows = Vec::new();
+        let mut truncated = false;
+        for row in &table.rows {
+            if self
+                .filter
+                .as_ref()
+                .is_none_or(|f| eval(f, table, row, params))
+            {
+                if rows.len() == MAX_ROWS {
+                    truncated = true;
+                    break;
+                }
+                rows.push(picked.iter().map(|&i| row[i].clone()).collect());
+            }
+        }
+        Ok(Rows {
+            columns: picked.iter().map(|&i| table.columns[i].clone()).collect(),
+            rows,
+            truncated,
+        })
+    }
+}
+
+fn check_columns(e: &Expr, col: &dyn Fn(&str) -> Result<usize, SqlError>) -> Result<(), SqlError> {
+    match e {
+        Expr::Or(a, b) | Expr::And(a, b) => {
+            check_columns(a, col)?;
+            check_columns(b, col)
+        }
+        Expr::Cmp(a, _, b) => {
+            for o in [a, b] {
+                if let Operand::Column(c) = o {
+                    col(c)?;
+                }
+            }
+            Ok(())
+        }
+    }
+}
+
+fn eval(e: &Expr, table: &Table, row: &[String], params: &[String]) -> bool {
+    let value = |o: &Operand| match o {
+        Operand::Lit(s) => s.clone(),
+        Operand::Param(i) => params[*i].clone(),
+        // 열 존재는 실행 전에 확인했다.
+        Operand::Column(c) => table
+            .columns
+            .iter()
+            .position(|x| x == c)
+            .map(|i| row[i].clone())
+            .unwrap_or_default(),
+    };
+    match e {
+        Expr::Or(a, b) => eval(a, table, row, params) || eval(b, table, row, params),
+        Expr::And(a, b) => eval(a, table, row, params) && eval(b, table, row, params),
+        Expr::Cmp(a, eq, b) => (value(a) == value(b)) == *eq,
+    }
+}

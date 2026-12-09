@@ -1,0 +1,52 @@
+id: mock-login-sqli
+title: 로그인 SQL 인젝션 — 입력이 명령이 되는 순간
+summary: 가짜 로그인 서버에서 SQL 인젝션으로 admin 화면에 들어가 보고, 안전한 코드가 같은 입력을 막는 것을 확인합니다.
+order: 3
+minutes: 15
+intro: |
+  오른쪽은 앱 안에 만든 **가짜 웹사이트**(`hood.lab/login`)입니다. 진짜 서버도, 진짜 데이터베이스도, 인터넷 연결도 없어요.
+
+  - 로그인 폼에 입력하면 가짜 서버가 **SQL 쿼리**를 만들어 사용자 표(`users`)에서 사용자를 찾습니다.
+  - **요청과 응답**, **서버 쿼리 로그**를 보면 입력이 쿼리 안에 어떻게 들어가는지 읽을 수 있어요.
+  - **서버 코드** 토글로 취약한 코드와 안전한 코드를 바꿔 가며 비교합니다.
+  - 아래 **목표**를 위에서부터 하나씩 해결하세요. 막히면 **힌트**를 한 단계씩 열고, 엉망이 되면 **처음부터 다시**를 누르세요.
+goals:
+  - id: login-fail
+    text: 틀린 아이디와 비밀번호로 로그인해서 실패하는 것을 확인한다
+    check: { type: event, name: login_failed }
+  - id: read-log
+    text: 서버 쿼리 로그를 열어서, 내가 입력한 글이 쿼리에 어떻게 들어갔는지 읽는다
+    check: { type: event, name: log_viewed }
+  - id: inject-admin
+    text: 비밀번호를 모른 채 SQL 인젝션으로 admin으로 로그인한다
+    check: { type: event, name: admin_injected }
+  - id: safe-code
+    text: 서버 코드를 안전한 코드로 바꾸고, 방금 성공한 입력이 막히는 것을 확인한다
+    check: { type: event, name: safe_blocked }
+hints:
+  - 먼저 아무 아이디(예 hoodman)와 비밀번호(예 1234)로 로그인해 봐라. 틀리면 서버가 뭐라고 하는지부터 본다.
+  - '"서버 쿼리 로그"를 열어 봐라. 네가 쓴 글이 작은따옴표 사이에 그대로 들어가 있을 거다.'
+  - 아이디 칸에 작은따옴표(') 하나만 넣어 로그인해 봐라. 서버가 오류를 낸다. 입력이 SQL의 일부가 되고 있다는 증거다.
+  - SQL에서 `--` 뒤는 주석이다. 아이디 칸에 `admin' --` 를 넣으면 비밀번호 검사가 통째로 사라진다. 비밀번호는 아무거나 좋다.
+  - 다른 길도 있다. 아이디 칸에 `' OR 1=1 --` 를 넣으면 조건이 항상 참이 되어 모든 사용자가 조회된다. 로그에서 몇 행이 나왔는지 봐라.
+  - 이제 서버 코드를 "안전한 코드"로 바꾸고, 방금 성공한 입력을 한 글자도 바꾸지 말고 그대로 다시 넣어 봐라. 같은 입력이 이번엔 어떻게 되는지 로그가 알려 준다.
+web:
+  address: hood.lab/login
+  login_query: "SELECT * FROM users WHERE username = '{username}' AND password = '{password}'"
+  vulnerable_code: |
+    # 입력을 SQL 글에 그대로 이어 붙인다
+    query = "SELECT * FROM users WHERE username = '" + username + "'" \
+            " AND password = '" + password + "'"
+    rows = db.execute(query)
+  safe_code: |
+    # 입력은 값으로만 넘긴다 (파라미터 바인딩)
+    query = "SELECT * FROM users WHERE username = ? AND password = ?"
+    rows = db.execute(query, [username, password])
+  outro: 실제 서비스(남의 사이트나 앱)에 SQL 인젝션을 시도하면 불법입니다. 이 실습처럼 허락받은 연습 환경에서만 하세요. 개발할 때는 항상 파라미터 바인딩을 쓰세요.
+  tables:
+    - name: users
+      columns: [id, username, password, role]
+      rows:
+        - ["1", admin, "Zq9-hood-admin-7731", admin]
+        - ["2", alice, "alice-pw-4821", member]
+        - ["3", bob, "bob-pw-1957", member]

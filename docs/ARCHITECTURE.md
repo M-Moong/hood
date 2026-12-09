@@ -92,6 +92,7 @@ SQLite 로컬 저장(앱 데이터 폴더, `PRAGMA user_version` 마이그레이
 - `core-lab-engine`: `Session`(메모리 VFS, 사용자·그룹·권한 rwx, 현재 폴더, 명령 기록, 목표 상태). 셸은 따옴표·`|`·`>`·`>>`·`~`만 지원하고 `;` `&&` `$` `*` `<` 등은 안내 문구로 거절한다. grep은 정규식 없이 글자 검색. 링크·`sudo`·편집기·네트워크 명령 없음. 호스트 프로세스·파일·네트워크 접근 코드가 없고, 소스 검사 테스트가 이를 지킨다.
 - 한도(`Limits`): 명령 1024바이트, 출력 64KiB, 파일 내용 합계 1MiB, 노드 1000개, 경로 깊이 32, 이름 255바이트, 파이프 8단계, 기록 200개. 넘으면 오류 안내만 하고 상태는 유지한다.
 - `core-lab-env`: 세션 id(`s<숫자>`) 검증, 동시 세션 1개(새로 시작하면 오래된 세션 종료), 30분 유휴 만료, 초기화 = 정의로 새 `Session` 생성. 상태는 `Ready`/`Running`이고 종료는 세션 제거다(정리할 호스트 자원이 없으므로 `Provisioning`·`Failed`·고아 정리는 두지 않았다).
-- IPC: `list_labs`, `start_lab`, `lab_input`, `lab_hint`, `reset_lab`, `stop_lab`. 요청·응답 방식이며 event/channel 스트림은 쓰지 않는다(출력이 작아 불필요). 완료는 Rust가 판정하고 `lab_input` 안에서 SQLite(`lab_completions`)에 기록한다.
+- IPC: `list_labs`, `start_lab`, `lab_input`, `lab_web`, `lab_hint`, `reset_lab`, `stop_lab`. 요청·응답 방식이며 event/channel 스트림은 쓰지 않는다(출력이 작아 불필요). 완료는 Rust가 판정하고 `lab_input` 안에서 SQLite(`lab_completions`)에 기록한다.
 - 목표는 한 번 달성하면 유지된다. 확인 종류: `cwd`, `dir_exists`, `file_exists`, `missing`, `mode`, `file_text`, `ran`, `all`.
+- 웹 실습(ADR 0003): 정의에 `web`이 있으면 `LabSession::Web`(`sqli.rs`)이 돈다. 메모리 표 + 최소 SQL 해석기(`sql.rs`: SELECT/WHERE/AND/OR/리터럴/`--`/`?`)가 취약 모드(문자열 이어 붙임)와 안전 모드(값 바인딩)를 같은 방식으로 실행하고, 범위 밖 SQL은 한국어 안내로 거절한다. 목표는 `event` 확인(`login_failed`, `log_viewed`, `admin_injected`, `safe_blocked`)만 쓴다. 한도: 입력 칸 100자, SQL 토큰 200개, 결과 50행, 로그 50건. 실제 SQL 엔진·소켓·HTTP 서버 없음(소스 검사 테스트가 지킨다).
 - 알려진 차이: `ls`는 한 줄에 하나씩 출력하고 `total` 줄·실제 수정 시각이 없다. 이 차이는 콘텐츠 검수에서 확인한다.

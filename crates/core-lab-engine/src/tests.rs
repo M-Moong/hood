@@ -26,7 +26,7 @@ fn goal(id: &str, check: Check) -> GoalDef {
     }
 }
 
-fn lab() -> LabDef {
+pub(crate) fn lab() -> LabDef {
     LabDef {
         id: "t".into(),
         title: "T".into(),
@@ -112,6 +112,7 @@ fn lab() -> LabDef {
             ),
         ],
         hints: vec!["첫째".into(), "둘째".into()],
+        web: None,
     }
 }
 
@@ -582,13 +583,18 @@ fn engine_source_has_no_host_access() {
         concat!("File", "::open"),
         concat!("File", "::create"),
         concat!("libc", "::"),
+        concat!("rus", "qlite"),
+        concat!("TcpList", "ener"),
     ];
     let sources = [
         include_str!("lib.rs"),
         include_str!("cmds.rs"),
         include_str!("def.rs"),
+        include_str!("lab.rs"),
         include_str!("parse.rs"),
         include_str!("session.rs"),
+        include_str!("sql.rs"),
+        include_str!("sqli.rs"),
         include_str!("vfs.rs"),
         include_str!("../Cargo.toml"),
     ];
