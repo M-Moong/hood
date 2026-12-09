@@ -37,6 +37,12 @@ function LabView({ labId }: { labId: string }) {
   const [saveFailed, setSaveFailed] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const goalsHeading = useRef<HTMLHeadingElement>(null);
+  const resetTrigger = useRef<HTMLButtonElement>(null);
+  const cancelReset = () => {
+    setConfirming(false);
+    // 확인 칸이 사라지면 포커스가 잃히므로 처음 누른 버튼으로 돌려보낸다.
+    requestAnimationFrame(() => resetTrigger.current?.focus());
+  };
 
   // 화면에 있는 동안만 세션을 둔다. 떠나면 종료한다(StrictMode의 두 번 실행에도 안전).
   useEffect(() => {
@@ -165,6 +171,10 @@ function LabView({ labId }: { labId: string }) {
               {lab.web.outro}
             </p>
           )}
+          {/* 목표 달성 변화를 스크린리더에 알린다(항상 존재하는 영역이어야 읽힌다). */}
+          <p role="status" className="sr-only">
+            {ko.practice.goals} {done.filter(Boolean).length}/{lab.goals.length}
+          </p>
           {saveFailed && (
             <p role="alert" className="mt-2 text-danger">
               {ko.practice.saveError}
@@ -201,10 +211,11 @@ function LabView({ labId }: { labId: string }) {
                 role="group"
                 aria-label={ko.practice.reset}
                 className="rounded-md border border-danger p-3"
+                onKeyDown={(e) => e.key === "Escape" && cancelReset()}
               >
                 <p className="mb-2">{ko.practice.resetConfirm}</p>
                 <div className="flex gap-2">
-                  <Button variant="ghost" autoFocus onClick={() => setConfirming(false)}>
+                  <Button variant="ghost" autoFocus onClick={cancelReset}>
                     {ko.practice.cancel}
                   </Button>
                   <Button onClick={() => reset.mutate()} disabled={reset.isPending}>
@@ -218,7 +229,7 @@ function LabView({ labId }: { labId: string }) {
                 )}
               </div>
             ) : (
-              <Button variant="ghost" onClick={() => setConfirming(true)}>
+              <Button ref={resetTrigger} variant="ghost" onClick={() => setConfirming(true)}>
                 {ko.practice.reset}
               </Button>
             )}

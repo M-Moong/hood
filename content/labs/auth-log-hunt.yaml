@@ -4,14 +4,15 @@ summary: 가짜 서버 로그에서 로그인 실패가 몰린 IP를 찾고, 그
 order: 2
 minutes: 15
 intro: |
-  서버 `hood-server`의 로그인 기록 `/var/log/auth.log`가 있다. 새벽에 이상한 일이 있었다는 신고가 들어왔다.
+  서버 `hood-server`의 로그인 기록 `/var/log/auth.log`가 있습니다. 새벽에 이상한 일이 있었다는 신고가 들어왔어요.
 
-  **무차별 대입(brute force)**은 비밀번호를 수없이 바꿔 가며 계속 로그인을 시도하는 공격이다. 흔적은 로그에 남는다.
-  같은 IP에서 짧은 시간에 `Failed password`가 줄줄이 나온다면 사람이 아니라 프로그램일 가능성이 크다.
+  **로그**는 프로그램이 남기는 기록 파일입니다. **IP 주소**는 네트워크에서 컴퓨터를 구분하는 번호예요(예: `203.0.113.77`).
+  **무차별 대입(brute force)**은 비밀번호를 수없이 바꿔 가며 계속 로그인을 시도하는 공격입니다. 흔적은 로그에 남아요.
+  같은 IP에서 짧은 시간에 `Failed password`(비밀번호 실패)가 줄줄이 나온다면 사람이 아니라 프로그램일 가능성이 큽니다.
 
-  - 로그 파일은 길다. `head`, `tail`, `grep`, `wc`로 필요한 부분만 골라 보자.
-  - 이 로그는 **가짜**다. IP 주소는 문서용으로 예약된 주소라 실제 누구의 것도 아니다.
-  - 답은 홈 폴더(`~`)에 파일로 적는다. 예: `echo 값 > 파일이름`
+  - 로그 파일은 길어요. `head`(앞부분), `tail`(끝부분), `grep`(글자가 든 줄 찾기), `wc`(개수 세기)로 필요한 부분만 골라 보세요.
+  - 이 로그는 **가짜**입니다. IP 주소는 문서용으로 예약된 주소라 실제 누구의 것도 아니에요.
+  - 답은 홈 폴더(`~`)에 파일로 적습니다. 예: `echo 값 > 파일이름`
 user: student
 cwd: /home/student
 groups:
@@ -127,8 +128,8 @@ goals:
     check: { type: file_text, path: /home/student/account.txt, equals: deploy }
 hints:
   - "먼저 `ls /var/log`로 로그 폴더를 보거라. 우리가 볼 파일은 `auth.log`, 누가 로그인하려 했는지의 기록이다."
-  - "전부 읽으려 들지 마라. `head -n 5 /var/log/auth.log`로 앞부분, `tail -n 5 /var/log/auth.log`로 끝부분만 먼저 보아라. 한 줄이 어떤 모양인지 익혀라."
-  - "로그인 실패는 `Failed password`라고 적힌다. `grep Failed /var/log/auth.log`로 걸러라. 대소문자가 헷갈리면 `-i`를 붙인다."
-  - "걸러낸 줄에서 `from` 뒤의 IP를 보아라. 같은 IP가 몇 초 간격으로 줄줄이 나온다면… 사람의 손이 아니다."
-  - "후보 IP를 정했으면 `grep Failed /var/log/auth.log | grep 후보IP | wc -l`로 개수를 세어 다른 IP와 비교해라. 확신이 서면 `echo IP > answer.txt`."
-  - "그 IP가 결국 들어왔을까? `grep Accepted /var/log/auth.log | grep 후보IP`. `for` 뒤가 계정 이름이다. `echo 계정 > account.txt`로 적어라."
+  - "전부 읽으려 들지 말거라. `head -n 5 /var/log/auth.log`로 앞부분, `tail -n 5 /var/log/auth.log`로 끝부분만 먼저 보거라. 한 줄이 어떤 모양인지 익히거라."
+  - "로그인 실패는 `Failed password`라고 적힌다. `grep Failed /var/log/auth.log`로 걸러 보거라. 대소문자가 헷갈리면 `-i`를 붙인다."
+  - "걸러낸 줄에서 `from` 뒤의 IP를 보거라. 같은 IP가 몇 초 간격으로 줄줄이 나온다면… 사람의 손이 아니다."
+  - "후보 IP를 정했으면 `grep Failed /var/log/auth.log | grep 후보IP | wc -l`(`|`는 앞 명령의 결과를 다음 명령에 넘기는 기호다)로 개수를 세어 다른 IP와 비교하거라. 확신이 서면 `echo IP > answer.txt`."
+  - "그 IP가 결국 들어왔을까? `grep Accepted /var/log/auth.log | grep 후보IP`. `for` 뒤가 계정 이름이다. `echo 계정 > account.txt`로 적거라."

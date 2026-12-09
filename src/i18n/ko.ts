@@ -109,4 +109,5 @@ export const ko = {
     },
   },
   sidebarLabel: "주 메뉴",
+  skipToMain: "본문으로 건너뛰기",
 } as const;

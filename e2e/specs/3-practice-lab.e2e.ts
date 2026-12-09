@@ -52,7 +52,7 @@ describe("Practice Lab", () => {
     ])
       await run(cmd);
     await done(5, 5);
-    await expect($('[role="status"]')).toBeDisplayed();
+    await expect($("p*=모든 목표를 달성했습니다")).toBeDisplayed();
   });
 
   it("초기화(확인 후)하면 파일시스템이 처음으로 돌아간다", async () => {

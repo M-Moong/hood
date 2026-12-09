@@ -136,11 +136,11 @@ test("명령 결과로 목표가 달성 표시되고, 모두 달성하면 완료
   expect(api.labInput).toHaveBeenCalledWith("s1", "ls");
   expect(screen.getByText(/첫 목표/)).toHaveTextContent("(달성)");
   expect(screen.getByText(/둘째 목표/)).toHaveTextContent("(아직)");
-  expect(screen.queryByRole("status")).toBeNull();
+  expect(screen.queryByText(/모든 목표를 달성했습니다/)).toBeNull();
 
   vi.mocked(api.labInput).mockResolvedValueOnce(reply({ done: [true, true], completed: true }));
   click("명령 실행");
-  expect(await screen.findByRole("status")).toHaveTextContent("모든 목표를 달성했습니다");
+  expect(await screen.findByText(/모든 목표를 달성했습니다/)).toBeInTheDocument();
   expect(screen.queryByRole("alert")).toBeNull();
 });
 

@@ -8,7 +8,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-accent-solid text-white hover:bg-accent",
+        default: "bg-accent-solid text-white hover:bg-accent-solid-hover",
         ghost: "text-secondary hover:bg-raised hover:text-primary",
       },
       size: { default: "h-8 px-3", icon: "size-8" },
@@ -20,6 +20,7 @@ const buttonVariants = cva(
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   asChild?: boolean;
+  ref?: React.Ref<HTMLButtonElement>;
 }
 
 export function Button({ className, variant, size, asChild, ...props }: ButtonProps) {
