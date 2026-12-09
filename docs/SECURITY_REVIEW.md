@@ -97,5 +97,5 @@
 - 문제: e2e 빌드가 창을 always-on-top + `set_focus`로 올려 spec마다 화면을 가로챘다.
 - 변경: 창은 `tauri.e2e.conf.json`에서 `visible: false`로 만들고, `setup`(e2e·macOS 전용)에서 Dock 숨김(Accessory), 완전 투명(alpha 0)·클릭 통과·모든 창 위 레벨로 바꾼 뒤 `show()`한다(`src-tauri/src/native.rs`, 참고: 다른 저장소의 같은 방식). 렌더링은 계속되어 `visibilityState`는 visible, xterm이 갱신된다. 포커스를 가져가지 않는다.
 - `objc2-app-kit`(`default-features = false`)은 `e2e` feature의 optional macOS 의존성이다. 기본·배포 빌드에는 컴파일되지 않고 코드도 `cfg(all(feature = "e2e", target_os = "macos"))`다.
-- `e2e/wdio.conf.ts`: spec 3·4를 한 앱 세션으로 묶어 앱 실행이 4회 → 3회(1번, 재시작 2번, 3+4번)로 줄었다.
+- `e2e/wdio.conf.ts`: spec 3번 이후를 한 앱 세션으로 묶어 앱 실행이 줄었다.
 - 검증: `pnpm e2e` 3회 연속 통과, 실행 중 최전면 앱이 Hood로 바뀐 적 없음(1초 간격 표본).

@@ -11,12 +11,8 @@ const shots = path.resolve(import.meta.dirname, "screenshots");
 
 export const config: WebdriverIO.Config = {
   runner: "local",
-  // 1번이 앱을 끄고 2번이 재시작을 확인하므로 따로 둔다. 3·4번은 한 앱 세션에서 이어 실행한다.
-  specs: [
-    "./specs/1-first-run.e2e.ts",
-    "./specs/2-restart.e2e.ts",
-    ["./specs/3-practice-lab.e2e.ts", "./specs/4-sqli-lab.e2e.ts"],
-  ],
+  // 1번이 앱을 끄고 2번이 재시작을 확인하므로 따로 둔다. 3번 이후는 한 앱 세션에서 이어 실행한다.
+  specs: ["./specs/1-*.e2e.ts", "./specs/2-*.e2e.ts", ["./specs/[3-9]-*.e2e.ts"]],
   maxInstances: 1,
   capabilities: [{ browserName: "tauri" }],
   services: [["tauri", { appBinaryPath: app, driverProvider: "embedded" }]],

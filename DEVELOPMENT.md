@@ -37,7 +37,7 @@ pnpm check:no-e2e   # 기본 빌드에 WebDriver 플러그인·권한이 없는�
 - 데이터: e2e 빌드는 `HOOD_E2E_DATA_DIR`(wdio.conf.ts가 실행마다 만드는 임시 폴더)에만 쓰고, 없으면 시작하지 않는다. 사용자 앱 데이터 폴더를 건드리지 않는다.
 - 시나리오는 `e2e/specs/`: 1번 spec이 화면 이동·레슨 완료 후 앱 프로세스를 끄고, 서비스가 같은 데이터 폴더로 다시 띄운 뒤 2번 spec이 진행률 유지와 전체 초기화를 확인한다. spec 파일 순서에 의존한다.
 - Practice Lab spec(`3-practice-lab.e2e.ts`): 두 실습을 xterm에 명령을 입력해 끝까지 풀고, 초기화 후 파일시스템 복구와 Progress 완료 표시를 확인한다. 실패한 테스트는 `e2e/screenshots/`에 스크린샷을 남긴다(git 제외).
-- macOS 웹뷰 한계 두 가지: WebDriver 키 입력은 공백·대문자가 xterm에 닿지 않아 글자는 붙여넣기 이벤트로 넣고 Enter만 키로 보낸다. 창이 다른 앱에 가려지면 `visibilityState`가 hidden이 되어 xterm이 갱신되지 않으므로, e2e 빌드는 창을 보이게 두되 완전 투명·클릭 통과로 모든 창 위에 올리고(`src-tauri/src/native.rs`, objc2-app-kit은 `e2e` feature 전용 의존성) Dock에도 뜨지 않게 한다(Accessory). 포커스를 가져가지 않아 테스트 중에도 다른 작업을 할 수 있다. 3·4번 spec은 `e2e/wdio.conf.ts`에서 한 앱 세션으로 묶어 실행한다.
+- macOS 웹뷰 한계 두 가지: WebDriver 키 입력은 공백·대문자가 xterm에 닿지 않아 글자는 붙여넣기 이벤트로 넣고 Enter만 키로 보낸다. 창이 다른 앱에 가려지면 `visibilityState`가 hidden이 되어 xterm이 갱신되지 않으므로, e2e 빌드는 창을 보이게 두되 완전 투명·클릭 통과로 모든 창 위에 올리고(`src-tauri/src/native.rs`, objc2-app-kit은 `e2e` feature 전용 의존성) Dock에도 뜨지 않게 한다(Accessory). 포커스를 가져가지 않아 테스트 중에도 다른 작업을 할 수 있다. 3번 이후 spec은 `e2e/wdio.conf.ts`에서 한 앱 세션으로 묶어 실행한다.
 - `tauri-plugin-wdio`(IPC 모킹·백엔드 접근)는 쓰지 않는다. 서비스가 명령마다 이 플러그인에 창 상태를 묻고 없으면 5초씩 기다리므로, `e2e/helpers.ts`가 `window.__wdio_original_core__`를 채워 대기를 없앤다. 다중 창이나 IPC 모킹이 필요하면 같은 `e2e` feature·e2e 설정 아래에 도입한다.
 - 버전: Rust `tauri-plugin-wdio-webdriver`와 npm `@wdio/tauri-service`는 `2.0.0-next.1`(프리릴리스)로 맞춘다. 안정판 1.5.1의 Rust 플러그인은 Linux gtk 0.18을 요구해 `tauri`를 2.11.6으로 내려야 한다(`links = "gtk-3"` 충돌). 안정판 2.x가 나오면 올린다.
 
