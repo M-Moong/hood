@@ -1,6 +1,7 @@
 import type { RouteObject } from "react-router";
 import { Layout } from "./components/Layout";
 import { Dashboard } from "./pages/Dashboard";
+import { Course } from "./pages/Course";
 import { Learning } from "./pages/Learning";
 import { Lesson } from "./pages/Lesson";
 import { Practice } from "./pages/Practice";
@@ -13,6 +14,7 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <Dashboard /> },
       { path: "learning", element: <Learning /> },
+      { path: "learning/course/:courseId", element: <Course /> },
       { path: "learning/:lessonId", element: <Lesson /> },
       { path: "practice", element: <Practice /> },
       // xterm.js가 커서 실습 화면에 들어갈 때 불러온다.

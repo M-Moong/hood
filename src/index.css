@@ -87,21 +87,36 @@ body {
   border-radius: 3px;
 }
 
-/* 레슨 본문 */
+/* 레슨 본문: 읽기 폭은 article(70ch)이 정한다. 제목 단계 h2 > h3, 코드는 더 어두운 바탕(--bg)으로 구분. */
 .markdown {
-  font-size: 0.875rem;
-  line-height: 1.75;
+  font-size: 0.9375rem;
+  line-height: 1.85;
   h2 {
-    margin: 1.5em 0 0.5em;
+    margin: 2.25em 0 0.6em;
+    padding-bottom: 0.35em;
+    border-bottom: 1px solid var(--border);
+    font-size: 1.1875rem;
+    line-height: 1.4;
+    font-weight: 600;
+  }
+  h3 {
+    margin: 1.75em 0 0.4em;
     font-size: 1rem;
     font-weight: 600;
+  }
+  h2:first-child,
+  h3:first-child {
+    margin-top: 0;
   }
   p,
   ul,
   ol,
   pre,
   blockquote {
-    margin: 0.75em 0;
+    margin: 1em 0;
+  }
+  strong {
+    font-weight: 700;
   }
   ul {
     list-style: disc;
@@ -111,27 +126,47 @@ body {
     list-style: decimal;
     padding-left: 1.5em;
   }
+  li {
+    margin: 0.4em 0;
+  }
+  li::marker {
+    color: var(--text-muted);
+  }
   code {
     font-family: var(--font-mono);
-    background: var(--raised);
+    font-size: 0.875em;
+    background: var(--overlay);
+    border: 1px solid var(--border);
     border-radius: 4px;
-    padding: 0.1em 0.35em;
+    padding: 0.1em 0.4em;
   }
   pre {
     overflow-x: auto;
-    background: var(--panel);
+    background: var(--bg);
     border: 1px solid var(--border);
     border-radius: 6px;
-    padding: 0.75em 1em;
-    line-height: 1.55;
+    padding: 0.875em 1.125em;
+    font-size: 0.8125rem;
+    line-height: 1.6;
   }
   pre code {
     background: none;
+    border: 0;
     padding: 0;
+    font-size: inherit;
   }
+  /* 핵심 요약 상자 */
   blockquote {
-    border-left: 2px solid var(--accent);
-    padding-left: 1em;
-    color: var(--text-secondary);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    padding: 0.75em 1em;
+  }
+  blockquote > :first-child {
+    margin-top: 0;
+  }
+  blockquote > :last-child {
+    margin-bottom: 0;
   }
 }
