@@ -1,0 +1,44 @@
+# DESIGN_SYSTEM — UI/UX 방향 (Phase 0~1)
+
+> 2026-12-09 · 방향만 정의. 최종 값은 구현 Phase에서 대비 검사로 확정. 브랜딩은 BRIEF 따름(변경 금지).
+
+## 1. 디자인 방향
+
+- **Modern Developer Tool**, **Dark Theme First**, **고밀도**, 일관된 디자인 시스템. 검정+초록 구식 해커 스타일 지양.
+- 레퍼런스 성격: IDE/문서 도구처럼 정보 밀도 높고 차분한 UI. 마스코트의 엄하고 신비한 톤은 일러스트·빈 화면·피드백 문구에만 절제해 사용.
+- 가독성 우선: 본문 읽기 폭 제한, 코드·터미널은 모노스페이스.
+
+## 2. 화면 구성·내비게이션
+
+- 좌측 고정 사이드바(아이콘+라벨 축소 가능): Dashboard / Learning Center / Practice Lab / Lab Environment / Progress / Settings.
+- 상단 얇은 바: 현재 위치(breadcrumb), 환경 상태 칩(Ready/Running/Failed), 전역 검색(후속).
+- Learning Center: 3열(토픽 트리 · 레슨 본문 · 목차/실습 링크).
+- Practice Lab: 분할 레이아웃(목표/힌트 패널 · 에디터 · 시뮬레이션 터미널), 패널 크기 조절·저장.
+- Lab Environment: 환경 카드(상태·리소스 사용·초기화/종료), 승인 요청은 모달로 명확히 구분.
+- 라우팅: 영역별 최상위 라우트 6개 + 상세(레슨/시나리오 ID). 키보드: 사이드바 이동, 명령 팔레트(후속).
+- 안전 표식: 외부 네트워크 차단·시뮬레이션 모드를 상단 칩으로 항상 노출.
+
+## 3. 토큰 방향
+
+색은 브랜딩(어두운 보라빛 검정 + 진홍 `#e5383b`) 기준. 수치는 제안이며 구현 시 WCAG 대비로 검증.
+
+| 토큰 그룹 | 방향 |
+|---|---|
+| surface | 보라빛 검정 계열 3~4단계(bg / panel / raised / overlay), 낮은 채도 |
+| accent | 진홍 `#e5383b` 주 강조(버튼, 포커스 링, 진행도), hover/active는 명도 단계 |
+| text | primary / secondary / muted, 본문은 AA 이상 |
+| semantic | success / warning / danger / info — 초록은 success 용도로만 제한, 화면 주조색 금지 |
+| border | 낮은 대비 1px 구분선 |
+| 타이포 | UI: 시스템 산세리프(폰트 선택은 오너 결정), 코드: 모노스페이스; 고밀도 스케일(12/13/14/16) |
+| spacing/radius | 4px 그리드, radius 소(4~6px) |
+| motion | 짧고 절제(≤150ms), reduced-motion 존중 |
+
+구현 방식: CSS 변수로 토큰 정의 → Tailwind 테마에 연결 → shadcn/ui 컴포넌트는 소스 소유 후 토큰만 참조. Light 테마는 토큰 교체만으로 가능하게 설계(MVP 제외).
+
+## 4. 컴포넌트 우선순위
+
+Button, Input, Tabs, Dialog(승인 모달), Tooltip, Resizable Panels, Tree, Markdown 렌더러, Terminal 래퍼, Code Editor 래퍼, Status Chip, Toast, Progress Bar.
+
+## 5. 접근성·일관성
+
+키보드 전 구간 조작, 포커스 링 가시성, 색만으로 상태 전달 금지, 명도 대비 검사. 접근성 요구 수준은 오너 질문 11.
