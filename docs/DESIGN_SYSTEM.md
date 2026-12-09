@@ -42,3 +42,12 @@ Button, Input, Tabs, Dialog(확인 모달), Tooltip, Resizable Panels, Tree, Mar
 ## 5. 접근성·일관성
 
 키보드 전 구간 조작, 포커스 링 가시성, 색만으로 상태 전달 금지, 명도 대비 검사. 확정 요구: 키보드만으로 전체 조작 + WCAG AA 대비, 스크린리더는 Radix 기본 수준(PRODUCT_SPEC §6 결정 11). UI 문자열은 한국어 먼저, i18n 구조로 분리(영어는 나중). 명령어·도구 이름은 원문.
+
+## 6. Learning Center 규칙 (2026-12-09 개편)
+
+- 3단 구조: 과정 목록(`/learning`, 카드) → 과정(`/learning/course/:id`, 단계 목록+연결 실습) → 레슨(`/learning/:lessonId`). 세 화면 모두 상단에 위치 표시(`Breadcrumb`: Learning Center > 과정 > 레슨, 현재 항목은 `aria-current`).
+- 과정 카드: 번호·제목·설명·레슨 수·예상 시간·진행률 바·연결 실습. 이어서 학습할 과정은 `accent` 테두리+"학습 중" 배지, 그 과정만 진홍 버튼. 맨 위 "다음 할 일" 띠에 큰 버튼 하나.
+- 단계 표시(`LessonSteps`): 완료=success 체크, 다음 차례=진홍 채움 원+"다음 차례" 글자, 나머지=번호 원. 잠금은 없다. 현재 읽는 레슨은 `raised` 바탕+왼쪽 2px 진홍 선. 색만으로 구분하지 않고 글자("완료", "다음 차례")를 함께 둔다.
+- 목록과 본문 구분: 레슨 화면 좌측 목차는 `panel` 바탕+`border` 상자(≥1024px), 좁으면 숨기고 위치 표시·이전/다음으로 이동.
+- 본문 읽기: 폭 `70ch`, 15px/1.85. h2 1.1875rem+하단 구분선, h3 1rem, 코드 블록은 `--bg`(가장 어두운 면)+`border`, 인라인 코드는 `--overlay`+`border`. `blockquote`는 핵심 요약 상자(`panel`+왼쪽 3px 진홍).
+- 레슨 끝: 높이 48px "학습 완료"(완료 후엔 success 상태 띠), 이전/다음 카드(제목 표시), 과정의 마지막 레슨에는 연결 실습 버튼. 과정↔실습 연결은 `src/lib/learning.ts`의 `courseLab`.
