@@ -1,0 +1,19 @@
+[workspace]
+resolver = "3"
+members = [
+  "src-tauri",
+  "crates/core-lab-engine",
+  "crates/core-lab-env",
+  "crates/core-content",
+  "crates/core-progress",
+  "crates/core-policy",
+  "crates/core-telemetry",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }

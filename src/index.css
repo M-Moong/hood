@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+/* 디자인 토큰: docs/DESIGN_SYSTEM.md §3. 보라빛 검정 surface + 진홍 accent. */
+:root {
+  --bg: #0b0910;
+  --panel: #15121b;
+  --raised: #1d1925;
+  --overlay: #26222e;
+  --border: #33303c;
+  --accent: #e5383b;
+  --accent-solid: #c92a2d;
+  --accent-hover: #ff4d4f;
+  --text-primary: #ece9f2;
+  --text-secondary: #b3adc0;
+  --text-muted: #8d869b;
+  --success: #3fb97f;
+  --warning: #e0a63a;
+  --danger: #ff6b6d;
+  --info: #5aa9e6;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-overlay: var(--overlay);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-solid: var(--accent-solid);
+  --color-accent-hover: var(--accent-hover);
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-muted: var(--text-muted);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --radius-md: 6px;
+  --font-sans: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text-primary);
+  font: 13px/1.5 var(--font-sans);
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
