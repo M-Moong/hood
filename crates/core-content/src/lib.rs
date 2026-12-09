@@ -278,4 +278,11 @@ mod tests {
         let courses = bundled().unwrap();
         assert!(courses.iter().any(|c| c.id == "linux-terminal"));
     }
+
+    #[test]
+    fn bundled_log_reading_follows_terminal() {
+        let ids: Vec<_> = bundled().unwrap().into_iter().map(|c| c.id).collect();
+        let pos = |id: &str| ids.iter().position(|c| c == id).unwrap();
+        assert!(pos("linux-terminal") < pos("log-reading"));
+    }
 }
