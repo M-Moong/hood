@@ -26,7 +26,6 @@ export interface Learning {
   recent: Entry[];
 }
 export interface Settings {
-  theme: "dark" | "light";
   fontSize: "small" | "medium" | "large";
 }
 

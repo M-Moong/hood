@@ -33,7 +33,7 @@
 | spacing/radius | 4px 그리드, radius 소(4~6px) |
 | motion | 짧고 절제(≤150ms), reduced-motion 존중 |
 
-구현 방식: CSS 변수로 토큰 정의 → Tailwind 테마에 연결 → shadcn/ui 컴포넌트는 소스 소유 후 토큰만 참조. Light 테마는 토큰 교체만으로 가능하게 설계(MVP 제외).
+구현 방식: CSS 변수로 토큰 정의 → Tailwind 테마에 연결 → shadcn/ui 컴포넌트는 소스 소유 후 토큰만 참조. 다크 전용. Light 테마는 MVP에서 제외(오너 결정): 토큰 구조는 유지하되 라이트 값·테마 설정은 두지 않는다.
 
 ## 4. 컴포넌트 우선순위
 

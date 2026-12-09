@@ -3,9 +3,18 @@ mod commands;
 use tauri::Manager;
 
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(feature = "e2e")]
+    let builder = builder.plugin(tauri_plugin_wdio_webdriver::init());
+    builder
         .setup(|app| {
+            #[cfg(not(feature = "e2e"))]
             let data_dir = app.path().app_data_dir()?;
+            // E2E 빌드는 임시 데이터 폴더만 쓴다. 없으면 실제 사용자 데이터를 건드리지 않도록 시작하지 않는다.
+            #[cfg(feature = "e2e")]
+            let data_dir = std::path::PathBuf::from(
+                std::env::var_os("HOOD_E2E_DATA_DIR").ok_or("HOOD_E2E_DATA_DIR 필요(e2e 빌드)")?,
+            );
             app.manage(commands::AppState {
                 courses: core_content::bundled()?,
                 store: core_progress::Store::open(&data_dir.join("hood.db"))?.into(),

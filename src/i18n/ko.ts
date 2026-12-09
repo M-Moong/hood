@@ -54,8 +54,6 @@ export const ko = {
     resetError: "초기화하지 못했습니다.",
   },
   settings: {
-    theme: "테마",
-    themes: { dark: "어둡게", light: "밝게" },
     fontSize: "글꼴 크기",
     fontSizes: { small: "작게", medium: "보통", large: "크게" },
     saveError: "설정을 저장하지 못했습니다.",

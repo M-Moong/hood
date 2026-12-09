@@ -1,0 +1,16 @@
+{
+  "app": {
+    "security": {
+      "capabilities": [
+        "default",
+        {
+          "identifier": "e2e",
+          "description": "E2E 테스트 빌드 전용: 내장 WebDriver 서버 플러그인. 기본·배포 빌드에는 없다.",
+          "windows": ["main"],
+          "permissions": ["wdio-webdriver:default"]
+        }
+      ]
+    },
+    "withGlobalTauri": true
+  }
+}

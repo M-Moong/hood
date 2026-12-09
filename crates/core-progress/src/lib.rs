@@ -30,14 +30,6 @@ type Result<T> = std::result::Result<T, StoreError>;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum Theme {
-    #[default]
-    Dark,
-    Light,
-}
-
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
 pub enum FontSize {
     Small,
     #[default]
@@ -48,7 +40,6 @@ pub enum FontSize {
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Settings {
-    pub theme: Theme,
     pub font_size: FontSize,
 }
 
@@ -131,9 +122,13 @@ impl Store {
                 |r| r.get(0),
             )
             .optional()?;
-        // 읽을 수 없는 값은 기본 설정으로 대신한다.
+        // 읽을 수 없는 값은 기본 설정으로 대신한다. 밝은 테마 제거 전 저장값의 `theme`는 버린다.
         Ok(json
-            .and_then(|j| serde_json::from_str(&j).ok())
+            .and_then(|j| serde_json::from_str::<serde_json::Value>(&j).ok())
+            .and_then(|mut v| {
+                v.as_object_mut()?.remove("theme");
+                serde_json::from_value(v).ok()
+            })
             .unwrap_or_default())
     }
 
@@ -196,8 +191,7 @@ mod tests {
         dir
     }
 
-    const LIGHT: Settings = Settings {
-        theme: Theme::Light,
+    const LARGE: Settings = Settings {
         font_size: FontSize::Large,
     };
 
@@ -212,7 +206,7 @@ mod tests {
         store.touch_recent("a").unwrap();
         store.touch_recent("b").unwrap();
         store.touch_recent("a").unwrap();
-        store.set_settings(LIGHT).unwrap();
+        store.set_settings(LARGE).unwrap();
         drop(store);
 
         let store = Store::open(&db).unwrap();
@@ -224,7 +218,22 @@ mod tests {
             .map(|e| e.lesson_id)
             .collect();
         assert_eq!(recent, ["a", "b"]);
-        assert_eq!(store.settings().unwrap(), LIGHT);
+        assert_eq!(store.settings().unwrap(), LARGE);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn legacy_theme_setting_is_ignored() {
+        let dir = temp("legacy-theme");
+        let store = Store::open(&dir.join("hood.db")).unwrap();
+        store
+            .conn
+            .execute(
+                "INSERT INTO settings VALUES ('settings', ?1)",
+                [r#"{"theme":"light","fontSize":"large"}"#],
+            )
+            .unwrap();
+        assert_eq!(store.settings().unwrap(), LARGE);
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -251,7 +260,7 @@ mod tests {
         let mut store = Store::open(&dir.join("hood.db")).unwrap();
         store.complete("a").unwrap();
         store.touch_recent("a").unwrap();
-        store.set_settings(LIGHT).unwrap();
+        store.set_settings(LARGE).unwrap();
         let path = store.export(&dir.join("exports")).unwrap();
         let json: serde_json::Value =
             serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();

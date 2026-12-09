@@ -20,25 +20,6 @@
   color-scheme: dark;
 }
 
-:root[data-theme="light"] {
-  --bg: #faf9fc;
-  --panel: #f1eff6;
-  --raised: #e7e4ef;
-  --overlay: #dedae7;
-  --border: #cbc6d6;
-  --accent: #c92a2d;
-  --accent-solid: #c92a2d;
-  --accent-hover: #a81f22;
-  --text-primary: #1b1824;
-  --text-secondary: #46415a;
-  --text-muted: #5c566d;
-  --success: #14663f;
-  --warning: #7a5200;
-  --danger: #b11f27;
-  --info: #1c5f95;
-  color-scheme: light;
-}
-
 @theme inline {
   --color-bg: var(--bg);
   --color-panel: var(--panel);

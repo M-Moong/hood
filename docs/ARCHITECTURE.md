@@ -75,6 +75,7 @@ Cargo 워크스페이스 제안: `crates/core-*`(Tauri 비의존) + `src-tauri`(
 | 공급망 | 의존성 취약 | 잠금 파일, `cargo audit`/`npm audit` CI(도입은 오너 승인), 최소 플러그인 |
 | 업데이트/배포 변조 | 위조 업데이트 | 서명된 업데이트만(후속 결정) |
 | 콘텐츠 변조 | 악성 시나리오 | 콘텐츠 스키마 검증, 코드 실행 필드 금지 |
+| 테스트용 WebDriver 서버 유입 | E2E 플러그인이 배포 앱에 들어가 로컬 포트로 화면 조작·스크립트 실행 허용 | `tauri-plugin-wdio-webdriver`는 Cargo feature `e2e`의 optional 의존성, 권한은 `tauri.e2e.conf.json`에만. 기본 빌드에서 의존성 그래프·capability·바이너리에 `wdio`가 없는지 `pnpm check:no-e2e`로 검사. e2e 빌드도 `HOOD_E2E_DATA_DIR` 없이는 시작하지 않고 `TAURI_WEBDRIVER_PORT`가 있을 때만 서버를 연다 |
 
 잔여 위험/미정: 웹뷰 취약점(OS 의존), 시뮬레이터가 실제 Linux와 달라 학습 오해를 줄 위험(콘텐츠 검수로 완화), 업데이트·서명 채널(Phase 9에서 결정).
 
