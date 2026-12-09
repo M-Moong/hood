@@ -277,6 +277,7 @@ mod tests {
     fn bundled_content_is_valid() {
         let courses = bundled().unwrap();
         assert!(courses.iter().any(|c| c.id == "linux-terminal"));
+        assert!(courses.iter().any(|c| c.id == "web-basics"));
     }
 
     #[test]
