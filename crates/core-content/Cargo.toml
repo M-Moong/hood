@@ -6,3 +6,8 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+serde-saphyr = { version = "3.0.0", default-features = false, features = ["deserialize"] }
+thiserror = "2.0.21"

@@ -41,7 +41,7 @@ Cargo 워크스페이스 제안: `crates/core-*`(Tauri 비의존) + `src-tauri`(
 
 ## 4. 데이터 흐름
 
-1. **레슨 열람**: UI → `list_lessons`/`get_lesson(id)` → content가 검증된 모델 반환(ID 기반, 경로 입력 금지).
+1. **레슨 열람**: UI → `get_learning`/`open_lesson(lesson_id)` → content가 검증한 번들 모델 반환(ID 기반, 경로 입력 금지). 완료는 `complete_lesson`, 설정은 `get_settings`/`set_settings`, 데이터는 `export_progress`/`reset_all`.
 2. **실습 시작**: UI → `start_lab(scenario_id)` → lab_env가 환경 생성 → 세션 ID 반환.
 3. **상호작용**: UI(xterm/에디터) → `lab_input(session, text)` → lab_engine 시뮬레이터가 해석(실제 명령 실행 없음) → 출력은 event/channel로 스트림.
 4. **채점**: 엔진이 상태 검사 → 결과 DTO → progress에 기록.
@@ -84,4 +84,4 @@ Cargo 워크스페이스 제안: `crates/core-*`(Tauri 비의존) + `src-tauri`(
 
 ## 8. 진행 데이터
 
-SQLite 로컬 저장. JSON 내보내기와 전체 초기화(2단계 확인) 제공, 별도 백업 없음. 초기화는 데이터 삭제이므로 UI에서 명시 확인 필수.
+SQLite 로컬 저장(앱 데이터 폴더, `PRAGMA user_version` 마이그레이션). 내보내기는 앱 데이터 폴더의 `exports/`에 쓰므로 추가 Tauri 권한이 없다. JSON 내보내기와 전체 초기화(2단계 확인) 제공, 별도 백업 없음. 초기화는 데이터 삭제이므로 UI에서 명시 확인 필수.

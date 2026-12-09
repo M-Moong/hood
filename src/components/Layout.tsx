@@ -1,6 +1,7 @@
 import { BookOpen, FlaskConical, LayoutDashboard, Settings, TrendingUp } from "lucide-react";
 import { NavLink, Outlet } from "react-router";
 import { ko } from "@/i18n/ko";
+import { useApplySettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
 const items = [
@@ -12,6 +13,7 @@ const items = [
 ];
 
 export function Layout() {
+  useApplySettings();
   return (
     <div className="flex h-full">
       <nav
@@ -20,7 +22,7 @@ export function Layout() {
       >
         <div className="flex items-center gap-2 px-2 py-3">
           <img src="/hoodman-icon.svg" alt="" className="size-6 rounded-md" />
-          <span className="text-[16px] font-semibold">{ko.appName}</span>
+          <span className="text-[1rem] font-semibold">{ko.appName}</span>
         </div>
         {items.map(({ to, label, icon: Icon }) => (
           <NavLink

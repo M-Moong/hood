@@ -1,1 +1,201 @@
-//! 콘텐츠 로드·검증(파일→모델). 뼈대만 있음. 구현은 이후 Phase. Tauri에 의존하지 않는다 (docs/ARCHITECTURE.md §3).
+//! 콘텐츠 로드·검증(파일→모델). Tauri에 의존하지 않는다 (docs/ARCHITECTURE.md §3).
+//!
+//! 형식: `content/<course-id>/course.yaml` + `content/<course-id>/*.md`(YAML front matter).
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, HashSet};
+
+/// 빌드 시 번들한 `(상대 경로, 내용)` 목록.
+static FILES: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/files.rs"));
+
+#[derive(Debug, thiserror::Error, PartialEq, Eq)]
+#[error("{file}: {reason}")]
+pub struct ContentError {
+    pub file: String,
+    pub reason: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Course {
+    pub id: String,
+    pub title: String,
+    pub description: String,
+    #[serde(skip)]
+    order: u32,
+    pub lessons: Vec<Lesson>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Lesson {
+    pub id: String,
+    pub title: String,
+    pub minutes: u32,
+    #[serde(skip)]
+    order: u32,
+    /// 본문은 목록 응답에 싣지 않는다.
+    #[serde(skip)]
+    pub body: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CourseMeta {
+    title: String,
+    description: String,
+    order: u32,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LessonMeta {
+    id: String,
+    title: String,
+    order: u32,
+    minutes: u32,
+}
+
+pub fn bundled() -> Result<Vec<Course>, ContentError> {
+    load(FILES)
+}
+
+fn err(file: &str, reason: impl Into<String>) -> ContentError {
+    ContentError {
+        file: file.to_string(),
+        reason: reason.into(),
+    }
+}
+
+fn check_id(file: &str, id: &str) -> Result<(), ContentError> {
+    let ok = (1..=64).contains(&id.len())
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
+    ok.then_some(())
+        .ok_or_else(|| err(file, format!("id는 a-z, 0-9, - 1~64자여야 합니다: {id:?}")))
+}
+
+fn check_text(file: &str, field: &str, value: &str) -> Result<(), ContentError> {
+    (!value.trim().is_empty())
+        .then_some(())
+        .ok_or_else(|| err(file, format!("{field}이(가) 비어 있습니다")))
+}
+
+fn yaml<T: serde::de::DeserializeOwned>(file: &str, text: &str) -> Result<T, ContentError> {
+    serde_saphyr::from_str(text).map_err(|e| err(file, format!("메타데이터 오류: {e}")))
+}
+
+pub fn load(files: &[(&str, &str)]) -> Result<Vec<Course>, ContentError> {
+    let mut courses = BTreeMap::new();
+    for &(file, text) in files {
+        if let Some(id) = file.strip_suffix("/course.yaml") {
+            check_id(file, id)?;
+            let meta: CourseMeta = yaml(file, text)?;
+            check_text(file, "title", &meta.title)?;
+            check_text(file, "description", &meta.description)?;
+            let course = Course {
+                id: id.to_string(),
+                title: meta.title,
+                description: meta.description,
+                order: meta.order,
+                lessons: Vec::new(),
+            };
+            courses.insert(id, course);
+        }
+    }
+
+    let mut lesson_ids = HashSet::new();
+    for &(file, text) in files {
+        if file.ends_with("/course.yaml") {
+            continue;
+        }
+        let course = file
+            .split_once('/')
+            .filter(|(_, name)| name.ends_with(".md") && !name.contains('/'))
+            .and_then(|(dir, _)| courses.get_mut(dir))
+            .ok_or_else(|| err(file, "course.yaml이 있는 과정 폴더의 .md 파일이 아닙니다"))?;
+        let text = text.replace("\r\n", "\n");
+        let (front, body) = text
+            .strip_prefix("---\n")
+            .and_then(|rest| rest.split_once("\n---\n"))
+            .ok_or_else(|| err(file, "'---'로 감싼 YAML 메타데이터가 없습니다"))?;
+        let meta: LessonMeta = yaml(file, front)?;
+        check_id(file, &meta.id)?;
+        check_text(file, "title", &meta.title)?;
+        check_text(file, "본문", body)?;
+        if !lesson_ids.insert(meta.id.clone()) {
+            return Err(err(file, format!("중복된 lesson id: {}", meta.id)));
+        }
+        if course.lessons.iter().any(|l| l.order == meta.order) {
+            return Err(err(file, format!("중복된 order: {}", meta.order)));
+        }
+        course.lessons.push(Lesson {
+            id: meta.id,
+            title: meta.title,
+            minutes: meta.minutes,
+            order: meta.order,
+            body: body.trim().to_string(),
+        });
+    }
+
+    let mut courses: Vec<Course> = courses.into_values().collect();
+    for course in &mut courses {
+        if course.lessons.is_empty() {
+            let file = format!("{}/course.yaml", course.id);
+            return Err(err(&file, "레슨이 없는 과정입니다"));
+        }
+        course.lessons.sort_by_key(|l| l.order);
+    }
+    courses.sort_by_key(|c| c.order);
+    Ok(courses)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const COURSE: (&str, &str) = (
+        "c/course.yaml",
+        "title: 과정\ndescription: 설명\norder: 1\n",
+    );
+    const OK: &str = "---\nid: a\ntitle: A\norder: 2\nminutes: 3\n---\n본문\n";
+    const FIRST: &str = "---\r\nid: b\r\ntitle: B\r\norder: 1\r\nminutes: 3\r\n---\r\n본문\r\n";
+
+    #[test]
+    fn loads_and_orders_lessons() {
+        let courses = load(&[COURSE, ("c/a.md", OK), ("c/b.md", FIRST)]).unwrap();
+        let ids: Vec<_> = courses[0].lessons.iter().map(|l| l.id.as_str()).collect();
+        assert_eq!(ids, ["b", "a"]);
+        assert_eq!(courses[0].lessons[1].body, "본문");
+    }
+
+    #[test]
+    fn bad_content_names_the_file() {
+        let bad = [
+            "본문만",
+            "---\nid: x\ntitle: X\norder: 1\n---\n본문",
+            "---\nid: x\ntitle: X\norder: 1\nminutes: 1\nrun: rm\n---\n본문",
+            "---\nid: ../x\ntitle: X\norder: 1\nminutes: 1\n---\n본문",
+            "---\nid: x\ntitle: ''\norder: 1\nminutes: 1\n---\n본문",
+            "---\nid: x\ntitle: X\norder: 1\nminutes: 1\n---\n  ",
+            "---\nid: [\n---\n본문",
+            // id 중복
+            OK,
+        ];
+        for text in bad {
+            let e = load(&[COURSE, ("c/a.md", OK), ("c/bad.md", text)]).unwrap_err();
+            assert_eq!(e.file, "c/bad.md", "{text}");
+            assert!(e.to_string().starts_with("c/bad.md: "));
+        }
+        assert_eq!(
+            load(&[("c/course.yaml", "title: x")]).unwrap_err().file,
+            "c/course.yaml"
+        );
+        assert_eq!(load(&[("z/a.md", OK)]).unwrap_err().file, "z/a.md");
+        assert_eq!(load(&[COURSE]).unwrap_err().file, "c/course.yaml");
+    }
+
+    #[test]
+    fn bundled_content_is_valid() {
+        let courses = bundled().unwrap();
+        assert!(courses.iter().any(|c| c.id == "linux-terminal"));
+    }
+}

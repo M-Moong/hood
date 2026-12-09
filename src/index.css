@@ -17,6 +17,26 @@
   --warning: #e0a63a;
   --danger: #ff6b6d;
   --info: #5aa9e6;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #faf9fc;
+  --panel: #f1eff6;
+  --raised: #e7e4ef;
+  --overlay: #dedae7;
+  --border: #cbc6d6;
+  --accent: #c92a2d;
+  --accent-solid: #c92a2d;
+  --accent-hover: #a81f22;
+  --text-primary: #1b1824;
+  --text-secondary: #46415a;
+  --text-muted: #5c566d;
+  --success: #14663f;
+  --warning: #7a5200;
+  --danger: #b11f27;
+  --info: #1c5f95;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -50,13 +70,74 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text-primary);
-  font: 13px/1.5 var(--font-sans);
-  color-scheme: dark;
+  font: 0.8125rem/1.5 var(--font-sans);
 }
 
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+.progress {
+  appearance: none;
+  display: block;
+}
+.progress::-webkit-progress-bar {
+  background: var(--overlay);
+  border-radius: 3px;
+}
+.progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 3px;
+}
+
+/* 레슨 본문 */
+.markdown {
+  font-size: 0.875rem;
+  line-height: 1.75;
+  h2 {
+    margin: 1.5em 0 0.5em;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  p,
+  ul,
+  ol,
+  pre,
+  blockquote {
+    margin: 0.75em 0;
+  }
+  ul {
+    list-style: disc;
+    padding-left: 1.5em;
+  }
+  ol {
+    list-style: decimal;
+    padding-left: 1.5em;
+  }
+  code {
+    font-family: var(--font-mono);
+    background: var(--raised);
+    border-radius: 4px;
+    padding: 0.1em 0.35em;
+  }
+  pre {
+    overflow-x: auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.75em 1em;
+    line-height: 1.55;
+  }
+  pre code {
+    background: none;
+    padding: 0;
+  }
+  blockquote {
+    border-left: 2px solid var(--accent);
+    padding-left: 1em;
+    color: var(--text-secondary);
   }
 }

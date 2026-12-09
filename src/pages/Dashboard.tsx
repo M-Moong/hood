@@ -1,33 +1,83 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router";
+import { ProgressBar } from "@/components/ProgressBar";
+import { QueryState } from "@/components/QueryState";
 import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
 import { getAppInfo } from "@/lib/api";
+import { summarize, useLearning } from "@/lib/learning";
 
 export function Dashboard() {
-  const { data, isPending, isError, refetch } = useQuery({
-    queryKey: ["app_info"],
-    queryFn: getAppInfo,
-    retry: false,
-  });
+  const learning = useLearning();
+  const info = useQuery({ queryKey: ["app_info"], queryFn: getAppInfo });
 
   return (
-    <section>
-      <h1 className="mb-4 text-[16px] font-semibold">{ko.nav.dashboard}</h1>
-      <div className="max-w-sm rounded-md border border-border bg-panel p-4">
-        <h2 className="mb-2 text-muted">{ko.dashboard.appInfo}</h2>
-        {isPending && <p>{ko.dashboard.loading}</p>}
-        {isError && (
-          <div className="flex items-center gap-3">
-            <p className="text-danger">{ko.dashboard.error}</p>
-            <Button onClick={() => void refetch()}>{ko.dashboard.retry}</Button>
+    <section className="max-w-2xl">
+      <h1 className="mb-4 text-[1rem] font-semibold">{ko.nav.dashboard}</h1>
+      {learning.data ? (
+        <Overview {...learning.data} />
+      ) : (
+        <QueryState isError={learning.isError} retry={learning.refetch} />
+      )}
+      {info.data && (
+        <p data-testid="app-info" className="mt-4 text-muted">
+          {info.data.name} v{info.data.version}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function Overview(data: Parameters<typeof summarize>[0]) {
+  const { lessons, doneCount, percent, next } = summarize(data);
+  const recent = data.recent.flatMap((r) => lessons.filter((l) => l.id === r.lessonId)).slice(0, 3);
+
+  return (
+    <div className="grid gap-3">
+      <div className="rounded-md border border-border bg-panel p-4">
+        <h2 className="mb-2 text-muted">{ko.dashboard.progress}</h2>
+        <p className="mb-2 text-[1.25rem] font-semibold">
+          {percent}%{" "}
+          <span className="text-[0.8125rem] font-normal text-secondary">
+            {ko.common.count(doneCount, lessons.length)}
+          </span>
+        </p>
+        <ProgressBar value={doneCount} max={lessons.length} label={ko.dashboard.progress} />
+      </div>
+
+      <div className="rounded-md border border-border bg-panel p-4">
+        <h2 className="mb-2 text-muted">{ko.dashboard.next}</h2>
+        {next ? (
+          <div className="flex items-center justify-between gap-3">
+            <p>
+              {next.title}
+              <span className="ml-2 text-muted">{ko.common.minutes(next.minutes)}</span>
+            </p>
+            <Button asChild>
+              <Link to={`/learning/${next.id}`}>{ko.dashboard.start}</Link>
+            </Button>
           </div>
-        )}
-        {data && (
-          <p data-testid="app-info">
-            {data.name} v{data.version}
-          </p>
+        ) : (
+          <p>{ko.dashboard.allDone}</p>
         )}
       </div>
-    </section>
+
+      <div className="rounded-md border border-border bg-panel p-4">
+        <h2 className="mb-2 text-muted">{ko.dashboard.recent}</h2>
+        {recent.length === 0 && <p>{ko.dashboard.noRecent}</p>}
+        <ul>
+          {recent.map((l) => (
+            <li key={l.id}>
+              <Link
+                to={`/learning/${l.id}`}
+                className="block rounded-md py-1 hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                {l.title}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
   );
 }

@@ -1565,5 +1565,6 @@ ESLint+Prettier
 ## 도입 시 확인할 사항
 
 - 지원 OS: macOS 먼저, Windows는 Phase 9 전 추가(PRODUCT_SPEC §6). 웹뷰·E2E 전략은 이에 맞춤.
-- 콘텐츠 메타데이터가 YAML이므로 Rust YAML 파서 크레이트는 Phase 4 시작 시 선정(현재 조사되지 않음).
+- YAML 파서: `serde-saphyr`(`deserialize`만). Serde 타입으로 바로 읽고 `deny_unknown_fields`를 쓸 수 있어 선정. 다른 파서와의 비교 조사는 하지 않음.
+- 마크다운 렌더: `react-markdown`. 기본적으로 원시 HTML을 렌더링하지 않아 선정.
 - CodeMirror 저장소 아카이브의 이전 위치 확인 필요(보류 해제 조건).
