@@ -67,11 +67,20 @@ export function Layout() {
           collapsed ? "w-14" : "w-52",
         )}
       >
-        <div
-          className={cn("flex items-center gap-2 px-2 py-3", collapsed && "justify-center px-0")}
-        >
-          <img src="/hoodman-icon.svg" alt="" className="size-6 rounded-md" />
-          {!collapsed && <span className="text-[1rem] font-semibold">{ko.appName}</span>}
+        <div className="mb-2 border-b border-border pb-2">
+          <div
+            className={cn(
+              "flex items-center gap-2.5 rounded-lg border border-border bg-bg p-1.5",
+              collapsed && "justify-center p-0.5",
+            )}
+          >
+            <img src="/hoodman-icon.svg" alt="" className="size-8 shrink-0" />
+            {!collapsed && (
+              <span className="text-[1.25rem] font-bold tracking-tight text-primary">
+                {ko.appName}
+              </span>
+            )}
+          </div>
         </div>
         {groups.map((g, i) => (
           <div

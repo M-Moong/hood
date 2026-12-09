@@ -67,3 +67,10 @@ Button, Input, Tabs, Dialog(확인 모달), Tooltip, Resizable Panels, Tree, Mar
 - 신호등 버튼 12px(누르는 영역 24px), 호버·포커스 때 기호(× – +). 색은 `terminalWindow.css`의 `--light-*`만 쓴다(전역 토큰 아님, success 초록 제한 규칙의 예외는 이 세 원뿐). 빨강=실습 종료(확인), 노랑=접기(세션 유지), 초록=크게 보기(Esc로 복귀). 모두 `aria-label`·키보드 지원.
 - 터미널 색: 프롬프트 사용자@호스트=success, 경로=info, 커서=accent, 선택 영역=accent 25%, ANSI red=accent. HoodMan 배너는 눈과 Hood 글자만 진홍.
 - 시작 연출(≤2초): 커서 깜빡임 → 부팅 줄 → 배너 → 인사. 아무 키나 Esc로 건너뜀. `prefers-reduced-motion`과 e2e 빌드(`VITE_E2E=1`)는 연출 없이 배너만. 가로 60칸 미만은 한 줄 인사.
+
+## 8. 아이콘·워드마크
+
+- 원본은 `assets/hoodman-icon.svg` 하나. 고치면 `public/hoodman-icon.svg`에 복사하고 `pnpm tauri icon assets/hoodman-icon.svg`로 `src-tauri/icons/`를 다시 만든다(데스크톱 전용: 생기는 `ios/`·`android/` 폴더는 지운다).
+- 타일은 진홍 그라데이션, 캐릭터는 어두운 실루엣 + 밝은 림(`#ffe3e4`), 노트북 "Hood"는 흰 발광. 어두운 타일로 되돌리지 않는다(어두운 배경에 묻힌다). 타일 위에 색 필터·투명도를 씌우지 않는다.
+- 앱 안 로고는 2rem 이상. 사이드바에서는 `bg` 바탕 + 1px `border` 상자에 두고, 아래 구분선으로 메뉴와 나눈다. 접히면 로고만 남긴다.
+- 워드마크 "Hood": 1.25rem, bold, `tracking-tight`, `text-primary`. 로고 오른쪽에만 쓴다.
