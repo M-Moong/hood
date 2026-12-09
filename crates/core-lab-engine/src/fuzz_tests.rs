@@ -201,10 +201,13 @@ fn shell_random_special_chars_never_panic() {
     let mut s = shell();
     for _ in 0..20_000 {
         let n = rng.next() as usize % 12 + 1;
-        let line: String = (0..n)
-            .map(|_| rng.pick(SPECIAL))
-            .collect::<Vec<_>>()
-            .join(if rng.next() % 3 == 0 { "" } else { " " });
+        let line: String = (0..n).map(|_| rng.pick(SPECIAL)).collect::<Vec<_>>().join(
+            if rng.next().is_multiple_of(3) {
+                ""
+            } else {
+                " "
+            },
+        );
         let out = s.run(&line);
         assert!(out.text.len() <= Limits::default().max_output + 256);
     }
