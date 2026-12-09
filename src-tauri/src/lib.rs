@@ -6,6 +6,7 @@ mod native;
 use tauri::Manager;
 
 pub fn run() {
+    core_telemetry::init();
     let builder = tauri::Builder::default();
     #[cfg(feature = "e2e")]
     let builder = builder.plugin(tauri_plugin_wdio_webdriver::init());

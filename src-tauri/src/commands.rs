@@ -32,7 +32,7 @@ impl AppState {
 }
 
 fn storage(e: StoreError) -> String {
-    eprintln!("{e}");
+    tracing::error!(error = %e, "진행도 저장소 오류");
     "storage".to_string()
 }
 

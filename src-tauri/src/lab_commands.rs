@@ -22,7 +22,7 @@ impl LabState {
 /// 프런트에는 오류 코드만 준다.
 fn code(e: EnvError) -> String {
     if let EnvError::Engine(inner) = &e {
-        eprintln!("{inner}");
+        tracing::error!(error = %inner, "실습 정의 오류");
     }
     e.code().to_string()
 }
@@ -143,7 +143,7 @@ fn started(env: &LabEnv, v: View) -> Result<LabStarted, String> {
 
 fn list(app: &AppState, labs: &LabState) -> Result<Vec<LabSummary>, String> {
     let done = app.store().lab_completions().map_err(|e| {
-        eprintln!("{e}");
+        tracing::error!(error = %e, "실습 완료 기록 읽기 실패");
         "storage".to_string()
     })?;
     Ok(labs
@@ -169,7 +169,7 @@ fn list(app: &AppState, labs: &LabState) -> Result<Vec<LabSummary>, String> {
 fn save(app: &AppState, lab_id: &str) -> bool {
     app.store()
         .complete_lab(lab_id)
-        .map_err(|e| eprintln!("{e}"))
+        .map_err(|e| tracing::error!(error = %e, "실습 완료 기록 저장 실패"))
         .is_ok()
 }
 
