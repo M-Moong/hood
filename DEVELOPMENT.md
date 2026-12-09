@@ -7,7 +7,7 @@ Node.js, pnpm, Rust(stable, `rustfmt`·`clippy` 포함), macOS는 Xcode Command 
 ## 설치·실행
 
 ```sh
-pnpm install
+pnpm install        # pnpm 12: 빌드 스크립트 허용 목록은 pnpm-workspace.yaml(allowBuilds)
 pnpm tauri dev      # 데스크톱 앱 (Vite dev 서버 포함)
 pnpm dev            # 웹뷰만 (Tauri IPC 없음, Dashboard는 오류 표시)
 ```
@@ -24,6 +24,22 @@ cargo test --workspace
 ```
 
 `src-tauri`에서 `cargo fmt --check && cargo clippy -- -D warnings && cargo test`도 동작한다.
+
+`pnpm-workspace.yaml`의 `allowBuilds`는 esbuild만 빌드 스크립트를 허용한다. `edgedriver`·`geckodriver`(브라우저 드라이버 다운로드)는 Tauri 내장 WebDriver를 쓰므로 거부한다. 새 의존성의 빌드 스크립트가 `ERR_PNPM_IGNORED_BUILDS`로 막히면 필요 여부를 확인한 뒤 이 목록에 추가한다.
+
+## 배포용 빌드 (서명 없는 macOS .dmg)
+
+```sh
+CI=true pnpm tauri build   # 서명·공증 없음
+pnpm check:no-e2e          # release 산출물에도 wdio가 없는지 확인
+```
+
+- 산출물: `target/release/bundle/dmg/Hood_0.1.0_aarch64.dmg`, `target/release/bundle/macos/Hood.app` (`target/`은 git 제외). 이름·버전·identifier는 `src-tauri/tauri.conf.json`(`Hood`, `0.1.0`, `app.hood.desktop`).
+- `CI=true`는 .dmg 꾸밈(Finder AppleScript)을 건너뛴다. 없으면 환경에 따라 `bundle_dmg.sh`가 Finder 오류나 "리소스 사용 중"으로 실패한다. 실패 후 남은 마운트는 `hdiutil detach /dev/diskN -force`로 내린다.
+- 서명하지 않은 앱은 처음 한 번 Gatekeeper 경고가 뜬다. .dmg를 열어 Hood를 Applications로 옮긴 뒤 다음 중 하나로 연다.
+  - Finder에서 Hood.app 우클릭 > 열기 > 열기.
+  - 또는 한 번 실행해 막힌 뒤 시스템 설정 > 개인정보 보호 및 보안 > 아래쪽 "그래도 열기".
+- 임시 데이터로 시험하려면 `HOME=$(mktemp -d) Hood.app/Contents/MacOS/hood`. 데이터는 `$HOME/Library/Application Support/app.hood.desktop/hood.db`.
 
 ## E2E (실제 앱 창 자동 조작, macOS)
 

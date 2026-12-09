@@ -1,0 +1,7 @@
+# 의존성 빌드 스크립트 허용 목록. 목록에 없으면 pnpm install이 ERR_PNPM_IGNORED_BUILDS로 실패한다.
+allowBuilds:
+  # Vite가 쓰는 네이티브 바이너리 설치에 필요.
+  esbuild: true
+  # 브라우저 드라이버 다운로드. Tauri 내장 WebDriver를 쓰므로 불필요.
+  edgedriver: false
+  geckodriver: false

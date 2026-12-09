@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 ### Added
+- 서명 없는 macOS .dmg 빌드 절차(DEVELOPMENT.md), `pnpm check:no-e2e`가 release 산출물(`target/release/hood`, 번들 .app)도 검사.
+- `pnpm-workspace.yaml` `allowBuilds`: esbuild만 허용, edgedriver·geckodriver 거부. pnpm 12에서 `pnpm install`이 `ERR_PNPM_IGNORED_BUILDS`로 실패하던 문제 해결.
 - E2E 테스트(`pnpm e2e`): WebdriverIO + `@wdio/tauri-service` 내장 드라이버로 실제 앱 창을 조작(5개 화면 이동, 앱 이름·버전, 레슨 완료, 재실행 후 진행률 유지, 전체 초기화). 임시 데이터 폴더 사용.
 - E2E Practice Lab 시나리오(두 실습 풀이, 초기화 후 복구, Progress 완료 표시)와 실패 시 스크린샷 저장.
 - `pnpm check:no-e2e`: 기본 빌드에 WebDriver 플러그인·권한이 없는지 검사.
