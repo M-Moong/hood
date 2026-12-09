@@ -165,6 +165,10 @@ test("힌트는 한 단계씩 열리고 모두 열면 버튼이 꺼진다", asyn
   click("힌트 보기 (0/2)");
   expect(await screen.findByText("첫 힌트")).toBeInTheDocument();
   expect(screen.queryByText("둘째 힌트")).toBeNull();
+  // 첫 요청이 끝나 버튼이 다시 켜질 때까지 기다린다(요청 중에는 비활성).
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "힌트 보기 (1/2)" })).toBeEnabled(),
+  );
   click("힌트 보기 (1/2)");
   expect(await screen.findByText("둘째 힌트")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "힌트를 모두 열었습니다" })).toBeDisabled();

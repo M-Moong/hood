@@ -5,6 +5,10 @@ import { browser } from "@wdio/globals";
 
 import { app } from "./app";
 
+// 내장 WebDriver 기본 포트(4445)는 다른 작업 공간·e2e 실행과 겹쳐 ECONNREFUSED를 낸다.
+// 러너와 워커가 같은 값을 쓰도록 환경 변수에 한 번만 정한다(워커는 상속받는다).
+process.env.TAURI_WEBDRIVER_PORT ??= String(20_000 + Math.floor(Math.random() * 20_000));
+
 const dataDir = path.join(tmpdir(), "hood-e2e-");
 let dir = "";
 const shots = path.resolve(import.meta.dirname, "screenshots");
