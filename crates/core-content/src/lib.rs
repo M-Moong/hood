@@ -1,6 +1,8 @@
 //! 콘텐츠 로드·검증(파일→모델). Tauri에 의존하지 않는다 (docs/ARCHITECTURE.md §3).
 //!
 //! 형식: `content/<course-id>/course.yaml` + `content/<course-id>/*.md`(YAML front matter).
+pub use core_lab_engine::LabDef;
+use core_lab_engine::{Limits, Session};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 
@@ -57,6 +59,36 @@ pub fn bundled() -> Result<Vec<Course>, ContentError> {
     load(FILES)
 }
 
+/// 번들한 실습 정의(`content/labs/<id>.yaml`), `order` 순.
+pub fn bundled_labs() -> Result<Vec<LabDef>, ContentError> {
+    load_labs(FILES)
+}
+
+/// `labs/<id>.yaml`을 읽어 검증한다. 파일 이름은 정의의 `id`와 같아야 하고, 초기 상태를 실제로 만들어 본다.
+pub fn load_labs(files: &[(&str, &str)]) -> Result<Vec<LabDef>, ContentError> {
+    let mut labs: Vec<LabDef> = Vec::new();
+    for &(file, text) in files {
+        let Some(name) = file.strip_prefix("labs/") else {
+            continue;
+        };
+        let id = name
+            .strip_suffix(".yaml")
+            .filter(|id| !id.contains('/'))
+            .ok_or_else(|| err(file, "labs/<id>.yaml 형식이 아닙니다"))?;
+        let def: LabDef = yaml(file, text)?;
+        if def.id != id {
+            return Err(err(file, format!("파일 이름과 id가 다릅니다: {}", def.id)));
+        }
+        if labs.iter().any(|l| l.order == def.order) {
+            return Err(err(file, format!("중복된 order: {}", def.order)));
+        }
+        Session::new(&def, Limits::default()).map_err(|e| err(file, e.to_string()))?;
+        labs.push(def);
+    }
+    labs.sort_by_key(|l| l.order);
+    Ok(labs)
+}
+
 fn err(file: &str, reason: impl Into<String>) -> ContentError {
     ContentError {
         file: file.to_string(),
@@ -84,8 +116,13 @@ fn yaml<T: serde::de::DeserializeOwned>(file: &str, text: &str) -> Result<T, Con
 }
 
 pub fn load(files: &[(&str, &str)]) -> Result<Vec<Course>, ContentError> {
+    // `labs/`는 실습 정의이므로 과정 로더가 다루지 않는다(`load_labs`).
+    let files: Vec<_> = files
+        .iter()
+        .filter(|(file, _)| !file.starts_with("labs/"))
+        .collect();
     let mut courses = BTreeMap::new();
-    for &(file, text) in files {
+    for &&(file, text) in &files {
         if let Some(id) = file.strip_suffix("/course.yaml") {
             check_id(file, id)?;
             let meta: CourseMeta = yaml(file, text)?;
@@ -103,7 +140,7 @@ pub fn load(files: &[(&str, &str)]) -> Result<Vec<Course>, ContentError> {
     }
 
     let mut lesson_ids = HashSet::new();
-    for &(file, text) in files {
+    for &&(file, text) in &files {
         if file.ends_with("/course.yaml") {
             continue;
         }
@@ -191,6 +228,49 @@ mod tests {
         );
         assert_eq!(load(&[("z/a.md", OK)]).unwrap_err().file, "z/a.md");
         assert_eq!(load(&[COURSE]).unwrap_err().file, "c/course.yaml");
+    }
+
+    #[test]
+    fn labs_are_loaded_apart_from_courses() {
+        let lab = include_str!("../../../content/labs/terminal-basics.yaml");
+        let files = [COURSE, ("c/a.md", OK), ("labs/terminal-basics.yaml", lab)];
+        assert_eq!(load(&files).unwrap().len(), 1);
+        let labs = load_labs(&files).unwrap();
+        assert_eq!(labs.len(), 1);
+        assert_eq!(labs[0].id, "terminal-basics");
+    }
+
+    #[test]
+    fn bad_labs_name_the_file() {
+        let lab = include_str!("../../../content/labs/terminal-basics.yaml");
+        let cases = [
+            ("labs/other.yaml", lab.to_string()),
+            ("labs/terminal-basics.md", lab.to_string()),
+            (
+                "labs/terminal-basics.yaml",
+                lab.replace("order: 1", "order: 1\nrun: rm"),
+            ),
+            (
+                "labs/terminal-basics.yaml",
+                lab.replace("user: student", "user: nobody"),
+            ),
+            (
+                "labs/terminal-basics.yaml",
+                lab.replace("type: cwd", "type: shell"),
+            ),
+            ("labs/terminal-basics.yaml", "id: [".to_string()),
+        ];
+        for (file, text) in &cases {
+            let e = load_labs(&[(file, text)]).unwrap_err();
+            assert_eq!(&e.file, file, "{}", e.reason);
+        }
+    }
+
+    #[test]
+    fn bundled_labs_are_valid() {
+        let labs = bundled_labs().unwrap();
+        let ids: Vec<_> = labs.iter().map(|l| l.id.as_str()).collect();
+        assert_eq!(ids, ["terminal-basics", "auth-log-hunt"]);
     }
 
     #[test]

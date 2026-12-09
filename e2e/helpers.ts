@@ -19,7 +19,7 @@ export async function go(label: string) {
   await expect($("h1")).toHaveText(label);
 }
 
-/** Dashboard의 전체 진행률 문장("20% 5개 중 1개 완료"). */
+/** Dashboard의 전체 진행률 문장("14% 7개 중 1개 완료"). 레슨과 실습을 함께 센다. */
 export async function percent() {
   await go("Dashboard");
   return $("p.font-semibold").getText();

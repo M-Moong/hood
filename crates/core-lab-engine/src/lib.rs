@@ -1,1 +1,47 @@
-//! 실습 규칙·채점·Linux 시뮬레이터(VFS+셸). 뼈대만 있음. 구현은 이후 Phase. Tauri에 의존하지 않는다 (docs/ARCHITECTURE.md §3).
+//! 실습 규칙·채점·Linux 시뮬레이터(VFS+셸). Tauri에 의존하지 않는다 (docs/ARCHITECTURE.md §3).
+//!
+//! 모든 상태는 세션별 메모리에만 있다. 호스트 프로세스·파일·네트워크에 접근하지 않는다 (ADR 0002).
+mod cmds;
+mod def;
+mod parse;
+mod session;
+mod vfs;
+
+pub use def::{Check, FileDef, GoalDef, GroupDef, LabDef, LabError, UserDef};
+pub use session::{Output, Session};
+
+/// 세션 하나가 쓸 수 있는 자원의 상한.
+#[derive(Debug, Clone, Copy)]
+pub struct Limits {
+    /// 명령 한 줄의 최대 바이트.
+    pub max_line: usize,
+    /// 명령 한 번의 출력 최대 바이트. 넘으면 잘라낸다.
+    pub max_output: usize,
+    /// 가상 파일시스템의 파일 내용 합계 최대 바이트.
+    pub max_bytes: usize,
+    /// 가상 파일시스템의 파일·폴더 최대 개수.
+    pub max_nodes: usize,
+    /// 경로의 최대 깊이(폴더 단계).
+    pub max_depth: usize,
+    /// 파이프로 이을 수 있는 명령 수.
+    pub max_stages: usize,
+    /// 기억하는 명령 기록 수.
+    pub max_history: usize,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Self {
+            max_line: 1024,
+            max_output: 64 * 1024,
+            max_bytes: 1024 * 1024,
+            max_nodes: 1000,
+            max_depth: 32,
+            max_stages: 8,
+            max_history: 200,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -12,7 +12,7 @@ describe("같은 데이터 폴더로 다시 실행", () => {
   });
 
   it("진행률이 남아 있다", async () => {
-    expect(await percent()).toMatch(/^20%/);
+    expect(await percent()).toMatch(/^[1-9]\d*% \d+개 중 1개 완료$/);
   });
 
   it("Progress에서 전체 초기화(2단계 확인)하면 0%가 된다", async () => {
@@ -21,6 +21,6 @@ describe("같은 데이터 폴더로 다시 실행", () => {
     await $("button=계속").click();
     await $("button=모두 삭제").click();
     await expect($("button=전체 초기화")).toBeDisplayed();
-    expect(await percent()).toMatch(/^0%/);
+    expect(await percent()).toMatch(/^0% \d+개 중 0개 완료$/);
   });
 });

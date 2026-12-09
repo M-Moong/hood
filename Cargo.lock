@@ -458,6 +458,7 @@ dependencies = [
 name = "core-content"
 version = "0.1.0"
 dependencies = [
+ "core-lab-engine",
  "serde",
  "serde-saphyr",
  "thiserror 2.0.21",
@@ -506,10 +507,19 @@ dependencies = [
 [[package]]
 name = "core-lab-engine"
 version = "0.1.0"
+dependencies = [
+ "serde",
+ "thiserror 2.0.21",
+]
 
 [[package]]
 name = "core-lab-env"
 version = "0.1.0"
+dependencies = [
+ "core-content",
+ "core-lab-engine",
+ "thiserror 2.0.21",
+]
 
 [[package]]
 name = "core-policy"
@@ -1390,6 +1400,7 @@ name = "hood"
 version = "0.1.0"
 dependencies = [
  "core-content",
+ "core-lab-env",
  "core-progress",
  "serde",
  "serde_json",

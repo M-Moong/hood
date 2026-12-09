@@ -13,8 +13,14 @@
 - SQLite 저장(학습 완료·최근 학습·설정, 스키마 마이그레이션), JSON 내보내기, 전체 초기화(2단계 확인).
 - Learning Center(과정 목록·본문·이전/다음·완료), Dashboard(진행률·최근 학습·다음 추천), Progress, Settings(글꼴 크기).
 - "Linux 터미널 기초(파일·권한)" 과정 초안(레슨 5개, 오너 검수 전).
+- 실습 엔진(`core-lab-engine`): 세션별 메모리 가상 파일시스템(사용자·그룹·권한), 셸 파서(파이프, `>`, `>>`, 따옴표), 명령 20개(pwd, ls, cd, cat, echo, mkdir, touch, mv, cp, rm, chmod, grep, head, tail, wc, whoami, id, clear, help, history). 모르는 명령은 한국어 안내. 명령 길이·출력·파일시스템 크기·파이프 단계 한도.
+- 실습 환경(`core-lab-env`): 세션 생성·입력·힌트·초기화(재생성)·종료, 세션 간 격리, 유휴 만료, 동시 세션 수 제한.
+- 실습 정의 `content/labs/*.yaml`(초기 파일시스템, 목표 확인, 단계별 힌트)와 실습 2개: 터미널 기초(파일·권한), 로그 읽기(`auth.log`에서 무차별 대입 흔적, 오너 검수 전).
+- Practice Lab 화면: 실습 목록, xterm.js 가상 터미널, 목표 체크리스트, 힌트 단계 공개, 초기화(확인 후), 완료 시 SQLite에 기록(내보내기·전체 초기화에 포함).
 
 ### Changed
+- Progress 완료 이력에 실습(이름·완료 시각)을 레슨과 함께 표시하고, Dashboard 전체 진행률에 실습을 포함. `list_labs`가 `completedAt`을 돌려줌.
+- 쓰지 않게 된 빈 화면 컴포넌트(`EmptyPage`)와 문구 제거.
 - WebDriver 플러그인은 Cargo feature `e2e`와 `tauri.e2e.conf.json`으로 테스트 빌드에만 포함. 기본·배포 빌드에는 없다.
 
 ### Removed

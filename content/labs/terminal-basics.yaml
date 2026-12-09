@@ -1,0 +1,72 @@
+id: terminal-basics
+title: 터미널 기초 — 파일 찾고, 옮기고, 권한 바꾸기
+summary: 숨은 파일을 찾아 읽고, 폴더를 만들고, 파일을 옮기고, 비밀 메모의 권한을 잠급니다.
+order: 1
+minutes: 10
+intro: |
+  HoodMan의 연습실에 온 것을 환영한다. 아래 **목표**를 위에서부터 하나씩 해결해 보자.
+
+  - 오른쪽 터미널에 명령을 입력하고 Enter를 누른다. 어떤 명령이 있는지는 `help`로 볼 수 있다.
+  - 이 터미널은 앱 안의 **시뮬레이션**이다. 진짜 컴퓨터의 파일은 건드리지 않으니 마음껏 지우고 옮겨도 된다.
+  - 막히면 **힌트**를 한 단계씩 열어 보자. 엉망이 되면 **처음부터 다시**로 되돌릴 수 있다.
+user: student
+cwd: /home/student
+groups:
+  - { name: student, gid: 1000 }
+users:
+  - { name: student, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/student, dir: true }
+  - path: /home/student/.hoodman-note
+    content: |
+      흠, 숨은 파일까지 찾아냈군. 눈에 보이는 것이 전부가 아니다.
+      Downloads 폴더의 report.txt는 Documents 안의 reports 폴더로 옮겨 두어라.
+      그리고 Documents/secret.txt는 누구나 읽을 수 있다. 주인만 읽고 쓰게 잠가라.
+  - { path: /home/student/Downloads, dir: true }
+  - path: /home/student/Downloads/report.txt
+    content: |
+      분기 보고서
+      매출: 1,200
+      비용: 800
+  - path: /home/student/Downloads/photo-list.txt
+    content: |
+      vacation-01.jpg
+      vacation-02.jpg
+  - path: /home/student/Downloads/old-notes.txt
+    content: |
+      오래된 메모입니다. 지워도 괜찮아요.
+  - { path: /home/student/Documents, dir: true }
+  - path: /home/student/Documents/todo.txt
+    content: |
+      1. 보고서 정리하기
+      2. 비밀 메모 잠그기
+  - path: /home/student/Documents/secret.txt
+    content: |
+      비밀 메모: 공유기 관리자 비밀번호는 아직 기본값이다. 바꿔야 한다!
+goals:
+  - id: read-hidden-note
+    text: "숨김 파일 하나를 찾아서 내용을 읽는다 (ls -a, cat)"
+    check: { type: ran, command: cat, arg: .hoodman-note }
+  - id: go-downloads
+    text: "Downloads 폴더로 이동한다 (cd)"
+    check: { type: cwd, path: /home/student/Downloads }
+  - id: make-reports
+    text: "Documents 안에 reports 폴더를 만든다 (mkdir)"
+    check: { type: dir_exists, path: /home/student/Documents/reports }
+  - id: move-report
+    text: "report.txt를 reports 폴더로 옮긴다 (mv)"
+    check:
+      type: all
+      checks:
+        - { type: file_exists, path: /home/student/Documents/reports/report.txt }
+        - { type: missing, path: /home/student/Downloads/report.txt }
+  - id: lock-secret
+    text: "secret.txt를 주인만 읽고 쓸 수 있게 한다 (chmod 600)"
+    check: { type: mode, path: /home/student/Documents/secret.txt, mode: "600" }
+hints:
+  - "서두르지 마라. 먼저 `ls`로 지금 폴더에 무엇이 있는지 보거라. 눈에 안 보이는 것도 있는 법이다."
+  - "`ls -a`는 이름이 `.`으로 시작하는 숨김 파일까지 보여 준다. 찾았으면 `cat 파일이름`으로 읽어라."
+  - "`cd Downloads`로 들어가라. 프롬프트의 `~`는 내 홈 폴더, `pwd`는 지금 위치를 알려 준다."
+  - "새 폴더는 `mkdir Documents/reports`처럼 만든다. 홈 폴더 밖에 있다면 `cd ~`로 먼저 돌아와라."
+  - "`mv 옮길파일 도착폴더/` 형식이다. 예: `mv report.txt ~/Documents/reports/`. `~`는 홈 폴더를 줄여 쓴 것이다."
+  - "`ls -l Documents`의 `-rw-r--r--`는 주인 rw, 그룹 r, 나머지 r이라는 뜻이다. 주인만 읽고 쓰게 하려면 `chmod 600 Documents/secret.txt`."
