@@ -18,7 +18,7 @@ $ cat notes.txt
 ## 만들기
 
 ```bash
-$ mkdir practice            # 디렉터리 만들기
+$ mkdir practice            # 폴더 만들기
 $ touch practice/memo.txt   # 빈 파일 만들기
 $ echo "첫 메모" > practice/memo.txt
 $ cat practice/memo.txt
@@ -40,4 +40,4 @@ $ mv practice/memo.bak practice/old.txt     # 이름 바꾸기(또는 이동)
 $ rm practice/old.txt
 ```
 
-`rm`으로 지운 파일은 **휴지통에 가지 않습니다**. 실행 전에 `ls`로 대상을 확인하는 습관을 들이세요. `rm -r`은 디렉터리 안의 모든 것을 지우므로 특히 조심합니다.
+`rm`으로 지운 파일은 **휴지통에 가지 않습니다**. 실행 전에 `ls`로 대상을 확인하는 습관을 들이세요. `rm -r`은 폴더 안의 모든 것을 지우므로 특히 조심합니다.

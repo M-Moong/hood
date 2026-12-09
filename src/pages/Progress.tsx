@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { QueryState } from "@/components/QueryState";
 import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
@@ -13,6 +13,11 @@ export function Progress() {
   const labs = useLabs();
   const { data } = learning;
   const [step, setStep] = useState<0 | 1 | 2>(0);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const cancel = () => {
+    setStep(0);
+    requestAnimationFrame(() => trigger.current?.focus());
+  };
   const exporting = useMutation({ mutationFn: exportProgress });
   const reset = useMutation({
     mutationFn: resetAll,
@@ -86,15 +91,21 @@ export function Progress() {
 
       <div className="mt-4">
         {step === 0 ? (
-          <Button variant="ghost" onClick={() => setStep(1)}>
+          <Button ref={trigger} variant="ghost" onClick={() => setStep(1)}>
             {ko.progress.reset}
           </Button>
         ) : (
           // key: 단계마다 새로 그려 취소 버튼에 포커스를 준다(Enter 연타로 삭제되지 않게).
-          <div key={step} role="group" className="rounded-md border border-danger p-3">
+          <div
+            key={step}
+            role="group"
+            aria-label={ko.progress.reset}
+            className="rounded-md border border-danger p-3"
+            onKeyDown={(e) => e.key === "Escape" && cancel()}
+          >
             <p className="mb-2">{step === 1 ? ko.progress.confirm1 : ko.progress.confirm2}</p>
             <div className="flex gap-2">
-              <Button variant="ghost" autoFocus onClick={() => setStep(0)}>
+              <Button variant="ghost" autoFocus onClick={cancel}>
                 {ko.progress.cancel}
               </Button>
               {step === 1 ? (

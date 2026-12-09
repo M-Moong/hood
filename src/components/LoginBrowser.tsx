@@ -20,7 +20,7 @@ interface Props {
 }
 
 const field =
-  "w-full rounded-md border border-border bg-bg px-2 py-1.5 text-primary focus-visible:outline-2 focus-visible:outline-accent";
+  "w-full rounded-md border border-control bg-bg px-2 py-1.5 text-primary focus-visible:outline-2 focus-visible:outline-accent";
 const pre =
   "overflow-x-auto whitespace-pre-wrap break-all rounded-md border border-border bg-bg p-2 font-mono text-[0.75rem] text-secondary";
 

@@ -1,4 +1,5 @@
 import { BookOpen, FlaskConical, LayoutDashboard, Settings, TrendingUp } from "lucide-react";
+import { useRef } from "react";
 import { NavLink, Outlet } from "react-router";
 import { ko } from "@/i18n/ko";
 import { useApplySettings } from "@/lib/settings";
@@ -14,8 +15,17 @@ const items = [
 
 export function Layout() {
   useApplySettings();
+  const main = useRef<HTMLElement>(null);
   return (
     <div className="flex h-full">
+      {/* 키보드 사용자가 사이드바를 매번 지나지 않게 한다. 링크 대신 버튼: 주소를 바꾸지 않고 포커스만 옮긴다. */}
+      <button
+        type="button"
+        onClick={() => main.current?.focus()}
+        className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:m-2 focus:rounded-md focus:bg-accent-solid focus:px-3 focus:py-1.5 focus:text-white"
+      >
+        {ko.skipToMain}
+      </button>
       <nav
         aria-label={ko.sidebarLabel}
         className="flex w-52 shrink-0 flex-col gap-1 border-r border-border bg-panel p-2"
@@ -41,7 +51,7 @@ export function Layout() {
           </NavLink>
         ))}
       </nav>
-      <main className="flex-1 overflow-auto p-6">
+      <main id="main" ref={main} tabIndex={-1} className="flex-1 overflow-auto p-6 outline-none">
         <Outlet />
       </main>
     </div>

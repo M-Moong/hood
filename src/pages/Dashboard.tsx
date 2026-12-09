@@ -82,7 +82,7 @@ function Overview({ data, labs }: { data: Parameters<typeof summarize>[0]; labs:
             <li key={l.id}>
               <Link
                 to={`/learning/${l.id}`}
-                className="block rounded-md py-1 hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
+                className="block rounded-md py-1 hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-accent"
               >
                 {l.title}
               </Link>
