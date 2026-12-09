@@ -20,7 +20,12 @@ describe("키보드만으로 조작", () => {
     await $("body").click();
     await tabTo("본문으로 건너뛰기");
     await browser.keys([Key.Enter]);
-    expect(await browser.execute(() => document.activeElement?.id)).toBe("main");
+    await browser.waitUntil(
+      async () => (await browser.execute(() => document.activeElement?.id)) === "main",
+      {
+        timeoutMsg: `Enter 뒤 본문에 포커스가 오지 않음: ${await browser.execute(() => document.activeElement?.outerHTML.slice(0, 120))}`,
+      },
+    );
 
     await $('nav[aria-label="주 메뉴"]').$("a=Practice Lab").click();
     await $("a*=터미널 기초").click();

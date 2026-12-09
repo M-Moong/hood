@@ -62,7 +62,7 @@ describe("Practice Lab — 로그인 SQL 인젝션", () => {
       expect.stringContaining("틀렸어요"),
     );
     await done(4);
-    await expect($("p*=불법")).toBeDisplayed();
+    await expect($("p*=허락받은 연습 환경")).toBeDisplayed();
   });
 
   it("초기화하면 처음으로 돌아가고, 세 실습 모두 목록과 Progress에 완료로 남는다", async () => {
