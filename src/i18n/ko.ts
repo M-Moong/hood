@@ -67,6 +67,22 @@ export const ko = {
     terminal: "가상 터미널",
     terminalHelp: "명령을 입력하고 Enter를 누르세요. Esc를 누르면 터미널 밖으로 나갑니다.",
     banner: "Hood 실습 터미널 — 안전한 시뮬레이션입니다. help를 입력해 보세요.",
+    window: {
+      title: (lab: string) => `Hood Terminal — ${lab}`,
+      close: "실습 종료",
+      minimize: "터미널 접기",
+      restore: "터미널 펼치기",
+      maximize: "터미널 크게 보기",
+      unmaximize: "터미널 원래 크기로",
+      endConfirm:
+        "실습을 끝내고 목록으로 돌아갈까요? 이 세션의 진행은 사라지고 완료 기록은 남습니다.",
+      endDo: "실습 종료",
+    },
+    intro: {
+      boot: ["hood-lab v0.1 booting...", "mounting /home/student ... ok", "loading hoodman ... ok"],
+      greeting: "HoodMan> 왔군. 오늘은 무엇을 배울 차례인지 보자.",
+      short: "HoodMan> 왔군. 시작하자.",
+    },
     goals: "목표",
     achieved: "달성",
     notAchieved: "아직",

@@ -10,7 +10,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "tauri": "tauri",
-    "e2e": "tsc -p e2e --noEmit && CARGO_TARGET_DIR=$PWD/target/e2e pnpm tauri build --debug --no-bundle --features e2e --config src-tauri/tauri.e2e.conf.json && wdio run e2e/wdio.conf.ts",
+    "e2e": "tsc -p e2e --noEmit && VITE_E2E=1 CARGO_TARGET_DIR=$PWD/target/e2e pnpm tauri build --debug --no-bundle --features e2e --config src-tauri/tauri.e2e.conf.json && wdio run e2e/wdio.conf.ts",
     "check:no-e2e": "sh scripts/check-no-e2e.sh"
   },
   "dependencies": {

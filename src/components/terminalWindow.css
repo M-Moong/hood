@@ -1,0 +1,37 @@
+/* 신호등 버튼 색. 터미널 창 전용(macOS 관례)이라 전역 토큰과 따로 둔다. */
+.term-window {
+  --light-close: #ff5f57;
+  --light-min: #febc2e;
+  --light-max: #28c840;
+}
+
+.term-light {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: transparent;
+  font: 700 10px/1 var(--font-sans);
+}
+/* 눈에 보이는 원은 12px, 누르는 영역은 24px. */
+.term-light::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+}
+.term-light::after {
+  content: attr(data-glyph);
+}
+.term-light:hover,
+.term-light:focus-visible {
+  color: rgb(0 0 0 / 0.7);
+}
+.term-light:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 3px;
+}

@@ -42,3 +42,10 @@ Button, Input, Tabs, Dialog(확인 모달), Tooltip, Resizable Panels, Tree, Mar
 ## 5. 접근성·일관성
 
 키보드 전 구간 조작, 포커스 링 가시성, 색만으로 상태 전달 금지, 명도 대비 검사. 확정 요구: 키보드만으로 전체 조작 + WCAG AA 대비, 스크린리더는 Radix 기본 수준(PRODUCT_SPEC §6 결정 11). UI 문자열은 한국어 먼저, i18n 구조로 분리(영어는 나중). 명령어·도구 이름은 원문.
+
+## 6. 터미널 창 (Practice Lab)
+
+- 터미널은 macOS 창처럼 그린다: 제목 막대(`--raised`) + 본문(`--bg`, 글자 `--text-primary`) + `--control-border` 테두리. 제목은 "Hood Terminal — <실습 이름>".
+- 신호등 버튼 12px(누르는 영역 24px), 호버·포커스 때 기호(× – +). 색은 `terminalWindow.css`의 `--light-*`만 쓴다(전역 토큰 아님, success 초록 제한 규칙의 예외는 이 세 원뿐). 빨강=실습 종료(확인), 노랑=접기(세션 유지), 초록=크게 보기(Esc로 복귀). 모두 `aria-label`·키보드 지원.
+- 터미널 색: 프롬프트 사용자@호스트=success, 경로=info, 커서=accent, 선택 영역=accent 25%, ANSI red=accent. HoodMan 배너는 눈과 Hood 글자만 진홍.
+- 시작 연출(≤2초): 커서 깜빡임 → 부팅 줄 → 배너 → 인사. 아무 키나 Esc로 건너뜀. `prefers-reduced-motion`과 e2e 빌드(`VITE_E2E=1`)는 연출 없이 배너만. 가로 60칸 미만은 한 줄 인사.

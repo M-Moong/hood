@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Circle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { LoginBrowser } from "@/components/LoginBrowser";
 import { Markdown } from "@/components/Markdown";
 import { Terminal, type TerminalReply } from "@/components/Terminal";
+import { TerminalWindow } from "@/components/TerminalWindow";
 import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
 import {
@@ -36,8 +37,14 @@ function LabView({ labId }: { labId: string }) {
   const [lost, setLost] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [maximized, setMaximized] = useState(false);
+  const maximizedRef = useRef(false);
+  const navigate = useNavigate();
   const goalsHeading = useRef<HTMLHeadingElement>(null);
   const resetTrigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    maximizedRef.current = maximized;
+  });
   const cancelReset = () => {
     setConfirming(false);
     // 확인 칸이 사라지면 포커스가 잃히므로 처음 누른 버튼으로 돌려보낸다.
@@ -253,16 +260,23 @@ function LabView({ labId }: { labId: string }) {
             </>
           ) : (
             <>
-              <div className="h-[28rem] rounded-md border border-border bg-panel">
+              <TerminalWindow
+                lab={lab.title}
+                maximized={maximized}
+                onMaximize={setMaximized}
+                onEnd={() => void navigate("/practice")}
+              >
                 <Terminal
                   key={`${lab.session}-${generation}`}
                   label={ko.practice.terminal}
                   banner={ko.practice.banner}
                   prompt={lab.prompt}
                   run={run}
-                  onExit={() => goalsHeading.current?.focus()}
+                  onExit={() =>
+                    maximizedRef.current ? setMaximized(false) : goalsHeading.current?.focus()
+                  }
                 />
-              </div>
+              </TerminalWindow>
               <p className="mt-1 text-muted">{ko.practice.terminalHelp}</p>
             </>
           )}

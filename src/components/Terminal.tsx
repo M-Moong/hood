@@ -2,7 +2,15 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal as XTerm } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import { useEffect, useRef } from "react";
+import { ko } from "@/i18n/ko";
 import { cells, emptyEditor, feed } from "@/lib/lineEditor";
+import {
+  hoodmanBanner,
+  introInstant,
+  introSteps,
+  paintPrompt,
+  skipIntro,
+} from "@/lib/terminalIntro";
 
 export interface TerminalReply {
   output: string;
@@ -43,10 +51,18 @@ export function Terminal({ label, banner, prompt, run, onExit }: Props) {
       cursorBlink: true,
       screenReaderMode: true,
       theme: {
-        background: v("--panel"),
+        background: v("--bg"),
         foreground: v("--text-primary"),
         cursor: v("--accent"),
-        selectionBackground: v("--overlay"),
+        cursorAccent: v("--bg"),
+        // 진홍 25% 투명도: 글자색을 바꾸지 않아도 선택 영역이 배경과 또렷이 구분된다.
+        selectionBackground: `${v("--accent")}40`,
+        red: v("--accent"),
+        brightRed: v("--accent-hover"),
+        green: v("--success"),
+        yellow: v("--warning"),
+        blue: v("--info"),
+        brightBlack: v("--text-muted"),
       },
     });
     const fit = new FitAddon();
@@ -56,6 +72,7 @@ export function Terminal({ label, banner, prompt, run, onExit }: Props) {
     term.focus();
     term.attachCustomKeyEventHandler((e) => {
       if (e.type === "keydown" && e.key === "Escape") {
+        skip();
         term.blur();
         latest.current.onExit();
         return false;
@@ -66,10 +83,42 @@ export function Terminal({ label, banner, prompt, run, onExit }: Props) {
     let disposed = false;
     let busy = false;
     let editor = emptyEditor;
-    let current = prompt;
-    term.write(`${toTerminal(banner)}\r\n${current}`);
+    let current = paintPrompt(prompt);
+    let intro = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const g = ko.practice.intro;
+    const art = hoodmanBanner(term.cols, g.greeting, g.short);
+    const hello = toTerminal(banner);
+    const end = () => {
+      intro = false;
+      term.write(current);
+    };
+    // 아무 키나 누르면 연출을 건너뛰고 완성된 화면으로 간다.
+    function skip() {
+      if (!intro) return;
+      clearTimeout(timer);
+      term.write(`\x1b[2J\x1b[3J\x1b[H\x1b[?25h${introInstant(art, hello)}`);
+      end();
+    }
+    if (skipIntro()) {
+      term.write(introInstant(art, hello));
+      end();
+    } else {
+      const steps = introSteps(g.boot, art, hello);
+      let i = 0;
+      const next = () => {
+        const step = steps[i++];
+        if (!step) return end();
+        timer = setTimeout(() => {
+          term.write(step.text);
+          next();
+        }, step.delay);
+      };
+      next();
+    }
 
     const data = term.onData(async (input) => {
+      if (intro) return skip();
       if (busy) return;
       const r = feed(editor, input, current);
       editor = r.editor;
@@ -91,7 +140,7 @@ export function Terminal({ label, banner, prompt, run, onExit }: Props) {
         if (disposed) return;
         if (out.clear) term.write("\x1b[2J\x1b[3J\x1b[H");
         if (out.output) term.write(toTerminal(out.output));
-        current = out.prompt ?? current;
+        current = out.prompt ? paintPrompt(out.prompt) : current;
         term.write(current);
       }
     });
@@ -100,6 +149,7 @@ export function Terminal({ label, banner, prompt, run, onExit }: Props) {
     resize.observe(el);
     return () => {
       disposed = true;
+      clearTimeout(timer);
       resize.disconnect();
       data.dispose();
       term.dispose();
