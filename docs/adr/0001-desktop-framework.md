@@ -1,11 +1,11 @@
 # ADR 0001: 데스크톱 프레임워크로 Tauri 2 채택
 
-- 상태: 제안(오너 승인 대기)
+- 상태: 승인됨(오너, 2026-12-09)
 - 날짜: 2026-12-09
 
 ## 맥락
 
-HoodMan은 Rust 코어, UI/코어 분리, capability 최소화, 민감 동작 Rust 검증이 필요한 로컬 교육 앱이다. 후보: Tauri 2, Electron, Rust 네이티브 GUI(iced, egui, Slint, Dioxus).
+Hood는 Rust 코어, UI/코어 분리, capability 최소화, 민감 동작 Rust 검증이 필요한 로컬 교육 앱이다. 후보: Tauri 2, Electron, Rust 네이티브 GUI(iced, egui, Slint, Dioxus).
 
 ## 결정
 
@@ -25,7 +25,7 @@ Tauri 2 + 웹 프론트(React/TypeScript)를 채택한다.
 
 ## 결과·위험
 
-- OS 웹뷰 차이로 플랫폼별 렌더링·웹뷰 버전 이슈 가능 → 지원 OS 범위(질문 1)를 먼저 확정하고 CI에서 대상 OS 검증.
+- OS 웹뷰 차이로 플랫폼별 렌더링·웹뷰 버전 이슈 가능 → 지원 OS는 macOS 먼저, Windows는 Phase 9 전 추가(확정). CI에서 대상 OS 검증.
 - 서드파티 보안 글은 Tauri 설정 실수를 주요 위험으로 지적(2차 자료, 근거 수준 낮음) → capability 최소화·CSP·Isolation 검토를 Phase 2 완료 조건에 포함.
-- Tauri 앱 E2E는 `tauri-driver` 지원 범위 미확인(조사되지 않음) → Phase 5~6에서 평가.
+- Tauri 앱 E2E는 `tauri-driver` 지원 범위 미확인(조사되지 않음) → Phase 6에서 평가.
 - 프레임워크 변경은 BRIEF상 오너 승인 사항.

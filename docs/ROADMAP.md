@@ -1,23 +1,26 @@
 # ROADMAP — Phase별 구현 순서와 완료 조건
 
-> 2026-12-09 · Phase 0~1은 본 문서 세트로 완료, 이후 Phase는 오너 승인 후 착수. 각 Phase는 독립 검증 후 다음으로.
+> 2026-12-09 · 스택·MVP 범위는 오너 승인(PRODUCT_SPEC §6). 각 Phase는 독립 검증 후 다음으로.
 
 | Phase | 범위 | 완료 조건 |
 |---|---|---|
-| 0 | 제품 이해·사용자 여정·기능 구조 (PRODUCT_SPEC) | 문서 작성, 오너 질문 목록 제출 |
-| 1 | 기술 조사·최종 스택·아키텍처·디자인 방향·ADR | TECH_STACK(45개 항목, 항목당 10개 소제목+링크), ARCHITECTURE, DESIGN_SYSTEM, ADR-0001 작성; **오너 승인** |
-| 2 | 프로젝트 골격: Tauri 2+React+TS+Vite, Cargo 워크스페이스, lint/format/CI, 최소 capability, 디자인 토큰, 빈 화면 6개와 라우팅 | 앱 기동, `cargo fmt/clippy/test`·`eslint/prettier/vitest` 통과, capability에 fs/shell/http 없음 확인 |
-| 3 | 코어 기반: policy(경로·네트워크), 에러 타입, tracing 마스킹, SQLite 진행도, IPC 계약 | 경로 탐색 공격 테스트 통과, 로그 마스킹 테스트, 마이그레이션 테스트 |
-| 4 | Learning Center: 콘텐츠 포맷·검증·로더, 레슨 렌더(sanitize), 샘플 토픽 | 잘못된 콘텐츠 거부 테스트, 레슨 열람 E2E |
-| 5 | Lab Environment + 실습 엔진: 생명주기, 시뮬레이터, 리소스 한도, 초기화, 고아 정리 | 엔진 `cargo test` 단독 통과(UI 없이), 생명주기 상태 전이 테스트, 한도 초과 시 안전 종료 |
-| 6 | Practice Lab UI: 터미널/에디터 연결, 채점·피드백, 시나리오 2~3개 | 시나리오 완주 E2E, 외부 네트워크 접속 0건 검증 |
-| 7 | Dashboard·Progress·Settings 완성, 온보딩·안전 고지 | MVP 성공 기준(PRODUCT_SPEC §5) 충족 |
-| 8 | 배포 준비: 번들·서명·업데이트 정책, SECURITY/DEVELOPMENT/CHANGELOG 문서 | 오너 결정(질문 1·8) 반영, 위협 모델 재검토 |
+| 0 | 제품 이해·사용자 여정·기능 구조 (PRODUCT_SPEC) | 문서 작성, 오너 결정 반영(완료) |
+| 1 | 기술 조사·최종 스택·아키텍처·디자인 방향·ADR | TECH_STACK(항목당 10개 소제목+링크), ARCHITECTURE, DESIGN_SYSTEM, ADR 0001·0002, 오너 승인(완료) |
+| 2 | 프로젝트 골격(macOS): Tauri 2+React+TS+Vite, pnpm, Cargo 워크스페이스, lint/format, 최소 capability, 디자인 토큰, i18n 구조(ko), 빈 화면 6개와 라우팅 | 앱 기동, `cargo fmt/clippy/test`·`pnpm` lint/format/vitest 통과, capability에 fs/shell/http 없음 확인, 키보드로 사이드바 전체 이동 |
+| 3 | 코어 기반: policy(네트워크 deny-by-default), 에러 타입, tracing 마스킹+로컬 로그 파일, SQLite 진행도, IPC 계약 | 로그 마스킹 테스트, 마이그레이션 테스트, 외부 네트워크 코드 부재 검증 |
+| 4 | Learning Center: `content/` 마크다운+YAML 포맷·스키마 검증·로더, 레슨 렌더(sanitize), 학습 4개 틀 | 잘못된 콘텐츠 거부 테스트, 레슨 열람 E2E, 한국어 콘텐츠 렌더 확인 |
+| 5 | 실습 엔진: Rust VFS + 셸 명령 일부(ls, cd, cat, pwd, chmod 등 실습 필요분), 환경 생명주기, 리소스 한도, 초기화, Mock HTTP 시뮬레이터 | 엔진 `cargo test` 단독 통과(UI 없이), 상태 전이 테스트, 한도 초과 시 안전 종료, 호스트 파일·소켓 접근 0건 테스트 |
+| 6 | Practice Lab UI + 실습 3개: 터미널 기초(파일·권한), 로그 읽기(가짜 `auth.log`), 웹 기초(Mock HTTP·쿠키), 웹 취약점(Mock 로그인 SQL 인젝션) 중 실습 3종 연결, 채점·힌트 | 각 실습 완주 E2E, 외부 네트워크 접속 0건 검증 |
+| 7 | Dashboard·Progress·Settings 완성, 온보딩·안전 고지, JSON 내보내기, 전체 초기화(2단계 확인), 로그 내보내기 | MVP 성공 기준(PRODUCT_SPEC §5) 충족, WCAG AA 대비 점검, 키보드 전체 조작 확인 |
+| 8 | 학습 4 + 실습 3 콘텐츠 검수(오너), SECURITY/DEVELOPMENT/CHANGELOG 문서, 위협 모델 재검토 | 콘텐츠 전량 오너 검수, 위협 모델 갱신 |
+| 9 | Windows 지원 추가(Phase 9 착수 전), 배포: 서명 계정, 번들, 자동 업데이트 정책 | Windows 빌드·테스트 통과, 서명된 배포물, 업데이트 정책 오너 승인 |
+
+참고: 실습 4개 후보(터미널 기초, 로그 읽기, 웹 기초, SQL 인젝션) 중 MVP는 학습 4 + 실습 3이며 어느 3개를 실습으로 둘지는 Phase 4 시작 시 오너와 확정한다. (콘텐츠 상세는 PRODUCT_SPEC §6 결정 4.)
 
 ## 승인 게이트 (BRIEF)
 
-스택 주요 변경, 대규모 데이터 구조 변경, 데이터 삭제, 보안 경계·권한 확대, 대규모 아키텍처 변경, 외부 네트워크 정책 변경은 구현 전 오너 승인.
+스택 주요 변경, 대규모 데이터 구조 변경, 데이터 삭제, 보안 경계·권한 확대, 대규모 아키텍처 변경, 외부 네트워크 정책 변경은 구현 전 오너 승인. 컨테이너·VM 도입, 실제 파일 접근 도입도 해당.
 
 ## 위험
 
-웹뷰 플랫폼 차이(Tauri), 격리 수준 미정(질문 5·6), Tauri 앱 E2E 도구 지원 범위 미확인, 콘텐츠 제작 인력.
+웹뷰 플랫폼 차이(Tauri), 셸 시뮬레이션 충실도(실제 Linux와 차이), Tauri 앱 E2E 도구 지원 범위 미확인, 콘텐츠 제작·검수 인력.

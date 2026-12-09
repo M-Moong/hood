@@ -1,6 +1,6 @@
 # TECH_STACK — 기술 조사·선정 보고서
 
-> 작성일 2026-12-09 · Phase 0~1 · 구현 전 기획 문서. 오너 승인 전 확정 아님.
+> 작성일 2026-12-09 · Phase 0~1 · 구현 전 기획 문서. 스택은 2026-12-09 오너 승인(PRODUCT_SPEC §6).
 
 ## 조사 방법과 한계
 
@@ -1257,7 +1257,7 @@ Playwright
 브라우저 E2E.
 
 #### 선정 이유
-프론트 E2E(Tauri 명령은 mock). 실제 Tauri 앱 E2E는 `tauri-driver`(WebDriver) 별도 평가(Phase 5).
+프론트 E2E(Tauri 명령은 mock). 실제 Tauri 앱 E2E는 `tauri-driver`(WebDriver) 별도 평가(Phase 6).
 
 #### 시장 동향
 GitHub `microsoft/playwright`: ★102,124, 최근 push 2026-12-09, 최신 릴리스 `v1.65.2` (2026-12-01) (2026-12-09 `gh api` 조회). 점유율·순위는 조사되지 않음. `tauri-apps/tauri` 릴리스에 `tauri-driver-v2.2.0`(2026-11-28) 존재.
@@ -1314,6 +1314,39 @@ nextest(조사되지 않음)
 - https://doc.rust-lang.org/cargo/commands/cargo-test.html
 
 ## 빌드 / 품질
+
+### pnpm
+
+#### 기술명
+pnpm
+
+#### 역할
+Node 패키지 매니저.
+
+#### 선정 이유
+오너 결정(2026-12-09): 패키지 매니저는 pnpm.
+
+#### 시장 동향
+GitHub `pnpm/pnpm`: ★37,239, 최근 push 2026-12-09, 최신 릴리스 `v12.28.0` (2026-12-07) (2026-12-09 `gh api` 조회). 점유율·순위는 조사되지 않음. 라이선스 MIT.
+
+#### 실제 사용 사례
+조사되지 않음.
+
+#### 장점
+엄격한 의존성 해석, 디스크 절약(공식 주장; 이번 조사에서 수치 검증: 조사되지 않음).
+
+#### 단점
+npm 대비 도구 호환 이슈 가능(조사되지 않음). CI에서 버전 고정 필요.
+
+#### 대안
+npm, Yarn
+
+#### 최종 결론
+**채택**
+
+#### 공식 자료
+- https://pnpm.io/
+- https://github.com/pnpm/pnpm
 
 ### Vite
 
@@ -1527,10 +1560,10 @@ ESLint+Prettier
 | 에디터 / 터미널 | Monaco Editor, xterm.js | CodeMirror 6 | - |
 | 저장소 | SQLite | - | tauri-plugin-sql |
 | 테스트 | Vitest, React Testing Library, Playwright, cargo test (Rust 내장 테스트) | - | - |
-| 빌드 / 품질 | Vite, ESLint, Prettier, rustfmt, clippy | Biome | - |
+| 빌드 / 품질 | pnpm, Vite, ESLint, Prettier, rustfmt, clippy | Biome | - |
 
-## 오너 확인 사항 (스택 관련)
+## 도입 시 확인할 사항
 
-- 패키지 매니저(npm/pnpm/yarn) 미정: BRIEF에 없음. 기본 제안 pnpm이나 조사되지 않음.
-- 지원 OS(macOS/Windows/Linux) 범위 미정 → 웹뷰·E2E 전략에 영향.
+- 지원 OS: macOS 먼저, Windows는 Phase 9 전 추가(PRODUCT_SPEC §6). 웹뷰·E2E 전략은 이에 맞춤.
+- 콘텐츠 메타데이터가 YAML이므로 Rust YAML 파서 크레이트는 Phase 4 시작 시 선정(현재 조사되지 않음).
 - CodeMirror 저장소 아카이브의 이전 위치 확인 필요(보류 해제 조건).
