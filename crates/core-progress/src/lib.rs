@@ -38,6 +38,8 @@ pub enum FontSize {
     #[default]
     Medium,
     Large,
+    XLarge,
+    XXLarge,
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
