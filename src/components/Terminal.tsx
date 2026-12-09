@@ -46,7 +46,7 @@ export function Terminal({ label, banner, prompt, run, onExit }: Props) {
     const css = getComputedStyle(document.documentElement);
     const v = (name: string) => css.getPropertyValue(name).trim();
     const term = new XTerm({
-      fontFamily: v("--font-mono") || "monospace",
+      fontFamily: `HoodHangul, ${v("--font-mono") || "monospace"}`,
       fontSize: 13,
       cursorBlink: true,
       screenReaderMode: true,

@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/* 터미널 한글: 시스템 글꼴 대체(폭 약 0.83em)는 2칸에 못 미쳐 글자가 벌어진다. 1em 전각 글리프의 macOS 기본 글꼴을 한글 범위에만 쓴다. */
+@font-face {
+  font-family: "HoodHangul";
+  src: local("AppleGothic");
+  size-adjust: 120%;
+  unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7AF;
+}
+
 /* 디자인 토큰: docs/DESIGN_SYSTEM.md §3. 보라빛 검정 surface + 진홍 accent. */
 :root {
   /* 표면 단계: bg(바탕) < panel(카드·사이드바·제목 바) < raised(hover·선택) < overlay(팝업·트랙). */
