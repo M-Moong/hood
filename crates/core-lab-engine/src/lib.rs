@@ -54,3 +54,6 @@ mod tests;
 
 #[cfg(test)]
 mod sqli_tests;
+
+#[cfg(test)]
+mod fuzz_tests;

@@ -1,5 +1,7 @@
 mod commands;
 mod lab_commands;
+#[cfg(all(feature = "e2e", target_os = "macos"))]
+mod native;
 
 use tauri::Manager;
 
@@ -23,10 +25,12 @@ pub fn run() {
             });
             app.manage(lab_commands::LabState::new(core_content::bundled_labs()?));
             // E2E 빌드: 창이 다른 앱에 가려져 hidden이 되면 웹뷰가 그리기(rAF)를 멈춰 xterm 같은 화면이 갱신되지 않는다.
-            #[cfg(feature = "e2e")]
+            // 그래서 창을 투명·클릭 통과로 띄우고(native.rs), Dock에도 뜨지 않게 해 사용자 작업을 방해하지 않는다.
+            #[cfg(all(feature = "e2e", target_os = "macos"))]
             if let Some(w) = app.get_webview_window("main") {
-                w.set_always_on_top(true)?;
-                w.set_focus()?;
+                app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+                native::go_dark(&w);
+                w.show()?;
             }
             Ok(())
         })

@@ -19,10 +19,13 @@ core-progress = { version = "0.1.0", path = "../crates/core-progress" }
 serde_json = "1.0.157"
 tauri-plugin-wdio-webdriver = { version = "2.0.0-next.1", optional = true }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSWindow", "NSResponder"], optional = true }
+
 [lib]
 name = "hood_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 # E2E 테스트 빌드 전용(docs/DEVELOPMENT.md). 기본·배포 빌드에는 WebDriver 플러그인이 없다.
 [features]
-e2e = ["dep:tauri-plugin-wdio-webdriver"]
+e2e = ["dep:tauri-plugin-wdio-webdriver", "dep:objc2-app-kit"]

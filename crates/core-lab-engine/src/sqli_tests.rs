@@ -136,7 +136,7 @@ fn limits_on_tokens_and_rows() {
     assert_eq!((r.rows.len(), r.truncated), (MAX_ROWS, true));
 }
 
-fn lab() -> LabDef {
+pub(crate) fn lab() -> LabDef {
     use crate::{Check, GoalDef, TableDef, WebDef};
     let ev = |id: &str, name: &str| GoalDef {
         id: id.into(),
