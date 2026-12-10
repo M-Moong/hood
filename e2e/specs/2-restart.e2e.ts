@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { $, expect } from "@wdio/globals";
-import { appPid, go, shot, skipPluginWait, trackCount } from "../helpers";
+import { $, browser, expect } from "@wdio/globals";
+import { Key } from "webdriverio";
+import { appPid, go, shot, skipPluginWait, term, terminalReady, trackCount } from "../helpers";
 
 describe("같은 데이터 폴더로 다시 실행", () => {
   before(skipPluginWait);
@@ -19,5 +20,19 @@ describe("같은 데이터 폴더로 다시 실행", () => {
     await go("개념 도감");
     await expect($("h3=터미널과 프롬프트")).toBeDisplayed();
     await shot("codex");
+  });
+
+  it("이어하기 하면 터미널 내역과 명령 기록이 남아 있다", async () => {
+    await go("홈");
+    await $("a=이어하기").click();
+    await terminalReady();
+    await expect(term()).toHaveText(expect.stringContaining("echo 이어하기확인"));
+    await expect(term()).not.toHaveText(expect.stringContaining("connecting"));
+    await shot("resume-after-restart");
+    await browser.keys([Key.ArrowUp]);
+    await expect(term()).toHaveText(
+      expect.stringMatching(/\$\s+echo 이어하기확인[\s\S]*\$\s+echo 이어하기확인/),
+    );
+    await browser.keys([Key.Ctrl, "c"]);
   });
 });

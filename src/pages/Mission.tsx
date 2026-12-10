@@ -37,7 +37,7 @@ export function Mission() {
 
 function MissionView({ missionId }: { missionId: string }) {
   const client = useQueryClient();
-  const overview = useMissions().data;
+  const { data: overview, isError: overviewFailed } = useMissions();
   const settings = useSettings().data;
   const [attempt, setAttempt] = useState(0);
   const [mission, setMission] = useState<MissionStarted | null>(null);
@@ -63,7 +63,7 @@ function MissionView({ missionId }: { missionId: string }) {
   const fresh = (s: MissionStarted) => {
     setMission(s);
     setDone(s.done);
-    setHints([]);
+    setHints(s.hints);
     setReaction(null);
     setNudged(false);
     setResult(null);
@@ -465,15 +465,19 @@ function MissionView({ missionId }: { missionId: string }) {
             </div>
           )}
           <div className="min-h-0 flex-1">
-            <Terminal
-              key={`${mission.session}-${generation}`}
-              label={ko.mission.terminal}
-              banner={ko.mission.banner}
-              prompt={mission.prompt}
-              fontSize={terminalFontSize(settings?.fontSize)}
-              run={run}
-              onExit={() => (open ? goalsHeading.current : toggle.current)?.focus()}
-            />
+            {/* 연출에 제목이 필요해 목록을 받은 뒤(또는 실패한 뒤) 그린다. */}
+            {(overview || overviewFailed) && (
+              <Terminal
+                key={`${mission.session}-${generation}`}
+                label={ko.mission.terminal}
+                title={[gate > 0 && ko.mission.gate(gate), info?.title].filter(Boolean).join(" · ")}
+                resumed={mission.resumed}
+                log={mission.log}
+                prompt={mission.prompt}
+                fontSize={terminalFontSize(settings?.fontSize)}
+                run={run}
+              />
+            )}
           </div>
         </section>
       </div>

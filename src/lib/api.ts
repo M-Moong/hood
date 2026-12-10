@@ -47,6 +47,13 @@ export interface Overview {
   completions: Completion[];
   introSeen: boolean;
 }
+export interface LogEntry {
+  prompt: string;
+  line: string;
+  output: string;
+  clear: boolean;
+}
+
 export interface MissionStarted {
   session: string;
   missionId: string;
@@ -55,6 +62,11 @@ export interface MissionStarted {
   done: boolean[];
   prompt: string;
   nudge: string;
+  /** 저장된 진행을 이어 받았다(시작 연출 생략). */
+  resumed: boolean;
+  /** 이어 받은 입력과 그때의 출력. */
+  log: LogEntry[];
+  hints: Hint[];
 }
 export interface MissionResult {
   assisted: boolean;

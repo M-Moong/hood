@@ -40,6 +40,13 @@ describe("첫 실행", () => {
     await expect($("summary=더 보기")).toBeDisplayed();
   });
 
+  it("다음 미션에 입력해 두고 앱을 끈다(2번에서 복원 확인)", async () => {
+    await go("홈");
+    await $("a=이어하기").click();
+    await terminalReady();
+    await run("echo 이어하기확인");
+  });
+
   // 서비스가 앱을 한 번만 띄우므로 프로세스를 끈다. 다음 spec 시작 때 서비스가 같은 데이터 폴더로 다시 띄운다.
   after(() => {
     writeFileSync(path.join(process.env.HOOD_E2E_DATA_DIR!, "pid"), appPid());

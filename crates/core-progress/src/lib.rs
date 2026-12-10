@@ -24,6 +24,8 @@ const MIGRATIONS: &[&str] = &[
         mission_id TEXT PRIMARY KEY, completed_at INTEGER NOT NULL, assisted INTEGER NOT NULL
     );
 ",
+    // 진행 중인 미션의 입력 기록(이어하기).
+    "CREATE TABLE mission_runs (mission_id TEXT PRIMARY KEY, data TEXT NOT NULL);",
 ];
 
 #[derive(Debug, thiserror::Error)]
@@ -113,6 +115,34 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    /// 진행 중인 미션 기록. 내용 형식은 호출자가 정한다.
+    pub fn save_run(&self, mission_id: &str, data: &str) -> Result<()> {
+        self.conn.execute(
+            "INSERT OR REPLACE INTO mission_runs VALUES (?1, ?2)",
+            [mission_id, data],
+        )?;
+        Ok(())
+    }
+
+    pub fn run(&self, mission_id: &str) -> Result<Option<String>> {
+        Ok(self
+            .conn
+            .query_row(
+                "SELECT data FROM mission_runs WHERE mission_id = ?1",
+                [mission_id],
+                |r| r.get(0),
+            )
+            .optional()?)
+    }
+
+    pub fn delete_run(&self, mission_id: &str) -> Result<()> {
+        self.conn.execute(
+            "DELETE FROM mission_runs WHERE mission_id = ?1",
+            [mission_id],
+        )?;
+        Ok(())
+    }
+
     /// 첫 실행 소개를 지나갔는가.
     pub fn intro_seen(&self) -> Result<bool> {
         Ok(self
@@ -180,7 +210,9 @@ impl Store {
     /// 미션 기록과 설정(첫 실행 표시 포함)을 모두 지운다. 내보낸 파일은 남는다.
     pub fn reset(&mut self) -> Result<()> {
         let tx = self.conn.transaction()?;
-        tx.execute_batch("DELETE FROM mission_completions; DELETE FROM settings;")?;
+        tx.execute_batch(
+            "DELETE FROM mission_completions; DELETE FROM mission_runs; DELETE FROM settings;",
+        )?;
         tx.commit()?;
         Ok(())
     }
@@ -322,6 +354,7 @@ mod tests {
         store.complete_mission("m-a", false).unwrap();
         store.set_intro_seen().unwrap();
         store.set_settings(LARGE).unwrap();
+        store.save_run("m-b", "{}").unwrap();
         let path = store.export(&dir.join("exports")).unwrap();
         let json: serde_json::Value =
             serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
@@ -331,6 +364,7 @@ mod tests {
 
         store.reset().unwrap();
         assert!(store.completions().unwrap().is_empty());
+        assert!(store.run("m-b").unwrap().is_none());
         assert!(!store.intro_seen().unwrap());
         assert_eq!(store.settings().unwrap(), Settings::default());
         assert!(path.exists());

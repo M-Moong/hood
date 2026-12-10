@@ -59,7 +59,6 @@ export const ko = {
     hidePanel: "안내 접기",
     showPanel: "안내 펼치기",
     terminal: "가상 터미널",
-    banner: "HoodMan의 연습 터미널. help: 명령 목록, Esc: 밖으로",
     goals: "목표",
     goalsCount: (done: number, total: number) => `목표 ${done}/${total}`,
     achieved: "달성",

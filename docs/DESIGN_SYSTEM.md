@@ -65,7 +65,7 @@ Button, Input, Tabs, Dialog(확인 모달), Tooltip, Resizable Panels, Tree, Mar
 - 미션 제목 위에 트랙 안 순서("첫번째 관문" …)를 붙인다. 확인 미션에는 붙이지 않는다.
 - 안내 순서: HoodMan 말풍선(브리핑, 아래에 반응) → (완료 시 해설·카드) → 목표 → 힌트 → 개념 카드 → 처음부터 다시.
 - 터미널 글꼴: `max(15px, 화면 크기 설정의 루트 글꼴)`.
-- 터미널 색: 프롬프트 사용자@호스트=success, 경로=info, 커서=accent, 선택 영역=accent 25%, ANSI red=accent. Esc로 터미널 밖(목표 제목)으로 나간다.
+- 터미널 색: 프롬프트 사용자@호스트=success, 경로=info, 커서=accent, 선택 영역=accent 25%, ANSI red=accent. Tab·Shift+Tab으로 터미널 밖으로 나간다. 새로 시작할 때만 시작 연출(접속 줄, 진홍 HOOD 로고, 관문 제목, 2~3초, 아무 키로 건너뜀, reduced-motion이면 생략).
 
 ## 8. 아이콘·워드마크
 
