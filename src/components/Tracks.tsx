@@ -24,7 +24,7 @@ const tone: Record<Status, string> = {
 /** 트랙별 진행 막대. `compact`가 아니면 미션 목록까지 보여 준다. */
 export function Tracks({ data, compact }: { data: Overview; compact?: boolean }) {
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(36rem,100%),1fr))] items-start gap-3">
       {data.tracks.map((track) => {
         const { status, done, total } = trackState(track, data.completions);
         const ready = track.missions.length > 0;

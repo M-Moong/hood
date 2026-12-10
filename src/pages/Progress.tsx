@@ -28,7 +28,7 @@ export function Progress() {
   if (!data) return <QueryState isError={isError} retry={refetch} />;
 
   return (
-    <section className="max-w-2xl">
+    <section>
       <h1 className="mb-4 text-[1.25rem] font-semibold">{ko.nav.progress}</h1>
 
       <div className="mb-6">

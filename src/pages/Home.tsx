@@ -12,7 +12,7 @@ export function Home() {
   const info = useQuery({ queryKey: ["app_info"], queryFn: getAppInfo });
 
   return (
-    <section className="max-w-2xl">
+    <section>
       <h1 className="mb-4 text-[1.25rem] font-semibold">{ko.nav.home}</h1>
       {!data ? (
         <QueryState isError={isError} retry={refetch} />

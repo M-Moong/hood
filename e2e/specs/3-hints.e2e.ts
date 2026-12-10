@@ -7,7 +7,7 @@ describe("힌트 3단계", () => {
   it("정답까지 보면 도움받아 완료로 남는다", async () => {
     await go("홈");
     await $("a=이어하기").click();
-    await expect($("h1")).toHaveText("길 찾기");
+    await expect($("h1")).toHaveText("숨긴 쪽지 찾기");
     await terminalReady();
     await $("button=힌트 보기").click();
     await $("button=힌트 더 보기").click();

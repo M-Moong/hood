@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Circle, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useParams } from "react-router";
 import { ConceptCard } from "@/components/ConceptCard";
 import { Markdown } from "@/components/Markdown";
+import { PanelResizer, usePanelWidth } from "@/components/PanelResizer";
 import { Terminal, type TerminalReply } from "@/components/Terminal";
 import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
@@ -51,6 +52,8 @@ function MissionView({ missionId }: { missionId: string }) {
   const [lost, setLost] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [open, setOpen] = useState(true);
+  const [width, setWidth] = usePanelWidth();
+  const panel = useRef<HTMLElement>(null);
   const errors = useRef(0);
   const goalsHeading = useRef<HTMLHeadingElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -140,6 +143,11 @@ function MissionView({ missionId }: { missionId: string }) {
 
   const info = overview && findMission(overview, missionId);
   const next = overview && nextMission(overview)?.mission;
+  // 트랙 안 순서(확인 미션은 순서에 없다).
+  const gate =
+    (overview?.tracks
+      .map((t) => t.missions.filter((m) => !m.placement).findIndex((m) => m.id === missionId))
+      .find((i) => i >= 0) ?? -1) + 1;
   const current = done.findIndex((d) => !d);
   const shown = hints.filter((h) => h.goal === current);
 
@@ -182,25 +190,23 @@ function MissionView({ missionId }: { missionId: string }) {
       {/* 넓으면 왼쪽 안내 + 오른쪽 터미널, 좁으면 위아래. 컨테이너 기준이라 화면 크기 확대에도 맞는다. */}
       <div className="flex h-full flex-col overflow-y-auto @min-[46rem]:flex-row @min-[46rem]:overflow-hidden">
         <aside
+          ref={panel}
+          style={width ? ({ "--panel-w": `${width}px` } as CSSProperties) : undefined}
           aria-label={ko.mission.panel}
           className={cn(
             "flex min-h-0 min-w-0 shrink-0 flex-col border-b border-border bg-panel @min-[46rem]:border-r @min-[46rem]:border-b-0",
             open
-              ? "@min-[46rem]:max-h-none @min-[46rem]:w-1/3 @min-[46rem]:max-w-[30rem] @min-[46rem]:min-w-[17rem]"
+              ? "@min-[46rem]:max-h-none @min-[46rem]:w-[var(--panel-w,min(33.333%,36rem))] @min-[46rem]:max-w-[min(60%,48rem)] @min-[46rem]:min-w-[17rem]"
               : "@min-[46rem]:w-12",
             // 위아래로 쌓일 때만: 해설이 나오면 안내 쪽을 더 넓힌다.
             open && (result ? "max-h-[65%]" : "max-h-[45%]"),
           )}
         >
           <div className="flex shrink-0 items-center gap-2 px-2 py-1.5">
-            <h1
-              className={cn(
-                "min-w-0 flex-1 truncate pl-2 text-[1rem] font-semibold",
-                !open && "@min-[46rem]:sr-only",
-              )}
-            >
-              {info?.title}
-            </h1>
+            <div className={cn("min-w-0 flex-1 pl-2", !open && "@min-[46rem]:sr-only")}>
+              {gate > 0 && <p className="truncate text-muted">{ko.mission.gate(gate)}</p>}
+              <h1 className="truncate text-[1rem] font-semibold">{info?.title}</h1>
+            </div>
             {/* 목표 달성을 스크린리더에 알린다. 접힌 좁은 화면에서는 눈에도 보인다. */}
             <span
               role="status"
@@ -436,6 +442,8 @@ function MissionView({ missionId }: { missionId: string }) {
             <p className="mt-3 text-muted">{ko.mission.safety}</p>
           </div>
         </aside>
+
+        {open && <PanelResizer panel={panel} onResize={setWidth} />}
 
         <section
           aria-label={ko.mission.terminal}

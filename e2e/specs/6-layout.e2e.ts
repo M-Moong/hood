@@ -63,6 +63,33 @@ describe("반응형·한글 폭·화면 검수", () => {
     }
   });
 
+  it("경계선을 끌어 미션 칸 폭을 바꾸고 다시 열어도 기억한다", async () => {
+    await resize(1280, 800);
+    const width = () =>
+      browser.execute(() => document.querySelector<HTMLElement>("main aside")!.offsetWidth);
+    const before = await width();
+    // 내장 WebDriver의 pointer 액션은 끌기를 만들지 못해 PointerEvent를 직접 보낸다.
+    await browser.execute(() => {
+      const handle = document.querySelector<HTMLElement>('[role="separator"]')!;
+      const x = handle.getBoundingClientRect().x;
+      const fire = (el: EventTarget, type: string, clientX: number) =>
+        el.dispatchEvent(new PointerEvent(type, { clientX, button: 0, bubbles: true }));
+      fire(handle, "pointerdown", x);
+      fire(window, "pointermove", x + 120);
+      fire(window, "pointerup", x + 120);
+    });
+    const after = await width();
+    expect(after - before).toBeGreaterThan(100);
+
+    await go("홈");
+    await go("미션");
+    await $('a[href="/missions/terminal-files"]').click();
+    await terminalReady();
+    expect(await width()).toBe(after);
+    // 웹뷰 저장소는 임시 데이터 폴더 밖이라 직접 지운다.
+    await browser.execute(() => localStorage.removeItem("hood.missionPanelWidth"));
+  });
+
   it("Cmd +로 가장 크게 해도 깨지지 않는다", async () => {
     await resize(1024, 768);
     const zoom = (key: string) =>

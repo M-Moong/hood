@@ -37,6 +37,11 @@ async function open() {
   await screen.findByRole("heading", { name: "미션 a" });
 }
 
+it("제목 위에 트랙 안 순서를 붙인다", async () => {
+  await open();
+  expect(screen.getByText("첫번째 관문")).toBeInTheDocument();
+});
+
 const send = async (r: api.MissionReply) => {
   vi.mocked(api.missionInput).mockResolvedValueOnce(r);
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "입력" })));

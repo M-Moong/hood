@@ -20,7 +20,7 @@ describe("첫 실행", () => {
 
   it("바로 첫 미션을 시작해 혼자 성공한다", async () => {
     await $("button=첫 미션 시작").click();
-    await expect($("h1")).toHaveText("첫 발");
+    await expect($("h1")).toHaveText("나는 누구인가");
     await terminalReady();
     await run("sl");
     await expect($('[data-testid="hoodman-reaction"]')).toHaveText(
