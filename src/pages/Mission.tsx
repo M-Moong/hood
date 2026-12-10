@@ -203,7 +203,12 @@ function MissionView({ missionId }: { missionId: string }) {
           )}
         >
           <div className="flex shrink-0 items-center gap-2 px-2 py-1.5">
-            <div className={cn("min-w-0 flex-1 pl-2", !open && "@min-[46rem]:sr-only")}>
+            <img
+              src="/hoodman-icon.svg"
+              alt="HoodMan"
+              className={cn("ml-2 size-10 shrink-0", !open && "@min-[46rem]:hidden")}
+            />
+            <div className={cn("min-w-0 flex-1", !open && "@min-[46rem]:sr-only")}>
               {gate > 0 && <p className="truncate text-muted">{ko.mission.gate(gate)}</p>}
               <h1 className="truncate text-[1rem] font-semibold">{info?.title}</h1>
             </div>
@@ -238,11 +243,9 @@ function MissionView({ missionId }: { missionId: string }) {
                   "gap-3 @min-[30rem]:@max-[46rem]:grid @min-[30rem]:@max-[46rem]:grid-cols-2",
               )}
             >
-              <div className="flex items-start gap-3">
-                <img src="/hoodman-icon.svg" alt="HoodMan" className="size-12 shrink-0" />
                 <div
                   aria-live="polite"
-                  className="min-w-0 flex-1 rounded-lg border border-border bg-raised px-3 py-2 text-[0.9375rem] leading-relaxed"
+                  className="min-w-0 self-start rounded-lg border border-border bg-raised px-3 py-2 text-[0.9375rem] leading-relaxed"
                 >
                   {result ? (
                     <p data-testid="hoodman-success">{result.line}</p>
@@ -260,7 +263,6 @@ function MissionView({ missionId }: { missionId: string }) {
                     </>
                   )}
                 </div>
-              </div>
 
               {result && (
                 <section className="mt-3 rounded-md border border-success p-3">
