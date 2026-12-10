@@ -8,7 +8,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-core-lab-engine = { version = "0.1.0", path = "../core-lab-engine" }
+core-lab-engine = { path = "../core-lab-engine" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde-saphyr = { version = "3.0.0", default-features = false, features = ["deserialize"] }
 thiserror = "2.0.21"

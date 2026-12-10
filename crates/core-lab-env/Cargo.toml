@@ -8,8 +8,8 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-core-lab-engine = { version = "0.1.0", path = "../core-lab-engine" }
+core-lab-engine = { path = "../core-lab-engine" }
 thiserror = "2.0.21"
 
 [dev-dependencies]
-core-content = { version = "0.1.0", path = "../core-content" }
+core-content = { path = "../core-content" }

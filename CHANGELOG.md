@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 ### Added
+- `pnpm check`(포맷·린트·타입·clippy·테스트 한 번에), `pnpm release <x.y.z>`, GitHub Actions 릴리스(`main`에서 macOS aarch64·Windows x64 설치 파일, 서명 없음).
+- Rust·pnpm·Node 버전 고정, release 빌드 `lto`·`strip`·`codegen-units=1`.
 - 서명 없는 macOS .dmg 빌드 절차(DEVELOPMENT.md), `pnpm check:no-e2e`가 release 산출물(`target/release/hood`, 번들 .app)도 검사.
 - `pnpm-workspace.yaml` `allowBuilds`: esbuild만 허용, edgedriver·geckodriver 거부. pnpm 12에서 `pnpm install`이 `ERR_PNPM_IGNORED_BUILDS`로 실패하던 문제 해결.
 - E2E 테스트(`pnpm e2e`): WebdriverIO + `@wdio/tauri-service` 내장 드라이버로 실제 앱 창을 조작(5개 화면 이동, 앱 이름·버전, 레슨 완료, 재실행 후 진행률 유지, 전체 초기화). 임시 데이터 폴더 사용.
@@ -23,6 +25,7 @@
 - 세 번째 실습 "Mock 로그인 SQL 인젝션"(`mock-login-sqli`): 가짜 로그인 서버·메모리 DB·최소 SQL 해석기(`core-lab-engine`)를 Rust로 직접 구현(실제 SQL 엔진·웹 서버 없음). 정상 로그인 실패 확인 → 서버 쿼리 로그 읽기 → 인젝션으로 admin 로그인 → 안전한 코드(파라미터 바인딩)에서 같은 입력이 막히는 것 확인. 범위 밖 SQL은 한국어 안내로 거절, 입력·결과·로그 크기 제한. `lab_web` IPC, 가짜 브라우저 화면(주소창 표시만, 로그인 폼, 요청/응답, 서버 쿼리 로그, 취약/안전 코드 토글), E2E 시나리오. 결정은 ADR 0003.
 
 ### Changed
+- 앱 버전은 루트 `Cargo.toml` 한 곳에서만 관리(`package.json`·`tauri.conf.json`에서 제거). `pnpm lint`는 `pnpm check`로 대체.
 - Progress 완료 이력에 실습(이름·완료 시각)을 레슨과 함께 표시하고, Dashboard 전체 진행률에 실습을 포함. `list_labs`가 `completedAt`을 돌려줌.
 - 쓰지 않게 된 빈 화면 컴포넌트(`EmptyPage`)와 문구 제거.
 - WebDriver 플러그인은 Cargo feature `e2e`와 `tauri.e2e.conf.json`으로 테스트 빌드에만 포함. 기본·배포 빌드에는 없다.

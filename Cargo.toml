@@ -15,5 +15,10 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 
+[profile.release]
+lto = true
+strip = true
+codegen-units = 1
+
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }

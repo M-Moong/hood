@@ -1,9 +1,13 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { $, $$, expect } from "@wdio/globals";
 import { appPid, go, killApp, percent, skipPluginWait } from "../helpers";
 
 const screens = ["Dashboard", "Learning Center", "Practice Lab", "Progress", "Settings"];
+// 버전의 원본은 루트 Cargo.toml 하나다.
+const version = /^version = "(.+)"$/m.exec(
+  readFileSync(path.resolve(import.meta.dirname, "../../Cargo.toml"), "utf8"),
+)![1];
 
 describe("첫 실행", () => {
   before(skipPluginWait);
@@ -14,7 +18,7 @@ describe("첫 실행", () => {
 
   it("Dashboard에 앱 이름과 버전을 표시한다", async () => {
     await go("Dashboard");
-    await expect($('[data-testid="app-info"]')).toHaveText(/^Hood v\d+\.\d+\.\d+$/);
+    await expect($('[data-testid="app-info"]')).toHaveText(`Hood v${version}`);
   });
 
   it("Learning Center에서 레슨 하나를 완료한다", async () => {

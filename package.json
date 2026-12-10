@@ -1,12 +1,13 @@
 {
   "name": "hood",
   "private": true,
-  "version": "0.1.0",
   "type": "module",
+  "packageManager": "pnpm@12.26.0+sha512.5b4e5e08e703dcbc8bfe091e747d1cf70b3449d96da39137b050cb4904f3eaa4ce3cf9e45fb09a3290a64f03d8e8b370f95b90ef9a937fd00fb39f83348345a9",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "lint": "eslint . && prettier --check .",
+    "check": "prettier --check . && eslint . && tsc --noEmit && tsc -p e2e --noEmit && cargo fmt --check && cargo clippy --locked --workspace --all-targets -- -D warnings && vitest run && cargo test --locked --workspace",
+    "release": "node scripts/release.mjs",
     "format": "prettier --write .",
     "test": "vitest run",
     "tauri": "tauri",

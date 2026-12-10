@@ -2,7 +2,7 @@
 
 ## 요구 사항
 
-Node.js, pnpm, Rust(stable, `rustfmt`·`clippy` 포함), macOS는 Xcode Command Line Tools.
+Node.js(`.node-version`), pnpm(`package.json`의 `packageManager`), rustup(버전은 `rust-toolchain.toml`), macOS는 Xcode Command Line Tools.
 
 ## 설치·실행
 
@@ -15,15 +15,9 @@ pnpm dev            # 웹뷰만 (Tauri IPC 없음, Dashboard는 오류 표시)
 ## 검사
 
 ```sh
-pnpm lint           # ESLint + Prettier --check
-pnpm test           # Vitest
-pnpm build          # tsc + vite build
-cargo fmt --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+pnpm check          # prettier → eslint → tsc → cargo fmt → clippy → vitest → cargo test. release CI도 같은 명령
+pnpm e2e            # 화면을 바꿨으면 추가로
 ```
-
-`src-tauri`에서 `cargo fmt --check && cargo clippy -- -D warnings && cargo test`도 동작한다.
 
 `pnpm-workspace.yaml`의 `allowBuilds`는 esbuild만 빌드 스크립트를 허용한다. `edgedriver`·`geckodriver`(브라우저 드라이버 다운로드)는 Tauri 내장 WebDriver를 쓰므로 거부한다. 새 의존성의 빌드 스크립트가 `ERR_PNPM_IGNORED_BUILDS`로 막히면 필요 여부를 확인한 뒤 이 목록에 추가한다.
 
@@ -34,12 +28,27 @@ CI=true pnpm tauri build   # 서명·공증 없음
 pnpm check:no-e2e          # release 산출물에도 wdio가 없는지 확인
 ```
 
-- 산출물: `target/release/bundle/dmg/Hood_0.1.0_aarch64.dmg`, `target/release/bundle/macos/Hood.app` (`target/`은 git 제외). 이름·버전·identifier는 `src-tauri/tauri.conf.json`(`Hood`, `0.1.0`, `app.hood.desktop`).
+- 산출물: `target/release/bundle/dmg/Hood_<버전>_aarch64.dmg`, `target/release/bundle/macos/Hood.app` (`target/`은 git 제외). 이름·identifier는 `src-tauri/tauri.conf.json`(`Hood`, `app.hood.desktop`), 버전은 루트 `Cargo.toml`.
 - `CI=true`는 .dmg 꾸밈(Finder AppleScript)을 건너뛴다. 없으면 환경에 따라 `bundle_dmg.sh`가 Finder 오류나 "리소스 사용 중"으로 실패한다. 실패 후 남은 마운트는 `hdiutil detach /dev/diskN -force`로 내린다.
 - 서명하지 않은 앱은 처음 한 번 Gatekeeper 경고가 뜬다. .dmg를 열어 Hood를 Applications로 옮긴 뒤 다음 중 하나로 연다.
   - Finder에서 Hood.app 우클릭 > 열기 > 열기.
   - 또는 한 번 실행해 막힌 뒤 시스템 설정 > 개인정보 보호 및 보안 > 아래쪽 "그래도 열기".
 - 임시 데이터로 시험하려면 `HOME=$(mktemp -d) Hood.app/Contents/MacOS/hood`. 데이터는 `$HOME/Library/Application Support/app.hood.desktop/hood.db`.
+
+## 버전·릴리스
+
+- 버전은 루트 `Cargo.toml`의 `[workspace.package].version` 한 곳에만 둔다. `package.json`·`tauri.conf.json`에는 적지 않는다.
+- `CHANGELOG.md`는 한국어로 직접 쓰고, 바꾼 내용은 `[Unreleased]`에 적는다.
+- 릴리스 절차:
+  1. `dev`에서 `pnpm release <x.y.z>`. 버전 수정, `[Unreleased]`를 `## [x.y.z] — 날짜`로 변경, `Cargo.lock` 갱신, `chore: release vX.Y.Z` 커밋. 태그·push는 하지 않는다. 작업 트리가 깨끗해야 한다.
+  2. `dev`를 `main`에 합쳐 push한다.
+  3. CI(`.github/workflows/release.yml`)가 감사·검사·빌드를 모두 통과하면 태그 `vX.Y.Z`와 GitHub Release(macOS aarch64 .dmg, Windows x64 설치 파일)를 만든다. 서명하지 않는다.
+- Actions에서 수동 실행하면 빌드만 하고 설치 파일을 run에 첨부한다.
+- `pnpm audit`가 막으면 예외 여부는 오너가 정한다.
+
+## 커밋
+
+Conventional Commits(`feat` `fix` `docs` `chore` `ci` `refactor` `test` `style`) + 한국어 설명. `design`·`merge` 머리말은 쓰지 않는다.
 
 ## E2E (실제 앱 창 자동 조작, macOS)
 
