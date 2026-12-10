@@ -68,7 +68,7 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
     const css = getComputedStyle(document.documentElement);
     const v = (name: string) => css.getPropertyValue(name).trim();
     const term = new XTerm({
-      fontFamily: `HoodHangul, ${v("--font-mono") || "monospace"}`,
+      fontFamily: `HoodHangul, HoodBox, ${v("--font-mono") || "monospace"}`,
       fontSize,
       cursorBlink: true,
       screenReaderMode: true,

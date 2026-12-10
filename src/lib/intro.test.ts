@@ -10,7 +10,7 @@ const play = (cols: number, title: string, stage = 1) => {
 };
 
 it("2~3초 안에 접속 줄, 로고, 제목, 프롬프트가 남는다", () => {
-  for (const title of ["확인", "확인 미션 — 찾고 잠그기".repeat(2)]) {
+  for (const title of ["확인", "찾고 잠그기".repeat(4)]) {
     const { ms, text } = play(80, title);
     expect(ms).toBeGreaterThanOrEqual(2000);
     expect(ms).toBeLessThanOrEqual(3000);

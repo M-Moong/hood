@@ -1,5 +1,5 @@
 import { $, expect } from "@wdio/globals";
-import { go, run, skipPluginWait, terminalReady, trackCount } from "../helpers";
+import { go, run, shot, skipPluginWait, terminalReady, trackCount } from "../helpers";
 
 describe("전체 초기화 후 확인 미션", () => {
   before(skipPluginWait);
@@ -18,6 +18,7 @@ describe("전체 초기화 후 확인 미션", () => {
   it("확인 미션을 통과하면 트랙을 건너뛴다", async () => {
     await $("button=이미 안다면: 확인 미션").click();
     await terminalReady();
+    await shot("intro-end-boss");
     for (const cmd of [
       "ls -a",
       "cat .hoodman-note",
