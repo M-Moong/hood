@@ -68,7 +68,7 @@ const started: api.MissionStarted = {
 
 beforeEach(() => {
   vi.mocked(api.getMissions).mockResolvedValue(overview());
-  vi.mocked(api.getSettings).mockResolvedValue({ fontSize: "medium" });
+  vi.mocked(api.getSettings).mockResolvedValue({ fontSize: "medium", progressView: "cards" });
   vi.mocked(api.stopMission).mockResolvedValue(undefined);
   vi.mocked(api.startMission).mockResolvedValue(started);
 });

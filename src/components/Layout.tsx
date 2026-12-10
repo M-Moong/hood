@@ -93,7 +93,13 @@ export function Layout() {
           {inMission ? (
             <Outlet />
           ) : (
-            <div className="mx-auto w-full max-w-[90rem]">
+            <div
+              className={cn(
+                "mx-auto w-full",
+                // 진행 화면은 창 크기에 맞춘다(폭 제한 없음, 높이 채움).
+                pathname === "/progress" ? "h-full" : "max-w-[90rem]",
+              )}
+            >
               <Outlet />
             </div>
           )}

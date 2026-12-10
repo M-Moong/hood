@@ -6,6 +6,7 @@ export interface AppInfo {
 }
 export interface Settings {
   fontSize: "small" | "medium" | "large" | "xlarge" | "xxlarge";
+  progressView: "cards" | "path";
 }
 
 export const getAppInfo = () => invoke<AppInfo>("app_info");
@@ -27,8 +28,6 @@ export interface Mission {
   minutes: number;
   /** 보스: 일반 미션을 모두 끝내야 열린다. */
   placement: boolean;
-  /** 보스 이름. */
-  name?: string | null;
   cards: Card[];
 }
 export interface Track {

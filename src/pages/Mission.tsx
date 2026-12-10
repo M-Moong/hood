@@ -167,7 +167,9 @@ function MissionView({ missionId }: { missionId: string }) {
 
   const info = overview && findMission(overview, missionId);
   const next = overview && nextMission(overview)?.mission;
-  // 트랙 안 순서(확인 미션은 순서에 없다).
+  const track = overview?.tracks.find((t) => t.missions.some((m) => m.id === missionId));
+  const bossName = track && ko.chapter.boss[track.id];
+  // 트랙 안 순서(보스는 순서에 없다).
   const gate =
     (overview?.tracks
       .map((t) => t.missions.filter((m) => !m.placement).findIndex((m) => m.id === missionId))
@@ -237,7 +239,7 @@ function MissionView({ missionId }: { missionId: string }) {
                   )}
                 >
                   {info?.placement
-                    ? [ko.mission.boss, info.name].filter(Boolean).join(" · ")
+                    ? [ko.mission.boss, bossName].filter(Boolean).join(" · ")
                     : ko.mission.stage(gate)}
                 </p>
               )}

@@ -99,7 +99,6 @@ pub struct MissionView {
     title: String,
     minutes: u32,
     placement: bool,
-    name: Option<String>,
     cards: Vec<Card>,
 }
 
@@ -218,7 +217,6 @@ fn overview(app: &AppState, missions: &MissionState) -> Result<Overview, String>
                         title: m.title.clone(),
                         minutes: m.minutes,
                         placement: m.placement,
-                        name: m.name.clone(),
                         cards: m.cards.clone(),
                     })
                     .collect(),

@@ -24,12 +24,9 @@ pub struct Mission {
     pub title: String,
     order: u32,
     /// 보스: 일반 미션을 모두 끝내야 열린다. 힌트 없이 "확인"으로 채점한다.
-    // shortcut: 이름은 예전 확인 미션의 것. 진행 화면 개편이 합쳐지면 `boss`로 바꾼다.
+    // shortcut: 이름은 예전 확인 미션의 것. 화면 컴포넌트를 다음에 고칠 때 `boss`로 바꾼다.
     #[serde(default)]
     pub placement: bool,
-    /// 보스 이름.
-    #[serde(default)]
-    pub name: Option<String>,
     /// 보스 전용 실패 멘트.
     #[serde(default)]
     pub fail_lines: Vec<String>,
@@ -187,7 +184,6 @@ impl Mission {
             }
         }
         if self.placement {
-            check_text(file, "name", self.name.as_deref().unwrap_or_default())?;
             if self.fail_lines.is_empty() || !self.mistakes.is_empty() {
                 return Err(err(
                     file,
