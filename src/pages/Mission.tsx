@@ -53,6 +53,7 @@ function MissionView({ missionId }: { missionId: string }) {
   const [lost, setLost] = useState(false);
   const [over, setOver] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [open, setOpen] = useState(true);
   const [width, setWidth] = usePanelWidth();
   const panel = useRef<HTMLElement>(null);
@@ -72,6 +73,7 @@ function MissionView({ missionId }: { missionId: string }) {
     setLost(false);
     setOver(false);
     setConfirming(false);
+    setAsking(false);
     errors.current = 0;
   };
 
@@ -138,6 +140,13 @@ function MissionView({ missionId }: { missionId: string }) {
     setConfirming(false);
     // 확인 칸이 사라지면 포커스가 잃히므로 처음 누른 버튼으로 돌려보낸다.
     requestAnimationFrame(() => resetTrigger.current?.focus());
+  };
+
+  const keepGoing = () => {
+    setAsking(false);
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>(".xterm-helper-textarea")?.focus(),
+    );
   };
 
   if (startFailed) {
@@ -398,7 +407,7 @@ function MissionView({ missionId }: { missionId: string }) {
                   <>
                     <Button
                       className="mt-3"
-                      onClick={() => check.mutate()}
+                      onClick={() => setAsking(true)}
                       disabled={check.isPending}
                     >
                       {ko.mission.bossCheck}
@@ -525,6 +534,37 @@ function MissionView({ missionId }: { missionId: string }) {
                 {ko.mission.restart}
               </Button>
             </div>
+          )}
+          {asking && (
+            <dialog
+              // showModal: 뒤 화면을 막고 포커스를 창 안에 가둔다. 첫 버튼(계속하기)이 포커스를 받는다.
+              ref={(el) => el?.showModal()}
+              aria-labelledby="boss-ask"
+              className="m-auto max-w-[22rem] rounded-lg border border-border bg-panel p-4 text-primary break-keep backdrop:bg-bg/60"
+              onKeyDown={(e) => {
+                if (e.key !== "Escape") return;
+                e.preventDefault();
+                keepGoing();
+              }}
+              onClose={keepGoing}
+            >
+              <p id="boss-ask" className="mb-3 font-semibold">
+                {ko.mission.bossAsk}
+              </p>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={keepGoing}>
+                  {ko.mission.bossAskCancel}
+                </Button>
+                <Button
+                  onClick={() => {
+                    setAsking(false);
+                    check.mutate();
+                  }}
+                >
+                  {ko.mission.bossAskDo}
+                </Button>
+              </div>
+            </dialog>
           )}
           <div className="min-h-0 flex-1">
             {/* 연출에 제목이 필요해 목록을 받은 뒤(또는 실패한 뒤) 그린다. */}
