@@ -203,12 +203,7 @@ function MissionView({ missionId }: { missionId: string }) {
           )}
         >
           <div className="flex shrink-0 items-center gap-2 px-2 py-1.5">
-            <img
-              src="/hoodman-icon.svg"
-              alt="HoodMan"
-              className={cn("ml-2 size-10 shrink-0", !open && "@min-[46rem]:hidden")}
-            />
-            <div className={cn("min-w-0 flex-1", !open && "@min-[46rem]:sr-only")}>
+            <div className={cn("min-w-0 flex-1 pl-2", !open && "@min-[46rem]:sr-only")}>
               {(info?.placement || gate > 0) && (
                 <p
                   className={cn(
@@ -259,6 +254,7 @@ function MissionView({ missionId }: { missionId: string }) {
                 aria-live="polite"
                 className="min-w-0 self-start rounded-lg border border-border bg-raised px-3 py-2 text-[0.9375rem] leading-relaxed"
               >
+                <p className="text-[0.6875rem] font-semibold text-accent-hover">HoodMan</p>
                 {result ? (
                   <p data-testid="hoodman-success">{result.line}</p>
                 ) : (
