@@ -1,15 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router";
 import { QueryState } from "@/components/QueryState";
 import { Tracks } from "@/components/Tracks";
 import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
-import { getAppInfo, markIntroSeen, type Overview } from "@/lib/api";
+import { markIntroSeen, type Overview } from "@/lib/api";
 import { nextMission, useMissions } from "@/lib/missions";
 
 export function Home() {
   const { data, isError, refetch } = useMissions();
-  const info = useQuery({ queryKey: ["app_info"], queryFn: getAppInfo });
 
   return (
     <section>
@@ -23,11 +22,6 @@ export function Home() {
           <Resume data={data} />
           <Tracks data={data} compact />
         </div>
-      )}
-      {info.data && (
-        <p data-testid="app-info" className="mt-4 text-muted">
-          {info.data.name} v{info.data.version}
-        </p>
       )}
     </section>
   );

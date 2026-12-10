@@ -37,7 +37,7 @@ const measure = () =>
 describe("반응형·한글 폭·화면 검수", () => {
   before(skipPluginWait);
 
-  it("사이드바 아이콘·라벨·로고가 레일 가로 정중앙에 있다", async () => {
+  it("사이드바 아이콘·라벨·로고·버전이 레일 가로 정중앙에 있다", async () => {
     for (const [width, height, name] of [
       [1920, 1108, "home-1920"],
       [1100, 748, "home-min"],
@@ -50,11 +50,11 @@ describe("반응형·한글 폭·화면 검수", () => {
           return r.x + r.width / 2;
         };
         const nav = document.querySelector("nav")!;
-        return [...nav.querySelectorAll("img, svg, a, a span")].map(
+        return [...nav.querySelectorAll("img, svg, a, a span, p")].map(
           (el) => center(el) - center(nav),
         );
       });
-      expect(offsets).toHaveLength(16);
+      expect(offsets).toHaveLength(17);
       for (const d of offsets) expect(Math.abs(d)).toBeLessThanOrEqual(1);
       console.log(name, "sidebar offsets", JSON.stringify(offsets));
       await shot(name);
