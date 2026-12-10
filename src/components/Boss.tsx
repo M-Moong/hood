@@ -32,34 +32,38 @@ function useDoorOpening(track: Track, boss: Mission, status: Status, completions
   return opening;
 }
 
+// 선은 1px, 좌표는 .5에 두어 기기 픽셀에 맞춘다. 밝기: 앞 선 100%, 중간 55%, 뒤 30%.
 const lines = "fill-none stroke-current [&_*]:[vector-effect:non-scaling-stroke]";
 const layer = cn("absolute inset-0 size-full", lines);
-const ARCH = "M2 67V26A24 24 0 0 1 50 26V67";
+const FRAME = "M1.5 71.5V32C1.5 17 16 6 32 .5C48 6 62.5 17 62.5 32V71.5";
+const LEAF = "M5.5 71.5V33C5.5 20.5 18 10.5 32 5.5V71.5Z";
 
-/** 왼쪽 문짝(윤곽과 손잡이 점). 오른쪽은 좌우로 뒤집어 쓴다. */
+/** 왼쪽 문짝(윤곽·흐린 세로 판·작은 링 손잡이). 오른쪽은 좌우로 뒤집어 쓴다. */
 const Leaf = () => (
   <>
-    <path d="M2 67V26A24 24 0 0 1 26 2V67Z" />
-    <circle cx="21" cy="44" r="1.8" className="fill-current stroke-none" />
+    <path d={LEAF} opacity="0.8" />
+    <path d="M12.5 71.5V24M18.5 71.5V17" opacity="0.25" />
+    <path d="M25.5 41V43.5" />
+    <circle cx="25.5" cy="46" r="2.5" />
   </>
 );
 
-/** 날씬한 아치 양문(선화). 문짝은 겹친 SVG라서 안쪽으로 돌려 열 수 있다. */
+/** 뾰족 아치 양문(선화). 문짝은 겹친 SVG라서 안쪽으로 돌려 열 수 있다. */
 function Door({ opening, className }: { opening?: boolean; className?: string }) {
   const leaf = (turn: string) => cn(layer, opening && ["door-leaf", turn]);
   return (
     <span
-      className={cn("relative block aspect-[52/68] shrink-0 perspective-[300px]", className)}
+      className={cn("relative block aspect-[64/72] shrink-0 perspective-[300px]", className)}
       aria-hidden
     >
-      <svg viewBox="0 0 52 68" className={layer}>
-        <path d={ARCH} />
+      <svg viewBox="0 0 64 72" className={layer}>
+        <path d={FRAME} />
       </svg>
-      <svg viewBox="0 0 52 68" className={cn(leaf("[--turn:78deg]"), "origin-[4%_50%]")}>
+      <svg viewBox="0 0 64 72" className={cn(leaf("[--turn:78deg]"), "origin-[9%_50%]")}>
         <Leaf />
       </svg>
-      <svg viewBox="0 0 52 68" className={cn(leaf("[--turn:-78deg]"), "origin-[96%_50%]")}>
-        <g transform="matrix(-1 0 0 1 52 0)">
+      <svg viewBox="0 0 64 72" className={cn(leaf("[--turn:-78deg]"), "origin-[91%_50%]")}>
+        <g transform="matrix(-1 0 0 1 64 0)">
           <Leaf />
         </g>
       </svg>
@@ -67,21 +71,76 @@ function Door({ opening, className }: { opening?: boolean; className?: string })
   );
 }
 
-/** 문 왼쪽 벽(엇갈린 벽돌 줄과 문 옆 기둥). 넓게 그려 두고 블록 폭만큼 잘라 보인다. 오른쪽은 뒤집어 쓴다. */
-const Wall = ({ className }: { className?: string }) => (
+/** 문 양옆 장식 안. A 돌기둥과 벽감, B 선 장식과 횃불 거치대, C 안개와 기둥 그림자. */
+const SCENERY = "A" as "A" | "B" | "C";
+
+// 왼쪽 반(오른쪽 끝이 문). 폭 160으로 그려 블록 폭만큼 잘라 보인다.
+const scenery = {
+  A: (
+    <>
+      {/* 문 옆 기둥 */}
+      <path d="M146.5 66.5V18.5M154.5 66.5V18.5M143.5 18.5H157.5M144.5 15.5H156.5M144.5 66.5H156.5M142.5 69.5H158.5" />
+      <path d="M150.5 62V23" opacity="0.3" />
+      <g opacity="0.55">
+        {/* 한 단 뒤 기둥과 아치 벽감 */}
+        <path d="M133.5 68V27.5M138.5 68V27.5M131.5 27.5H140.5M131.5 68.5H140.5" />
+        <path d="M102.5 64.5V40C102.5 31 108 26 113.5 23C119 26 124.5 31 124.5 40V64.5ZM99.5 67.5H127.5" />
+      </g>
+      <g opacity="0.3">
+        <path d="M106.5 64V41C106.5 34 110 30 113.5 28C117 30 120.5 34 120.5 41V64" />
+        <path d="M86.5 71V34.5M92.5 71V34.5M84.5 34.5H94.5M62.5 71V42.5M66.5 71V42.5M60.5 42.5H68.5" />
+      </g>
+      <path d="M0 71.5H160" opacity="0.55" />
+    </>
+  ),
+  B: (
+    <>
+      {/* 걸린 횃불 거치대 */}
+      <path d="M135.5 26C131 31 131.5 35 135.5 37C139.5 35 140 31 135.5 26ZM135.5 31C134 33 134.5 35 135.5 37" />
+      <path d="M129.5 39.5H141.5L138.5 45.5H132.5ZM135.5 45.5V59M132.5 59.5H138.5M135.5 59.5V63" />
+      <path d="M135.5 56C143 55 145 50 145.5 45M142.5 45.5H148.5" opacity="0.55" />
+      {/* 바깥으로 퍼지는 장식선 */}
+      <g opacity="0.55">
+        <path d="M157.5 12V68M154.5 22V60" />
+        <path d="M154 36.5H146M124 36.5H30M124 44.5H62" />
+        <path d="M154 22C140 22 136 12.5 118 12.5H70M154 60C140 60 136 68.5 118 68.5H70" />
+      </g>
+      <g opacity="0.3">
+        <path d="M118 12.5C110 12.5 108 20.5 114 21.5C118 22 119 18 116 17M118 68.5C110 68.5 108 60.5 114 59.5C118 59 119 63 116 64" />
+        <path d="M112 36.5L116 32.5L120 36.5L116 40.5Z" />
+      </g>
+    </>
+  ),
+  C: (
+    <g className="fill-current stroke-none">
+      {/* 기둥 그림자: 가까울수록 진하고, 문 쪽 모서리에만 가는 빛 */}
+      <path d="M136 72V14H134V10H152V14H150V72Z" opacity="0.16" />
+      <path d="M108 72V25H106V22H120V25H118V72Z" opacity="0.1" />
+      <path d="M84 72V34H82V31H93V34H91V72Z" opacity="0.07" />
+      <path d="M62 72V41H70V72Z" opacity="0.05" />
+      <path d="M149 14H150V72H149ZM117 25H118V72H117Z" opacity="0.35" />
+    </g>
+  ),
+};
+
+const Scenery = ({ className }: { className?: string }) => (
   <svg
-    viewBox="0 0 240 68"
+    viewBox="0 0 160 72"
     preserveAspectRatio="xMaxYMid slice"
-    className={cn("h-[68px] w-0 min-w-0 flex-1 opacity-40", lines, className)}
+    className={cn(
+      "h-[72px] w-0 min-w-0 flex-1 [mask-image:linear-gradient(to_right,transparent,black_65%)]",
+      lines,
+      className,
+    )}
     aria-hidden
   >
-    <path d="M0 16H229M0 33H229M0 50H229M0 67H240" />
-    <path d="M213 16V33M181 16V33M149 16V33M117 16V33M85 16V33M53 16V33M21 16V33" />
-    <path d="M197 33V50M165 33V50M133 33V50M101 33V50M69 33V50M37 33V50" />
-    <path d="M213 50V67M181 50V67M149 50V67M117 50V67M85 50V67M53 50V67M21 50V67" />
-    <path d="M231 67V24M238 67V24M229 24H240M229 20H240V24M229 20V24" />
+    {scenery[SCENERY]}
   </svg>
 );
+
+/** C안의 바닥 안개. */
+const mist =
+  "pointer-events-none absolute inset-x-0 -bottom-2 h-12 bg-[radial-gradient(38%_50%_at_24%_65%,color-mix(in_srgb,currentColor_30%,transparent),transparent),radial-gradient(38%_50%_at_76%_65%,color-mix(in_srgb,currentColor_30%,transparent),transparent),radial-gradient(50%_40%_at_50%_75%,color-mix(in_srgb,currentColor_16%,transparent),transparent)]";
 
 function Icon({ id, className }: { id: string; className: string }) {
   const src = bossIcons[id];
@@ -130,12 +189,13 @@ export function BossBlock({ track, boss, status, completions }: Props) {
         role="group"
         aria-label={[ko.mission.boss, !opening && ko.track.status.locked].filter(Boolean).join(" ")}
         aria-disabled
-        className="mt-4 flex shrink-0 cursor-default flex-col items-center overflow-hidden rounded-md border-2 border-border bg-bg/60 pt-1.5 pb-0.5 text-muted select-none"
+        className="mt-4 flex shrink-0 cursor-default flex-col items-center overflow-hidden rounded-md border-2 border-border bg-bg/60 pt-1 text-muted select-none"
       >
-        <span className="flex w-full">
-          <Wall />
-          <Door opening={opening} className="h-[68px]" />
-          <Wall className="-scale-x-100" />
+        <span className="relative flex w-full justify-center">
+          <Scenery />
+          <Door opening={opening} className="h-[72px]" />
+          <Scenery className="-scale-x-100" />
+          {SCENERY === "C" && <span className={mist} />}
         </span>
         <Label />
       </div>
@@ -195,7 +255,7 @@ export function BossNode({ track, boss, status, completions }: Props) {
           )}
         />
         {shut ? (
-          <Door opening={opening} className="w-7 text-muted" />
+          <Door opening={opening} className="w-8 text-muted" />
         ) : (
           // 마름모 위 꼭짓점 밖으로 30%쯤 나온다.
           <Icon
