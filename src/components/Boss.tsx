@@ -32,41 +32,56 @@ function useDoorOpening(track: Track, boss: Mission, status: Status, completions
   return opening;
 }
 
-/** 왼쪽 문짝(판자 선·경첩·링 손잡이). 오른쪽은 좌우로 뒤집어 쓴다. */
+const lines = "fill-none stroke-current [&_*]:[vector-effect:non-scaling-stroke]";
+const layer = cn("absolute inset-0 size-full", lines);
+const ARCH = "M2 67V26A24 24 0 0 1 50 26V67";
+
+/** 왼쪽 문짝(윤곽과 손잡이 점). 오른쪽은 좌우로 뒤집어 쓴다. */
 const Leaf = () => (
   <>
-    <path d="M20 76V46A60 32 0 0 1 80 14V76Z" />
-    <path d="M40 76V21M60 76V16" opacity="0.5" />
-    {[48, 66].map((y) => (
-      <path key={y} d={`M20 ${y}H48M40 ${y}c0-8 12-8 10-2M40 ${y}c0 8 12 8 10 2`} />
-    ))}
-    <circle cx="70" cy="58" r="5" />
+    <path d="M2 67V26A24 24 0 0 1 26 2V67Z" />
+    <circle cx="21" cy="44" r="1.8" className="fill-current stroke-none" />
   </>
 );
 
-const layer =
-  "absolute inset-0 size-full fill-none stroke-current [&_*]:[vector-effect:non-scaling-stroke]";
-
-/** 낮고 넓은 아치 양문(선화). 문짝은 겹친 SVG라서 안쪽으로 돌려 열 수 있다. */
+/** 날씬한 아치 양문(선화). 문짝은 겹친 SVG라서 안쪽으로 돌려 열 수 있다. */
 function Door({ opening, className }: { opening?: boolean; className?: string }) {
   const leaf = (turn: string) => cn(layer, opening && ["door-leaf", turn]);
   return (
-    <span className={cn("relative block aspect-2/1 perspective-[300px]", className)} aria-hidden>
-      <svg viewBox="0 0 160 80" className={layer}>
-        <path d="M8 76V44A72 40 0 0 1 152 44V76M2 76H158M20 76V46A60 32 0 0 1 140 46V76" />
-        <path d="M8 60H20M140 60H152M8 44H20M140 44H152M30 16L40 24M80 4V14M130 16L120 24" />
+    <span
+      className={cn("relative block aspect-[52/68] shrink-0 perspective-[300px]", className)}
+      aria-hidden
+    >
+      <svg viewBox="0 0 52 68" className={layer}>
+        <path d={ARCH} />
       </svg>
-      <svg viewBox="0 0 160 80" className={cn(leaf("[--turn:78deg]"), "origin-[12.5%_50%]")}>
+      <svg viewBox="0 0 52 68" className={cn(leaf("[--turn:78deg]"), "origin-[4%_50%]")}>
         <Leaf />
       </svg>
-      <svg viewBox="0 0 160 80" className={cn(leaf("[--turn:-78deg]"), "origin-[87.5%_50%]")}>
-        <g transform="matrix(-1 0 0 1 160 0)">
+      <svg viewBox="0 0 52 68" className={cn(leaf("[--turn:-78deg]"), "origin-[96%_50%]")}>
+        <g transform="matrix(-1 0 0 1 52 0)">
           <Leaf />
         </g>
       </svg>
     </span>
   );
 }
+
+/** 문 왼쪽 벽(엇갈린 벽돌 줄과 문 옆 기둥). 넓게 그려 두고 블록 폭만큼 잘라 보인다. 오른쪽은 뒤집어 쓴다. */
+const Wall = ({ className }: { className?: string }) => (
+  <svg
+    viewBox="0 0 240 68"
+    preserveAspectRatio="xMaxYMid slice"
+    className={cn("h-[68px] w-0 min-w-0 flex-1 opacity-40", lines, className)}
+    aria-hidden
+  >
+    <path d="M0 16H229M0 33H229M0 50H229M0 67H240" />
+    <path d="M213 16V33M181 16V33M149 16V33M117 16V33M85 16V33M53 16V33M21 16V33" />
+    <path d="M197 33V50M165 33V50M133 33V50M101 33V50M69 33V50M37 33V50" />
+    <path d="M213 50V67M181 50V67M149 50V67M117 50V67M85 50V67M53 50V67M21 50V67" />
+    <path d="M231 67V24M238 67V24M229 24H240M229 20H240V24M229 20V24" />
+  </svg>
+);
 
 function Icon({ id, className }: { id: string; className: string }) {
   const src = bossIcons[id];
@@ -115,9 +130,13 @@ export function BossBlock({ track, boss, status, completions }: Props) {
         role="group"
         aria-label={[ko.mission.boss, !opening && ko.track.status.locked].filter(Boolean).join(" ")}
         aria-disabled
-        className="mt-4 flex shrink-0 cursor-default flex-col items-center rounded-md border-2 border-border bg-bg/60 px-3 py-1 text-muted select-none"
+        className="mt-4 flex shrink-0 cursor-default flex-col items-center overflow-hidden rounded-md border-2 border-border bg-bg/60 pt-1.5 pb-0.5 text-muted select-none"
       >
-        <Door opening={opening} className="w-32" />
+        <span className="flex w-full">
+          <Wall />
+          <Door opening={opening} className="h-[68px]" />
+          <Wall className="-scale-x-100" />
+        </span>
         <Label />
       </div>
     );
@@ -176,7 +195,7 @@ export function BossNode({ track, boss, status, completions }: Props) {
           )}
         />
         {shut ? (
-          <Door opening={opening} className="w-12 text-muted" />
+          <Door opening={opening} className="w-7 text-muted" />
         ) : (
           // 마름모 위 꼭짓점 밖으로 30%쯤 나온다.
           <Icon
