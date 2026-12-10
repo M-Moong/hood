@@ -9,6 +9,7 @@ import { Terminal, type TerminalReply } from "@/components/Terminal";
 import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
 import {
+  checkMission,
   missionHint,
   missionInput,
   resetMission,
@@ -50,6 +51,7 @@ function MissionView({ missionId }: { missionId: string }) {
   const [result, setResult] = useState<MissionResult | null>(null);
   const [generation, setGeneration] = useState(0);
   const [lost, setLost] = useState(false);
+  const [over, setOver] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [open, setOpen] = useState(true);
   const [width, setWidth] = usePanelWidth();
@@ -68,6 +70,7 @@ function MissionView({ missionId }: { missionId: string }) {
     setNudged(false);
     setResult(null);
     setLost(false);
+    setOver(false);
     setConfirming(false);
     errors.current = 0;
   };
@@ -95,7 +98,7 @@ function MissionView({ missionId }: { missionId: string }) {
   const doneCount = done.filter(Boolean).length;
   const completed = result !== null;
   useEffect(() => {
-    if (!mission || completed) return;
+    if (!mission || completed || mission.placement) return;
     const timer = setTimeout(() => {
       setReaction(mission.nudge);
       setNudged(true);
@@ -114,6 +117,21 @@ function MissionView({ missionId }: { missionId: string }) {
     onSuccess: (s) => {
       fresh(s);
       setGeneration((g) => g + 1);
+    },
+  });
+  const check = useMutation({
+    mutationFn: () => checkMission(mission!.session),
+    onSuccess: (c) => {
+      if (c.type === "cleared") {
+        setResult(c.result);
+        setReaction(null);
+        void client.invalidateQueries({ queryKey: ["missions"] });
+      } else {
+        fresh(c.restarted);
+        setReaction(c.line);
+        setGeneration((g) => g + 1);
+      }
+      body.current?.scrollTo?.({ top: 0 });
     },
   });
   const cancelReset = () => {
@@ -140,6 +158,12 @@ function MissionView({ missionId }: { missionId: string }) {
     );
   }
   if (!mission) return <p className="p-4 text-muted">{ko.mission.starting}</p>;
+  if (over) {
+    return (
+      <GameOver retry={() => reset.mutate()} pending={reset.isPending} failed={reset.isError} />
+    );
+  }
+  const boss = mission.placement;
 
   const info = overview && findMission(overview, missionId);
   const next = overview && nextMission(overview)?.mission;
@@ -164,10 +188,11 @@ function MissionView({ missionId }: { missionId: string }) {
         errors.current += 1;
       }
       if (r.mistake) setReaction(r.mistake);
-      else if (r.failed && errors.current >= NUDGE_ERRORS && !nudged) {
+      else if (!boss && r.failed && errors.current >= NUDGE_ERRORS && !nudged) {
         setReaction(mission.nudge);
         setNudged(true);
       }
+      if (r.gameOver) setOver(true);
       if (r.result) {
         setResult(r.result);
         setReaction(null);
@@ -211,7 +236,9 @@ function MissionView({ missionId }: { missionId: string }) {
                     info?.placement && "text-[0.8125rem] font-bold tracking-widest",
                   )}
                 >
-                  {info?.placement ? ko.mission.boss : ko.mission.stage(gate)}
+                  {info?.placement
+                    ? [ko.mission.boss, info.name].filter(Boolean).join(" · ")
+                    : ko.mission.stage(gate)}
                 </p>
               )}
               <h1 className="truncate text-[1rem] font-semibold">{info?.title}</h1>
@@ -221,7 +248,9 @@ function MissionView({ missionId }: { missionId: string }) {
               role="status"
               className={open ? "sr-only" : "shrink-0 text-secondary @min-[46rem]:sr-only"}
             >
-              {ko.mission.goalsCount(doneCount, done.length)}
+              {boss
+                ? ko.mission.bossGoals(done.length)
+                : ko.mission.goalsCount(doneCount, done.length)}
             </span>
             <Button
               ref={toggle}
@@ -275,7 +304,9 @@ function MissionView({ missionId }: { missionId: string }) {
               {result && (
                 <section className="mt-3 rounded-md border border-success p-3">
                   <h2 className="mb-2 text-[1rem] font-semibold text-success">
-                    {ko.track.status[result.assisted ? "assisted" : "solo"]}
+                    {boss
+                      ? ko.mission.bossCleared
+                      : ko.track.status[result.assisted ? "assisted" : "solo"]}
                   </h2>
                   <div className="mb-3 flex flex-wrap gap-2">
                     {next ? (
@@ -326,7 +357,9 @@ function MissionView({ missionId }: { missionId: string }) {
                     !result && "@min-[30rem]:@max-[46rem]:mt-0",
                   )}
                 >
-                  {ko.mission.goalsCount(doneCount, done.length)}
+                  {boss
+                    ? ko.mission.bossGoals(done.length)
+                    : ko.mission.goalsCount(doneCount, done.length)}
                 </h2>
                 <ul className="text-[0.9375rem]">
                   {mission.goals.map((g, i) => (
@@ -334,7 +367,7 @@ function MissionView({ missionId }: { missionId: string }) {
                       key={g.id}
                       className={cn(
                         "flex items-start gap-2 rounded-md px-2 py-1",
-                        i === current && "bg-raised",
+                        !boss && i === current && "bg-raised",
                       )}
                     >
                       {done[i] ? (
@@ -344,10 +377,12 @@ function MissionView({ missionId }: { missionId: string }) {
                       )}
                       <span className={done[i] ? "text-muted line-through" : undefined}>
                         {g.text}
-                        <span className="sr-only">
-                          {" "}
-                          ({done[i] ? ko.mission.achieved : ko.mission.notAchieved})
-                        </span>
+                        {!boss && (
+                          <span className="sr-only">
+                            {" "}
+                            ({done[i] ? ko.mission.achieved : ko.mission.notAchieved})
+                          </span>
+                        )}
                       </span>
                     </li>
                   ))}
@@ -357,64 +392,77 @@ function MissionView({ missionId }: { missionId: string }) {
 
             {!completed && (
               <>
-                <ol aria-live="polite" aria-label={ko.mission.hint} className="mt-3 grid gap-2">
-                  {shown.map((h) => (
-                    <li key={h.level} className="rounded-md border border-warning px-3 py-2">
-                      <span className="mr-2 font-semibold text-warning">
-                        {ko.mission.hintLevels[h.level - 1]}
-                      </span>
-                      {h.level === 3 ? (
-                        <pre className="mt-1 font-mono text-[0.9375rem] break-all whitespace-pre-wrap select-text">
-                          {h.text}
-                        </pre>
-                      ) : (
-                        <Markdown>{h.text}</Markdown>
-                      )}
-                    </li>
-                  ))}
-                </ol>
-                <Button
-                  className="mt-2"
-                  variant={nudged && shown.length === 0 ? "default" : "outline"}
-                  onClick={(e) => {
-                    hint.mutate();
-                    // 마우스로 눌렀으면 바로 이어 입력할 수 있게 터미널로 돌아간다(키보드는 제자리).
-                    if (e.detail > 0)
-                      document.querySelector<HTMLElement>(".xterm-helper-textarea")?.focus();
-                  }}
-                  disabled={hint.isPending || shown.length >= 3}
-                >
-                  {shown.length >= 3
-                    ? ko.mission.noMoreHints
-                    : ko.mission.hintButtons[shown.length]}
-                </Button>
-                {shown.length === 2 && <p className="mt-1 text-muted">{ko.mission.answerNote}</p>}
-                {hint.isError && (
-                  <p role="alert" className="mt-1 text-danger">
-                    {ko.mission.hintError}
-                  </p>
-                )}
-
-                {info && (
-                  <details className="mt-3">
-                    <summary className="cursor-pointer font-semibold">{ko.mission.cards}</summary>
-                    <div className="mt-2 grid gap-2">
-                      {info.cards.map((c) => (
-                        <ConceptCard key={c.id} card={c} />
-                      ))}
-                    </div>
-                  </details>
-                )}
-
-                {info?.placement && (
-                  <p className="mt-3 text-muted">
-                    {ko.mission.placementFree}{" "}
-                    {next && (
-                      <Link to={`/missions/${next.id}`} className="underline hover:text-primary">
-                        {ko.mission.placementQuit}
-                      </Link>
+                {boss ? (
+                  <>
+                    <Button
+                      className="mt-3"
+                      onClick={() => check.mutate()}
+                      disabled={check.isPending}
+                    >
+                      {ko.mission.bossCheck}
+                    </Button>
+                    <p className="mt-1 text-muted">{ko.mission.bossCheckNote}</p>
+                    {check.isError && (
+                      <p role="alert" className="mt-1 text-danger">
+                        {ko.mission.bossCheckError}
+                      </p>
                     )}
-                  </p>
+                  </>
+                ) : (
+                  <>
+                    <ol aria-live="polite" aria-label={ko.mission.hint} className="mt-3 grid gap-2">
+                      {shown.map((h) => (
+                        <li key={h.level} className="rounded-md border border-warning px-3 py-2">
+                          <span className="mr-2 font-semibold text-warning">
+                            {ko.mission.hintLevels[h.level - 1]}
+                          </span>
+                          {h.level === 3 ? (
+                            <pre className="mt-1 font-mono text-[0.9375rem] break-all whitespace-pre-wrap select-text">
+                              {h.text}
+                            </pre>
+                          ) : (
+                            <Markdown>{h.text}</Markdown>
+                          )}
+                        </li>
+                      ))}
+                    </ol>
+                    <Button
+                      className="mt-2"
+                      variant={nudged && shown.length === 0 ? "default" : "outline"}
+                      onClick={(e) => {
+                        hint.mutate();
+                        // 마우스로 눌렀으면 바로 이어 입력할 수 있게 터미널로 돌아간다(키보드는 제자리).
+                        if (e.detail > 0)
+                          document.querySelector<HTMLElement>(".xterm-helper-textarea")?.focus();
+                      }}
+                      disabled={hint.isPending || shown.length >= 3}
+                    >
+                      {shown.length >= 3
+                        ? ko.mission.noMoreHints
+                        : ko.mission.hintButtons[shown.length]}
+                    </Button>
+                    {shown.length === 2 && (
+                      <p className="mt-1 text-muted">{ko.mission.answerNote}</p>
+                    )}
+                    {hint.isError && (
+                      <p role="alert" className="mt-1 text-danger">
+                        {ko.mission.hintError}
+                      </p>
+                    )}
+
+                    {info && (
+                      <details className="mt-3">
+                        <summary className="cursor-pointer font-semibold">
+                          {ko.mission.cards}
+                        </summary>
+                        <div className="mt-2 grid gap-2">
+                          {info.cards.map((c) => (
+                            <ConceptCard key={c.id} card={c} />
+                          ))}
+                        </div>
+                      </details>
+                    )}
+                  </>
                 )}
 
                 <div className="mt-4">
@@ -425,7 +473,9 @@ function MissionView({ missionId }: { missionId: string }) {
                       className="rounded-md border border-danger p-3"
                       onKeyDown={(e) => e.key === "Escape" && cancelReset()}
                     >
-                      <p className="mb-2">{ko.mission.resetConfirm}</p>
+                      <p className="mb-2">
+                        {boss ? ko.mission.bossResetConfirm : ko.mission.resetConfirm}
+                      </p>
                       <div className="flex gap-2">
                         {/* 취소에 포커스: Enter 연타로 초기화되지 않게 한다. */}
                         <Button variant="ghost" autoFocus onClick={cancelReset}>
@@ -492,6 +542,34 @@ function MissionView({ missionId }: { missionId: string }) {
           </div>
         </section>
       </div>
+    </div>
+  );
+}
+
+/** 보스에서 되돌릴 수 없는 실수를 했을 때의 엔딩 화면. */
+function GameOver(props: { retry: () => void; pending: boolean; failed: boolean }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  // 버튼이 아니라 제목에 포커스: 터미널에서 누르던 Enter가 바로 다시 시작하지 않게 한다.
+  useEffect(() => heading.current?.focus(), []);
+  return (
+    <div className="grid h-full place-content-center justify-items-center gap-4 p-6 text-center break-keep">
+      <img src="/hoodman-icon.svg" alt="HoodMan" className="size-32" />
+      <h2
+        ref={heading}
+        tabIndex={-1}
+        className="font-mono text-[2.5rem] font-bold tracking-widest text-accent-hover"
+      >
+        {ko.mission.gameOver}
+      </h2>
+      <p className="text-[1.125rem]">{ko.mission.gameOverLine}</p>
+      <Button size="lg" onClick={props.retry} disabled={props.pending}>
+        {ko.mission.gameOverRetry}
+      </Button>
+      {props.failed && (
+        <p role="alert" className="text-danger">
+          {ko.mission.resetError}
+        </p>
+      )}
     </div>
   );
 }

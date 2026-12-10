@@ -1,0 +1,82 @@
+title: 결과 이어 붙이기
+order: 7
+minutes: 5
+briefing: |
+  화면에 쏟아지는 글을 눈으로 세고 있나? 애송이답군.
+  visitors.log에서 fail 줄만 뽑아 파일로 담고, 몇 줄인지도 적어라. memo.txt는 지우지 말고 이어 써라.
+user: student
+cwd: /home/student
+groups:
+  - { name: student, gid: 1000 }
+users:
+  - { name: student, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/student, dir: true }
+  - path: /home/student/visitors.log
+    content: |
+      09:00 ok imp
+      09:02 fail stranger
+      09:05 ok bat
+      09:07 fail stranger
+      09:09 ok ghost
+      09:11 fail stranger
+      09:15 ok imp
+  - path: /home/student/memo.txt
+    content: |
+      문지기 메모
+goals:
+  - id: save-fails
+    text: fail이 든 줄만 fails.txt에 저장하기
+    check:
+      type: file_text
+      path: /home/student/fails.txt
+      equals: |
+        09:02 fail stranger
+        09:07 fail stranger
+        09:11 fail stranger
+    hint:
+      direction: 원하는 줄만 걸러서, 화면 대신 파일로 보내라.
+      command: "`grep 글자 파일`로 거르고 `>`로 저장한다."
+      answer: ["grep fail ~/visitors.log > ~/fails.txt"]
+  - id: count-fails
+    text: fail 줄 수를 count.txt에 적기
+    check: { type: file_text, path: /home/student/count.txt, equals: "3" }
+    hint:
+      direction: 거른 결과를 줄 세는 명령에 그대로 넘겨라.
+      command: "`|`로 `grep`과 `wc -l`을 잇고 `>`로 저장한다."
+      answer: ["grep fail ~/visitors.log | wc -l > ~/count.txt"]
+  - id: append-memo
+    text: memo.txt 끝에 done 한 줄 덧붙이기
+    check:
+      type: file_text
+      path: /home/student/memo.txt
+      equals: |
+        문지기 메모
+        done
+    hint:
+      direction: 덮어쓰면 원래 글이 날아간다. 끝에 이어 쓰는 기호가 있다.
+      command: "`echo 글자 >> 파일` 꼴이다."
+      answer: ["echo done >> ~/memo.txt"]
+mistakes:
+  - { command: echo, arg: ">", line: "`>`는 덮어쓴다. 원래 글을 살리려면 `>>`다." }
+  - { command: grep, arg: Fail, line: "대문자 F? 기록에는 소문자 fail이다." }
+  - {
+      command: wc,
+      arg: visitors.log,
+      line: "그건 전체 줄 수다. 먼저 `grep`으로 거르고 `|`로 넘겨라.",
+    }
+nudge: 손가락으로 줄을 세고 있나? 힌트를 열어라, 비웃어 줄 테니.
+success:
+  line: "…흥. 명령을 이어 붙일 줄 알게 됐군. 이제야 도구를 쥔 셈이다."
+  assisted: "이어 붙이는 것조차 남이 붙여 줬군. 기호 세 개는 외워 둬라."
+  explain:
+    - "`grep fail`은 fail이 든 줄만 남겼고, `>`가 그 출력을 화면 대신 파일에 썼다."
+    - "`|`는 `grep`의 출력을 `wc -l`의 입력으로 넘겨서 거른 줄만 셌다."
+    - "`>>`는 파일을 비우지 않고 끝에 이어 써서 원래 메모가 남았다."
+cards:
+  - id: pipe-and-redirect
+    title: 파이프와 리다이렉션
+    body: |
+      `|` 앞 명령의 출력을 뒤 명령에 넘긴다 · `>` 파일에 덮어쓰기 · `>>` 이어 쓰기.
+      `grep 글자`는 줄 거르기, `wc -l`은 줄 세기.
+    more: log-find-count

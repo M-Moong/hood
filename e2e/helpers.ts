@@ -46,6 +46,14 @@ export async function terminalReady() {
  */
 export async function run(line: string) {
   const before = await prompts();
+  await send(line);
+  await browser.waitUntil(async () => (await prompts()) > before, {
+    timeoutMsg: `"${line}" 뒤에 프롬프트가 나오지 않음`,
+  });
+}
+
+/** 기다리지 않고 한 줄을 넣는다(게임오버처럼 프롬프트가 다시 나오지 않을 때). */
+export async function send(line: string) {
   await browser.execute((text) => {
     const dt = new DataTransfer();
     dt.setData("text/plain", text);
@@ -60,9 +68,6 @@ export async function run(line: string) {
     input.dispatchEvent(paste);
   }, line);
   await browser.keys([Key.Enter]);
-  await browser.waitUntil(async () => (await prompts()) > before, {
-    timeoutMsg: `"${line}" 뒤에 프롬프트가 나오지 않음`,
-  });
 }
 
 /** 트랙 구역의 "n/m" 표시. */

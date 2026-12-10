@@ -60,7 +60,7 @@ pnpm check:no-e2e   # 기본 빌드에 WebDriver 플러그인·권한이 없는�
 - 구성: WebdriverIO + `@wdio/tauri-service`(`driverProvider: 'embedded'`) + 앱 안의 `tauri-plugin-wdio-webdriver`. macOS는 외부 드라이버 없이 이 방식만 지원한다. 별도 설치·macOS 개인정보 권한 변경은 필요 없다.
 - **테스트 빌드에만 들어간다**: 플러그인은 Cargo feature `e2e`(`src-tauri/Cargo.toml`, optional 의존성)에서만 컴파일되고, 권한 `wdio-webdriver:default`와 `withGlobalTauri`는 `src-tauri/tauri.e2e.conf.json`(e2e 전용 설정)에만 있다. 기본·배포 빌드(`pnpm tauri build`)에는 플러그인도 권한도 없다. 이유는 docs/ARCHITECTURE.md §6.
 - 데이터: e2e 빌드는 `HOOD_E2E_DATA_DIR`(wdio.conf.ts가 실행마다 만드는 임시 폴더)에만 쓰고, 없으면 시작하지 않는다. 사용자 앱 데이터 폴더를 건드리지 않는다.
-- 시나리오는 `e2e/specs/`: 1번이 첫 실행에서 첫 미션을 끝내고 앱 프로세스를 끄면, 서비스가 같은 데이터 폴더로 다시 띄운 뒤 2번이 이어하기·개념 도감 유지를 확인한다. 3~6번(힌트 3단계, 확인 미션으로 건너뛰기, 키보드, 반응형·한글 폭)은 한 세션에서 이어 돈다. spec 파일 순서에 의존한다.
+- 시나리오는 `e2e/specs/`: 1번이 첫 실행에서 첫 미션을 끝내고 앱 프로세스를 끄면, 서비스가 같은 데이터 폴더로 다시 띄운 뒤 2번이 이어하기·개념 도감 유지를 확인한다. 3~6번(힌트 3단계, 보스 실패·게임오버·격파, 키보드, 반응형·한글 폭)은 한 세션에서 이어 돈다. spec 파일 순서에 의존한다.
 - 검수용 스크린샷은 `screenshots/`에 남는다(git 제외). 실패한 테스트 화면은 `e2e/screenshots/`.
 - macOS 웹뷰 한계 두 가지: WebDriver 키 입력은 공백·대문자가 xterm에 닿지 않아 글자는 붙여넣기 이벤트로 넣고 Enter만 키로 보낸다. 창이 다른 앱에 가려지면 `visibilityState`가 hidden이 되어 xterm이 갱신되지 않으므로, e2e 빌드는 창을 보이게 두되 완전 투명·클릭 통과로 모든 창 위에 올리고(`src-tauri/src/native.rs`, objc2-app-kit은 `e2e` feature 전용 의존성) Dock에도 뜨지 않게 한다(Accessory). 포커스를 가져가지 않아 테스트 중에도 다른 작업을 할 수 있다. 3번 이후 spec은 `e2e/wdio.conf.ts`에서 한 앱 세션으로 묶어 실행한다.
 - `tauri-plugin-wdio`(IPC 모킹·백엔드 접근)는 쓰지 않는다. 서비스가 명령마다 이 플러그인에 창 상태를 묻고 없으면 5초씩 기다리므로, `e2e/helpers.ts`가 `window.__wdio_original_core__`를 채워 대기를 없앤다. 다중 창이나 IPC 모킹이 필요하면 같은 `e2e` feature·e2e 설정 아래에 도입한다.
@@ -69,7 +69,7 @@ pnpm check:no-e2e   # 기본 빌드에 WebDriver 플러그인·권한이 없는�
 ## 콘텐츠
 
 - 트랙: `content/missions/tracks.yaml`(순서 = 목록 순서, `id` `title` `description`). 미션 파일이 없는 트랙은 "준비 중".
-- 미션: `content/missions/<트랙>/<id>.yaml`, 파일 이름이 진행도 키이므로 바꾸지 않는다. 필드: `title`, `order`, `placement`(확인 미션), `minutes`, `briefing`(3줄 이하), `user` `cwd` `groups` `users` `files`, `goals`(2~4개, 각 `id` `text` `check` `hint{direction, command, answer[]}`), `mistakes`(`command`, `arg?`, `line`), `nudge`, `success{line, assisted, explain[3]}`, `cards`(1~2장, `id` `title` `body` `more?`=레슨 id).
+- 미션: `content/missions/<트랙>/<id>.yaml`, 파일 이름이 진행도 키이므로 바꾸지 않는다. 필드: `title`, `order`, `placement`(보스), `minutes`, `briefing`(3줄 이하), `user` `cwd` `groups` `users` `files`, `goals`(2~4개, 각 `id` `text` `check` `hint{direction, command, answer[]}`), `mistakes`(`command`, `arg?`, `line`), `nudge`, `success{line, assisted, explain[3]}`, `cards`(1~2장, `id` `title` `body` `more?`=레슨 id). 보스(`placement: true`)는 `goals` 6~8개이고 `hint`·`mistakes`·`nudge`·`success.assisted`가 없으며, 대신 `name`, `fail_lines`(전용 실패 멘트), `keep`(처음 내용이 어느 파일에도 안 남으면 게임오버인 `files` 경로)을 둔다. 공통 실패 멘트는 `content/missions/fail-lines.yaml`. 보스 `check`는 "확인" 시점의 상태로 채점하므로 `ran`·`cwd`를 쓰지 않는다.
 - `hint.answer`를 차례로 치면 그 목표가 달성되어야 한다(테스트가 모든 번들 미션을 이렇게 푼다).
 - `files`: `path`(절대 경로), `dir`, `content`, `mode`("640" 같은 8진수 문자열), `owner`, `group`. 상위 폴더는 root 소유로 자동 생성되므로 소유자가 중요한 폴더는 먼저 적는다.
 - `check.type`: `cwd` `dir_exists` `file_exists` `missing` `mode` `file_text` `ran` `all`. `ran`은 성공한 명령의 이름(`command`)과 인자 일부(`arg`, 대소문자 무시)로 판정한다.

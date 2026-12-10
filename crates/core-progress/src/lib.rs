@@ -164,6 +164,29 @@ impl Store {
         Ok(())
     }
 
+    /// 이미 보여 준 보스 실패 멘트. 못 읽는 값은 없는 것으로 본다.
+    pub fn used_fail_lines(&self) -> Result<Vec<String>> {
+        let json: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT value FROM settings WHERE key = 'used_fail_lines'",
+                [],
+                |r| r.get(0),
+            )
+            .optional()?;
+        Ok(json
+            .and_then(|j| serde_json::from_str(&j).ok())
+            .unwrap_or_default())
+    }
+
+    pub fn set_used_fail_lines(&self, lines: &[String]) -> Result<()> {
+        self.conn.execute(
+            "INSERT OR REPLACE INTO settings VALUES ('used_fail_lines', ?1)",
+            [serde_json::to_string(lines)?],
+        )?;
+        Ok(())
+    }
+
     pub fn settings(&self) -> Result<Settings> {
         let json: Option<String> = self
             .conn

@@ -25,6 +25,7 @@ pub fn run() {
             });
             app.manage(mission_commands::MissionState::new(
                 core_content::bundled_tracks()?,
+                core_content::bundled_fail_lines()?,
             ));
             // E2E 빌드: 창이 다른 앱에 가려져 hidden이 되면 웹뷰가 그리기(rAF)를 멈춰 xterm 같은 화면이 갱신되지 않는다.
             // 그래서 창을 투명·클릭 통과로 띄우고(native.rs), Dock에도 뜨지 않게 해 사용자 작업을 방해하지 않는다.
@@ -49,6 +50,7 @@ pub fn run() {
             mission_commands::mission_hint,
             mission_commands::reset_mission,
             mission_commands::stop_mission,
+            mission_commands::check_mission,
         ])
         .run(tauri::generate_context!())
         .expect("Tauri 앱 실행 실패");

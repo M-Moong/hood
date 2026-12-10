@@ -22,19 +22,20 @@ const reply = (extra: Partial<api.MissionReply> = {}): api.MissionReply => ({
   failed: false,
   mistake: null,
   result: null,
+  gameOver: false,
   ...extra,
 });
 
-async function open() {
+async function open(id = "a") {
   const router = createMemoryRouter([{ path: "/missions/:missionId", element: <Mission /> }], {
-    initialEntries: ["/missions/a"],
+    initialEntries: [`/missions/${id}`],
   });
   render(
     <QueryClientProvider client={new QueryClient()}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  await screen.findByRole("heading", { name: "미션 a" });
+  await screen.findByRole("heading", { name: `미션 ${id}` });
 }
 
 it("제목 위에 트랙 안 순서를 붙인다", async () => {
@@ -48,25 +49,28 @@ const send = async (r: api.MissionReply) => {
 };
 const reaction = () => screen.queryByTestId("hoodman-reaction");
 
+const started: api.MissionStarted = {
+  session: "s1",
+  missionId: "a",
+  briefing: "해 봐라",
+  goals: [
+    { id: "x", text: "첫 목표" },
+    { id: "y", text: "둘째 목표" },
+  ],
+  done: [false, false],
+  prompt: "$ ",
+  nudge: "힌트 볼까?",
+  placement: false,
+  resumed: false,
+  log: [],
+  hints: [],
+};
+
 beforeEach(() => {
   vi.mocked(api.getMissions).mockResolvedValue(overview());
   vi.mocked(api.getSettings).mockResolvedValue({ fontSize: "medium" });
   vi.mocked(api.stopMission).mockResolvedValue(undefined);
-  vi.mocked(api.startMission).mockResolvedValue({
-    session: "s1",
-    missionId: "a",
-    briefing: "해 봐라",
-    goals: [
-      { id: "x", text: "첫 목표" },
-      { id: "y", text: "둘째 목표" },
-    ],
-    done: [false, false],
-    prompt: "$ ",
-    nudge: "힌트 볼까?",
-    resumed: false,
-    log: [],
-    hints: [],
-  });
+  vi.mocked(api.startMission).mockResolvedValue(started);
 });
 afterEach(() => vi.useRealTimers());
 
@@ -126,4 +130,44 @@ test("안내 패널을 접고 펼친다", async () => {
     "aria-expanded",
     "false",
   );
+});
+
+const boss = { ...started, missionId: "p", nudge: "", placement: true };
+const click = (name: string) =>
+  act(async () => fireEvent.click(screen.getByRole("button", { name })));
+
+test("보스: 힌트 없이 확인으로만 채점한다. 실패하면 멘트, 성공하면 혼자 격파", async () => {
+  vi.mocked(api.startMission).mockResolvedValue(boss);
+  await open("p");
+  expect(screen.queryByRole("button", { name: "힌트 보기" })).toBeNull();
+  expect(screen.queryByText("개념 카드")).toBeNull();
+  expect(screen.getByRole("heading", { name: "목표 2개" })).toBeInTheDocument();
+  for (let i = 0; i < 3; i++) await send(reply({ failed: true }));
+  expect(reaction()).toBeNull();
+
+  vi.mocked(api.checkMission).mockResolvedValueOnce({
+    type: "failed",
+    line: "애송이.",
+    restarted: boss,
+  });
+  await click("확인");
+  expect(reaction()).toHaveTextContent("애송이.");
+
+  vi.mocked(api.checkMission).mockResolvedValueOnce({
+    type: "cleared",
+    result: { assisted: false, line: "흥.", explain: ["하나", "둘", "셋"], saveFailed: false },
+  });
+  await click("확인");
+  expect(screen.getByRole("heading", { name: "혼자 격파" })).toBeInTheDocument();
+});
+
+test("보스: 되돌릴 수 없는 실수는 게임오버, 처음부터 다시 한다", async () => {
+  vi.mocked(api.startMission).mockResolvedValue(boss);
+  vi.mocked(api.resetMission).mockResolvedValue(boss);
+  await open("p");
+  await send(reply({ gameOver: true }));
+  expect(screen.getByRole("heading", { name: "GAME OVER" })).toHaveFocus();
+  expect(screen.queryByRole("button", { name: "입력" })).toBeNull();
+  await click("처음부터 다시");
+  expect(screen.getByRole("button", { name: "확인" })).toBeInTheDocument();
 });

@@ -3,40 +3,37 @@ import { getMissions, type Completion, type Mission, type Overview, type Track }
 
 export const useMissions = () => useQuery({ queryKey: ["missions"], queryFn: getMissions });
 
+// shortcut: "skipped"는 건너뛰기를 없앤 뒤 쓰지 않는다. 진행 화면 개편이 합쳐지면 지운다.
 export type Status = "solo" | "assisted" | "skipped" | "open" | "locked";
 
-/**
- * 해금 규칙: 일반 미션은 앞 미션을 끝내야 열린다. 확인 미션은 언제나 열려 있고, 통과하면 남은 미션이
- * 모두 "건너뜀"이 된다(다시 해 볼 수는 있다). 진행 수는 일반 미션만 센다.
- */
+/** 해금 규칙: 일반 미션은 앞 미션을, 보스는 일반 미션을 모두 끝내야 열린다. 진행 수는 일반 미션만 센다. */
 export function trackState(track: Track, completions: Completion[]) {
   const record = new Map(completions.map((c) => [c.missionId, c]));
-  const passed = track.missions.some((m) => m.placement && record.has(m.id));
   const status = new Map<string, Status>();
   let previousDone = true;
   let done = 0;
   let total = 0;
+  const cleared = track.missions.every((m) => m.placement || record.has(m.id));
   for (const m of track.missions) {
     const c = record.get(m.id);
     const own: Status | undefined = c && (c.assisted ? "assisted" : "solo");
     if (m.placement) {
-      status.set(m.id, own ?? "open");
+      status.set(m.id, own ?? (cleared ? "open" : "locked"));
       continue;
     }
-    const s = own ?? (passed ? "skipped" : previousDone ? "open" : "locked");
-    status.set(m.id, s);
+    status.set(m.id, own ?? (previousDone ? "open" : "locked"));
     previousDone = !!own;
     total += 1;
-    if (own || passed) done += 1;
+    if (own) done += 1;
   }
   return { status, done, total };
 }
 
-/** 이어서 할 미션: 트랙 순서대로 처음 열려 있는 일반 미션. */
+/** 이어서 할 미션: 트랙 순서대로 처음 열려 있는 미션. */
 export function nextMission({ tracks, completions }: Overview) {
   for (const track of tracks) {
     const { status } = trackState(track, completions);
-    const mission = track.missions.find((m) => !m.placement && status.get(m.id) === "open");
+    const mission = track.missions.find((m) => status.get(m.id) === "open");
     if (mission) return { track, mission };
   }
   return null;

@@ -32,7 +32,7 @@ beforeEach(() => {
   vi.mocked(api.markIntroSeen).mockResolvedValue(undefined);
 });
 
-test("첫 실행: 소개에서 확인 미션이 아니라 첫 일반 미션을 시작한다", async () => {
+test("첫 실행: 소개에서 첫 미션을 시작한다", async () => {
   vi.mocked(api.getMissions).mockResolvedValue(overview([], false));
   const router = open("/");
   fireEvent.click(await screen.findByRole("button", { name: "첫 미션 시작" }));
@@ -56,7 +56,7 @@ test("미션 목록: 잠긴 미션은 링크가 아니고 완료 방식이 보�
   open("/missions");
   expect(await screen.findByRole("link", { name: /STAGE 01 *미션 a/ })).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: /미션 b/ })).not.toBeInTheDocument();
-  expect(screen.getByText("잠김")).toBeInTheDocument();
+  expect(screen.getAllByText("잠김")).toHaveLength(2);
 });
 
 test("개념 도감은 직접 끝낸 미션의 카드만 보여 주고 레슨 본문을 더 보기에 둔다", async () => {

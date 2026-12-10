@@ -7,9 +7,9 @@ const state = (done: [string, boolean?][]) => {
   return { ...s, status: Object.fromEntries(s.status), next: nextMission(o)?.mission.id };
 };
 
-test("처음에는 첫 미션과 확인 미션만 열려 있다", () => {
+test("처음에는 첫 미션만 열려 있고 보스는 잠겨 있다", () => {
   expect(state([])).toMatchObject({
-    status: { p: "open", a: "open", b: "locked" },
+    status: { a: "open", b: "locked", p: "locked" },
     done: 0,
     total: 2,
     next: "a",
@@ -18,15 +18,16 @@ test("처음에는 첫 미션과 확인 미션만 열려 있다", () => {
 
 test("순서대로 해금하고 혼자·도움받아를 구분한다", () => {
   expect(state([["a", true]])).toMatchObject({
-    status: { a: "assisted", b: "open" },
+    status: { a: "assisted", b: "open", p: "locked" },
     done: 1,
     next: "b",
   });
 });
 
-test("확인 미션을 통과하면 트랙 전체를 건너뛴다", () => {
-  expect(state([["p"]])).toMatchObject({
-    status: { p: "solo", a: "skipped", b: "skipped" },
+test("일반 미션을 모두 끝내야 보스가 열리고, 이어하기가 보스를 가리킨다", () => {
+  expect(state([["a"], ["b", true]])).toMatchObject({ status: { p: "open" }, next: "p" });
+  expect(state([["a"], ["b"], ["p"]])).toMatchObject({
+    status: { p: "solo" },
     done: 2,
     total: 2,
     next: undefined,

@@ -84,6 +84,13 @@ impl Node {
         }
     }
 
+    fn any_file(&self, pred: &dyn Fn(&str) -> bool) -> bool {
+        match &self.data {
+            Data::File(t) => pred(t),
+            Data::Dir(c) => c.values().any(|n| n.any_file(pred)),
+        }
+    }
+
     /// (노드 수, 파일 내용 바이트)
     fn usage(&self) -> (usize, usize) {
         match &self.data {
@@ -197,6 +204,11 @@ impl Vfs {
             root: Node::dir(0o755, 0, 0),
             limits,
         }
+    }
+
+    /// 어느 파일이든 `pred`를 만족하는가(채점용, 권한 검사 없음).
+    pub fn any_file(&self, pred: impl Fn(&str) -> bool) -> bool {
+        self.root.any_file(&pred)
     }
 
     /// 권한 검사 없이 노드를 심는다(실습 정의 로딩 전용). 없는 상위 폴더는 root 소유로 만든다.

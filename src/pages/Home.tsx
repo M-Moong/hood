@@ -34,7 +34,6 @@ function Intro({ data }: { data: Overview }) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const first = nextMission(data)?.mission;
-  const placement = data.tracks[0]?.missions.find((m) => m.placement);
   const go = useMutation({
     mutationFn: ({ missionId }: { missionId: string }) => markIntroSeen().then(() => missionId),
     // 표시를 저장하지 못해도 시작은 한다(다음 실행에 소개가 한 번 더 나올 뿐이다).
@@ -56,15 +55,6 @@ function Intro({ data }: { data: Overview }) {
         {first && (
           <Button size="lg" autoFocus onClick={() => go.mutate({ missionId: first.id })}>
             {ko.intro.start}
-          </Button>
-        )}
-        {placement && (
-          <Button
-            size="lg"
-            variant="outline"
-            onClick={() => go.mutate({ missionId: placement.id })}
-          >
-            {ko.intro.placement}
           </Button>
         )}
       </div>

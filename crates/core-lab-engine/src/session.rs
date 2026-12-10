@@ -78,6 +78,16 @@ impl Session {
         self.goals.iter().all(|g| g.1)
     }
 
+    /// 지금 상태만으로 다시 채점한다(한 번 달성했어도 되돌렸으면 미달).
+    pub fn goals_now(&self) -> Vec<bool> {
+        self.goals.iter().map(|g| self.eval(&g.0)).collect()
+    }
+
+    /// `text`를 통째로 담은 파일이 하나라도 있는가.
+    pub fn holds_text(&self, text: &str) -> bool {
+        self.fs.any_file(|t| t.contains(text))
+    }
+
     /// 다음 힌트를 공개하고 돌려준다. 모두 공개했으면 `None`.
     pub fn next_hint(&mut self) -> Option<&str> {
         let h = self.hints.get(self.hints_shown)?;

@@ -19,7 +19,7 @@ const CONNECT = ["connecting to hood", "loading mission", "mounting sandbox"];
 const RED = "\x1b[31m";
 const OFF = "\x1b[0m";
 
-/** `stage`는 트랙 안 순서, 0이면 확인 미션(BOSS STAGE). `cols`가 좁으면 작은 로고를 쓴다. 마지막 조각까지 다 쓰면 프롬프트와 커서가 남는다. */
+/** `stage`는 트랙 안 순서, 0이면 보스(BOSS STAGE). `cols`가 좁으면 작은 로고를 쓴다. 마지막 조각까지 다 쓰면 프롬프트와 커서가 남는다. */
 export function introSteps(cols: number, stage: number, title: string, prompt: string): Step[] {
   const steps: Step[] = [[0, "\x1b[?25l"]];
   CONNECT.forEach((line, i) => {
@@ -32,7 +32,7 @@ export function introSteps(cols: number, stage: number, title: string, prompt: s
   const inner = Math.max(cells(label), cells(title)) + 4;
   const edge = `${RED}│${OFF}`;
   const rest = (used: number) => `${" ".repeat(inner - used)}${edge}\r\n`;
-  // 확인 미션은 진홍 배경. 배경 여백 한 칸씩이 있어도 글자는 제목과 같은 열에서 시작한다.
+  // 보스는 진홍 배경. 배경 여백 한 칸씩이 있어도 글자는 제목과 같은 열에서 시작한다.
   const head = stage ? `  \x1b[1;31m${label}${OFF}` : ` \x1b[1;41m ${label} ${OFF}`;
   steps.push([120, `${RED}┌${"─".repeat(inner)}┐${OFF}\r\n`]);
   steps.push([120, `${edge}${head}${rest(cells(label) + (stage ? 2 : 3))}`], [120, `${edge}  `]);

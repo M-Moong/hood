@@ -16,7 +16,7 @@ export interface TerminalReply {
 
 interface Props {
   label: string;
-  /** 시작 연출의 스테이지 박스: 트랙 안 순서(0이면 확인 미션)와 타자 치듯 찍는 제목. */
+  /** 시작 연출의 스테이지 박스: 트랙 안 순서(0이면 보스)와 타자 치듯 찍는 제목. */
   stage: number;
   title: string;
   /** 이어 받은 진행: 연출 없이 `log`를 다시 그린다. */

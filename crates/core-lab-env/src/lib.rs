@@ -3,7 +3,7 @@
 //! 상태 전이: `start`(Ready) → `input`(Running) → `reset`(재생성 후 Ready) → `stop`(Destroyed).
 //! 환경은 메모리에만 있고, 정리할 호스트 파일·프로세스가 없다. 앱이 끝나면 함께 사라진다.
 pub use core_lab_engine::{Exchange, WebAction, WebReply};
-use core_lab_engine::{LabDef, LabError, LabSession, Limits};
+use core_lab_engine::{LabDef, LabError, LabSession, Limits, Session};
 use std::{
     collections::HashMap,
     time::{Duration, Instant},
@@ -262,6 +262,16 @@ impl LabEnv {
             completed,
             newly_completed,
         })
+    }
+
+    /// 터미널 세션의 지금 상태(채점용).
+    pub fn shell(&mut self, session: &str) -> Result<&Session, EnvError> {
+        let e = self.entry(session)?;
+        e.last_used = Instant::now();
+        match &e.session {
+            LabSession::Shell(shell) => Ok(shell),
+            LabSession::Web(_) => Err(EnvError::InvalidInput("터미널 실습이 아닙니다")),
+        }
     }
 
     pub fn hint(&mut self, session: &str) -> Result<Hint, EnvError> {

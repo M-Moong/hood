@@ -9,14 +9,14 @@ const mission = (id: string, extra: Partial<Mission> = {}): Mission => ({
   ...extra,
 });
 
-/** 확인 미션 `p`와 일반 미션 `a`→`b`가 있는 트랙 하나, 준비 중 트랙 하나. */
+/** 일반 미션 `a`→`b`와 보스 `p`가 있는 트랙 하나, 준비 중 트랙 하나. */
 export const overview = (done: [string, boolean?][] = [], introSeen = true): Overview => ({
   tracks: [
     {
       id: "terminal",
       title: "터미널",
       description: "설명",
-      missions: [mission("p", { placement: true }), mission("a"), mission("b")],
+      missions: [mission("a"), mission("b"), mission("p", { placement: true })],
     },
     { id: "logs", title: "로그 읽기", description: "설명", missions: [] },
   ],

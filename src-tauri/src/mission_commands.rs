@@ -5,6 +5,7 @@ use core_content::{Card, Mission, Track};
 use core_lab_env::{EnvConfig, EnvError, LabEnv, View};
 use core_progress::Completion;
 use serde::{Deserialize, Serialize};
+use std::hash::{BuildHasher, RandomState};
 use std::sync::{Mutex, MutexGuard};
 use tauri::State;
 
@@ -31,6 +32,8 @@ struct Run {
     hints: Vec<u8>,
     /// 지금까지 실행한 입력 줄.
     lines: Vec<String>,
+    /// 보스를 격파했다: 이후 입력은 채점도 저장도 하지 않는다.
+    cleared: bool,
 }
 
 struct Inner {
@@ -40,11 +43,13 @@ struct Inner {
 
 pub struct MissionState {
     tracks: Vec<Track>,
+    /// 보스 공통 실패 멘트.
+    fail_lines: Vec<String>,
     inner: Mutex<Inner>,
 }
 
 impl MissionState {
-    pub fn new(tracks: Vec<Track>) -> Self {
+    pub fn new(tracks: Vec<Track>, fail_lines: Vec<String>) -> Self {
         let defs = tracks
             .iter()
             .flat_map(|t| &t.missions)
@@ -52,6 +57,7 @@ impl MissionState {
             .collect();
         Self {
             tracks,
+            fail_lines,
             inner: Mutex::new(Inner {
                 env: LabEnv::new(defs, EnvConfig::default()),
                 run: None,
@@ -93,6 +99,7 @@ pub struct MissionView {
     title: String,
     minutes: u32,
     placement: bool,
+    name: Option<String>,
     cards: Vec<Card>,
 }
 
@@ -128,6 +135,8 @@ pub struct MissionStarted {
     done: Vec<bool>,
     prompt: String,
     nudge: String,
+    /// 보스: 힌트·목표 달성 표시가 없고 "확인"으로 채점한다.
+    placement: bool,
     /// 저장된 진행을 이어 받았다(시작 연출 생략).
     resumed: bool,
     log: Vec<LogEntry>,
@@ -163,6 +172,23 @@ pub struct MissionReply {
     mistake: Option<String>,
     /// 이번 입력으로 미션을 끝냈을 때만 있다.
     result: Option<MissionResult>,
+    /// 보스: 이번 입력으로 되돌릴 수 없는 실수를 했다.
+    #[serde(rename = "gameOver")]
+    game_over: bool,
+}
+
+/// 보스 "확인"의 결과.
+#[derive(Debug, Serialize)]
+#[serde(tag = "type", rename_all = "lowercase")]
+pub enum Checked {
+    Cleared {
+        result: MissionResult,
+    },
+    /// 새 환경에서 처음부터.
+    Failed {
+        line: String,
+        restarted: Box<MissionStarted>,
+    },
 }
 
 #[derive(Debug, Serialize)]
@@ -192,6 +218,7 @@ fn overview(app: &AppState, missions: &MissionState) -> Result<Overview, String>
                         title: m.title.clone(),
                         minutes: m.minutes,
                         placement: m.placement,
+                        name: m.name.clone(),
                         cards: m.cards.clone(),
                     })
                     .collect(),
@@ -202,14 +229,14 @@ fn overview(app: &AppState, missions: &MissionState) -> Result<Overview, String>
     })
 }
 
-fn hint_view(m: &Mission, goal: usize, level: u8) -> HintView {
-    let h = &m.goals[goal].hint;
+fn hint_view(m: &Mission, goal: usize, level: u8) -> Option<HintView> {
+    let h = m.goals[goal].hint.as_ref()?;
     let text = match level {
         1 => h.direction.clone(),
         2 => h.command.clone(),
         _ => h.answer.join("\n"),
     };
-    HintView { goal, level, text }
+    Some(HintView { goal, level, text })
 }
 
 /// 저장에 실패하면 남은 기록도 지운다: 어긋난 진행 대신 새로 시작한다.
@@ -237,6 +264,7 @@ fn begin(missions: &MissionState, inner: &mut Inner, v: View) -> Result<MissionS
         done: v.goals.clone(),
         hints: vec![0; m.goals.len()],
         lines: Vec::new(),
+        cleared: false,
     });
     Ok(MissionStarted {
         session: v.session,
@@ -253,6 +281,7 @@ fn begin(missions: &MissionState, inner: &mut Inner, v: View) -> Result<MissionS
         done: v.goals,
         prompt: v.prompt,
         nudge: m.nudge.clone(),
+        placement: m.placement,
         resumed: false,
         log: Vec::new(),
         hints: Vec::new(),
@@ -299,11 +328,15 @@ fn start(
     if log.len() != saved.lines.len()
         || saved.hints.len() != m.goals.len()
         || saved.hints.iter().any(|&l| l > ANSWER)
-        || done.iter().all(|&d| d)
+        || (!m.placement && done.iter().all(|&d| d))
     {
         let _ = app.store().delete_run(mission_id);
         let v = inner.env.reset(&session).map_err(code)?;
         return begin(missions, &mut inner, v);
+    }
+    // 보스는 "확인" 전까지 달성 여부를 알려 주지 않는다.
+    if m.placement {
+        done = started.done.clone();
     }
     let run = run_of(&mut inner.run, &session)?;
     run.done = done.clone();
@@ -313,7 +346,7 @@ fn start(
         .hints
         .iter()
         .enumerate()
-        .flat_map(|(goal, &top)| (1..=top).map(move |level| hint_view(m, goal, level)))
+        .flat_map(|(goal, &top)| (1..=top).filter_map(move |level| hint_view(m, goal, level)))
         .collect();
     started.done = done;
     started.prompt = prompt;
@@ -342,6 +375,31 @@ fn input(
     let r = inner.env.input(session, line).map_err(code)?;
     let run = run_of(&mut inner.run, session)?;
     let m = missions.mission(&run.mission)?;
+    if m.placement {
+        let mut game_over = false;
+        if !run.cleared {
+            run.lines.push(line.to_string());
+            let shell = inner.env.shell(session).map_err(code)?;
+            game_over = !m.kept_texts().all(|t| shell.holds_text(t));
+            let run = run_of(&mut inner.run, session)?;
+            if game_over {
+                let _ = app.store().delete_run(&run.mission);
+                inner.run = None;
+            } else {
+                persist(app, run);
+            }
+        }
+        return Ok(MissionReply {
+            output: r.output,
+            clear: r.clear,
+            prompt: r.prompt,
+            done: vec![false; m.goals.len()],
+            failed: r.failed,
+            mistake: None,
+            result: None,
+            game_over,
+        });
+    }
     let progressed = r.goals.iter().zip(&run.done).any(|(now, was)| *now && !was);
     run.done = r.goals.clone();
     run.lines.push(line.to_string());
@@ -381,6 +439,68 @@ fn input(
             .flatten()
             .map(str::to_string),
         result,
+        game_over: false,
+    })
+}
+
+/// 다 쓸 때까지 겹치지 않게 무작위로 하나 고른다.
+fn fail_line(app: &AppState, pool: &[&String]) -> String {
+    let store = app.store();
+    let mut used = store.used_fail_lines().unwrap_or_default();
+    let mut left: Vec<&String> = pool.iter().copied().filter(|l| !used.contains(l)).collect();
+    if left.is_empty() {
+        used.clear();
+        left = pool.to_vec();
+    }
+    // `RandomState`는 만들 때마다 다른 키를 쓴다: 난수 의존성 없이 충분하다.
+    let pick = RandomState::new().hash_one(used.len()) as usize % left.len();
+    let line = left[pick].clone();
+    used.push(line.clone());
+    if store.set_used_fail_lines(&used).is_err() {
+        tracing::warn!("실패 멘트 기록 저장 실패");
+    }
+    line
+}
+
+/// 보스 "확인": 지금 상태가 모든 목표를 만족하면 격파, 아니면 새 환경에서 처음부터.
+fn check(app: &AppState, missions: &MissionState, session: &str) -> Result<Checked, String> {
+    let mut inner = missions.lock();
+    let passed = inner
+        .env
+        .shell(session)
+        .map_err(code)?
+        .goals_now()
+        .iter()
+        .all(|&d| d);
+    let run = run_of(&mut inner.run, session)?;
+    let m = missions.mission(&run.mission)?;
+    if !m.placement {
+        return Err("invalid_input".to_string());
+    }
+    if passed {
+        run.cleared = true;
+        let _ = app.store().delete_run(&m.id);
+        let save_failed = app
+            .store()
+            .complete_mission(&m.id, false)
+            .map_err(storage)
+            .is_err();
+        return Ok(Checked::Cleared {
+            result: MissionResult {
+                assisted: false,
+                line: m.success.line.clone(),
+                explain: m.success.explain.clone(),
+                save_failed,
+            },
+        });
+    }
+    app.store().delete_run(&m.id).map_err(storage)?;
+    let v = inner.env.reset(session).map_err(code)?;
+    let restarted = Box::new(begin(missions, &mut inner, v)?);
+    let pool: Vec<&String> = missions.fail_lines.iter().chain(&m.fail_lines).collect();
+    Ok(Checked::Failed {
+        line: fail_line(app, &pool),
+        restarted,
     })
 }
 
@@ -401,9 +521,13 @@ fn hint(
     if run.hints[goal] >= ANSWER {
         return Ok(None);
     }
+    // 보스는 힌트가 없다.
+    if m.placement {
+        return Ok(None);
+    }
     run.hints[goal] += 1;
     persist(app, run);
-    Ok(Some(hint_view(m, goal, run.hints[goal])))
+    Ok(hint_view(m, goal, run.hints[goal]))
 }
 
 #[tauri::command(async)]
@@ -448,6 +572,16 @@ pub fn mission_hint(
     hint(&app, &missions, &session)
 }
 
+/// 보스 채점.
+#[tauri::command(async)]
+pub fn check_mission(
+    app: State<'_, AppState>,
+    missions: State<'_, MissionState>,
+    session: String,
+) -> Result<Checked, String> {
+    check(&app, &missions, &session)
+}
+
 /// 환경을 버리고 처음 상태로 다시 만든다.
 #[tauri::command(async)]
 pub fn reset_mission(
@@ -478,7 +612,10 @@ mod tests {
         };
         (
             app,
-            MissionState::new(core_content::bundled_tracks().unwrap()),
+            MissionState::new(
+                core_content::bundled_tracks().unwrap(),
+                core_content::bundled_fail_lines().unwrap(),
+            ),
         )
     }
 
@@ -606,5 +743,92 @@ mod tests {
 
         app.store().save_run(FIRST, "broken").unwrap();
         assert!(!start(&app, &ms, FIRST).unwrap().resumed);
+    }
+
+    const BOSS: &str = "terminal-hoodinal";
+    const SOLUTION: &[&str] = &[
+        "mkdir evidence",
+        "cp /srv/site/logs/access.log evidence/",
+        "mv /srv/site/uploads/.sync.sh evidence/",
+        "chmod 600 evidence/.sync.sh",
+        "echo 203.0.113.66 > evidence/report.txt",
+        "grep 203.0.113.66 evidence/access.log | wc -l >> evidence/report.txt",
+        "chmod 644 /srv/site/index.html /srv/site/menu.txt",
+        "chmod 600 /srv/site/config.env",
+        "rm -r /tmp/.x11-cache",
+    ];
+
+    #[test]
+    fn boss_is_graded_only_by_check_and_records_solo() {
+        let (app, ms) = state();
+        let s = start(&app, &ms, BOSS).unwrap();
+        assert!(s.placement);
+        assert!(hint(&app, &ms, &s.session).unwrap().is_none());
+        for line in SOLUTION {
+            let r = input(&app, &ms, &s.session, line).unwrap();
+            assert!(r.result.is_none() && !r.game_over && r.done.iter().all(|d| !d));
+        }
+        // 다 풀고 나갔다 와도 확인 전까지는 이어서 한다.
+        let again = start(&app, &ms, BOSS).unwrap();
+        assert!(again.resumed && again.done.iter().all(|d| !d));
+        let Checked::Cleared { result } = check(&app, &ms, &again.session).unwrap() else {
+            panic!("격파해야 한다");
+        };
+        assert!(!result.assisted && !result.save_failed);
+        let all = overview(&app, &ms).unwrap();
+        assert_eq!(all.completions.len(), 1);
+        assert!(!all.completions[0].assisted);
+        // 격파 뒤에는 망가뜨려도 게임오버가 아니다.
+        let r = input(&app, &ms, &again.session, "rm /srv/site/index.html").unwrap();
+        assert!(!r.game_over);
+        assert!(!start(&app, &ms, BOSS).unwrap().resumed);
+    }
+
+    #[test]
+    fn failed_check_restarts_with_lines_that_do_not_repeat() {
+        let (app, ms) = state();
+        let mut session = start(&app, &ms, BOSS).unwrap().session;
+        let mut seen = std::collections::HashSet::new();
+        for i in 0..55 {
+            input(&app, &ms, &session, "touch leftover").unwrap();
+            let Checked::Failed { line, restarted } = check(&app, &ms, &session).unwrap() else {
+                panic!("실패해야 한다");
+            };
+            assert!(seen.insert(line), "{i}번째에 겹쳤다");
+            assert!(!restarted.resumed);
+            session = restarted.session;
+        }
+        assert!(
+            !input(&app, &ms, &session, "ls")
+                .unwrap()
+                .output
+                .contains("leftover")
+        );
+        // 다 쓰면 다시 처음부터 뽑는다.
+        assert!(matches!(
+            check(&app, &ms, &session).unwrap(),
+            Checked::Failed { .. }
+        ));
+        assert!(overview(&app, &ms).unwrap().completions.is_empty());
+        let first = start(&app, &ms, FIRST).unwrap();
+        assert_eq!(
+            check(&app, &ms, &first.session).unwrap_err(),
+            "invalid_input"
+        );
+    }
+
+    #[test]
+    fn losing_evidence_is_game_over_until_reset() {
+        let (app, ms) = state();
+        let s = start(&app, &ms, BOSS).unwrap();
+        input(&app, &ms, &s.session, "mkdir evidence").unwrap();
+        let r = input(&app, &ms, &s.session, "rm /srv/site/logs/access.log").unwrap();
+        assert!(r.game_over);
+        assert_eq!(check(&app, &ms, &s.session).unwrap_err(), "unknown_session");
+        assert!(!start(&app, &ms, BOSS).unwrap().resumed);
+        let s = start(&app, &ms, BOSS).unwrap();
+        input(&app, &ms, &s.session, "rm /srv/site/uploads/.sync.sh").unwrap();
+        let again = reset(&app, &ms, &s.session).unwrap();
+        assert!(!input(&app, &ms, &again.session, "ls").unwrap().game_over);
     }
 }

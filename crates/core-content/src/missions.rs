@@ -1,4 +1,5 @@
-//! 미션 콘텐츠: `missions/tracks.yaml` + `missions/<트랙>/<미션 id>.yaml`(미션당 파일 하나).
+//! 미션 콘텐츠: `missions/tracks.yaml` + `missions/<트랙>/<미션 id>.yaml`(미션당 파일 하나)
+//! 그리고 보스 공통 실패 멘트 `missions/fail-lines.yaml`.
 //! 미션에는 실행할 코드가 없고, 채점은 `core-lab-engine`의 `Check`만 쓴다 (ADR 0004).
 use crate::{ContentError, FILES, check_id, check_text, err, load, yaml};
 use core_lab_engine::{Check, FileDef, GoalDef, GroupDef, LabDef, LabSession, Limits, UserDef};
@@ -10,7 +11,7 @@ pub struct Track {
     pub id: String,
     pub title: String,
     pub description: String,
-    /// 확인 미션이 맨 앞, 그다음 `order` 순. 비어 있으면 "준비 중".
+    /// `order` 순, 보스가 맨 뒤. 비어 있으면 "준비 중".
     pub missions: Vec<Mission>,
 }
 
@@ -22,9 +23,19 @@ pub struct Mission {
     pub id: String,
     pub title: String,
     order: u32,
-    /// 확인 미션: 통과하면 트랙 전체를 건너뛴다.
+    /// 보스: 일반 미션을 모두 끝내야 열린다. 힌트 없이 "확인"으로 채점한다.
+    // shortcut: 이름은 예전 확인 미션의 것. 진행 화면 개편이 합쳐지면 `boss`로 바꾼다.
     #[serde(default)]
     pub placement: bool,
+    /// 보스 이름.
+    #[serde(default)]
+    pub name: Option<String>,
+    /// 보스 전용 실패 멘트.
+    #[serde(default)]
+    pub fail_lines: Vec<String>,
+    /// 보스: 이 파일들의 처음 내용이 어느 파일에도 남지 않으면 게임오버.
+    #[serde(default)]
+    keep: Vec<String>,
     pub minutes: u32,
     /// HoodMan 브리핑 1~3줄.
     pub briefing: String,
@@ -39,7 +50,8 @@ pub struct Mission {
     pub goals: Vec<MissionGoal>,
     #[serde(default)]
     mistakes: Vec<Mistake>,
-    /// 진행이 막혔을 때 힌트를 권하는 대사.
+    /// 진행이 막혔을 때 힌트를 권하는 대사. 보스는 없다.
+    #[serde(default)]
     pub nudge: String,
     pub success: Success,
     pub cards: Vec<Card>,
@@ -51,7 +63,8 @@ pub struct MissionGoal {
     pub id: String,
     pub text: String,
     check: Check,
-    pub hint: Hint,
+    /// 보스는 없다.
+    pub hint: Option<Hint>,
 }
 
 /// 힌트 3단계: 방향 → 명령 이름 → 정답 명령.
@@ -76,7 +89,8 @@ struct Mistake {
 #[serde(deny_unknown_fields)]
 pub struct Success {
     pub line: String,
-    /// 정답을 보고 끝냈을 때의 대사.
+    /// 정답을 보고 끝냈을 때의 대사. 보스는 없다.
+    #[serde(default)]
     pub assisted: String,
     /// "방금 한 일과 왜 됐는지" 세 줄.
     pub explain: Vec<String>,
@@ -122,6 +136,14 @@ impl Mission {
         }
     }
 
+    /// 게임오버 판정에 쓰는, 하나라도 사라지면 안 되는 글.
+    pub fn kept_texts(&self) -> impl Iterator<Item = &str> {
+        self.keep.iter().filter_map(|path| {
+            let file = self.files.iter().find(|f| f.path == *path)?;
+            Some(file.content.as_str())
+        })
+    }
+
     /// 입력한 줄이 미리 정해 둔 흔한 실수면 그 대사.
     pub fn mistake(&self, line: &str) -> Option<&str> {
         // `Downloads/`와 `Downloads`는 같게 보되 `/`는 그대로 둔다.
@@ -149,21 +171,47 @@ impl Mission {
         if self.briefing.trim().lines().count() > 3 {
             return Err(err(file, "briefing은 3줄 이하여야 합니다"));
         }
-        if !(2..=4).contains(&self.goals.len()) {
-            return Err(err(file, "목표는 2~4개여야 합니다"));
+        let goals = if self.placement { 6..=8 } else { 2..=4 };
+        if !goals.contains(&self.goals.len()) {
+            return Err(err(file, format!("목표는 {goals:?}개여야 합니다")));
         }
         for g in &self.goals {
-            check_text(file, "hint.direction", &g.hint.direction)?;
-            check_text(file, "hint.command", &g.hint.command)?;
-            check_text(file, "hint.answer", &g.hint.answer.join("\n"))?;
+            match &g.hint {
+                Some(h) if !self.placement => {
+                    check_text(file, "hint.direction", &h.direction)?;
+                    check_text(file, "hint.command", &h.command)?;
+                    check_text(file, "hint.answer", &h.answer.join("\n"))?;
+                }
+                None if self.placement => {}
+                _ => return Err(err(file, "힌트는 일반 미션에만, 모든 목표에 있어야 합니다")),
+            }
+        }
+        if self.placement {
+            check_text(file, "name", self.name.as_deref().unwrap_or_default())?;
+            if self.fail_lines.is_empty() || !self.mistakes.is_empty() {
+                return Err(err(
+                    file,
+                    "보스는 fail_lines가 있고 mistakes가 없어야 합니다",
+                ));
+            }
+            for line in &self.fail_lines {
+                check_text(file, "fail_lines", line)?;
+            }
+            if self.keep.is_empty() || self.kept_texts().count() != self.keep.len() {
+                return Err(err(file, "keep은 files에 있는 경로여야 합니다"));
+            }
+        } else {
+            if !self.fail_lines.is_empty() || !self.keep.is_empty() {
+                return Err(err(file, "fail_lines와 keep은 보스에만 씁니다"));
+            }
+            check_text(file, "nudge", &self.nudge)?;
+            check_text(file, "success.assisted", &self.success.assisted)?;
         }
         for m in &self.mistakes {
             check_text(file, "mistakes.command", &m.command)?;
             check_text(file, "mistakes.line", &m.line)?;
         }
-        check_text(file, "nudge", &self.nudge)?;
         check_text(file, "success.line", &self.success.line)?;
-        check_text(file, "success.assisted", &self.success.assisted)?;
         if self.success.explain.len() != 3 {
             return Err(err(file, "success.explain은 3줄이어야 합니다"));
         }
@@ -185,6 +233,16 @@ struct TrackMeta {
 }
 
 const TRACKS: &str = "missions/tracks.yaml";
+const FAIL_LINES: &str = "missions/fail-lines.yaml";
+
+pub fn bundled_fail_lines() -> Result<Vec<String>, ContentError> {
+    let text = FILES
+        .iter()
+        .find(|(file, _)| *file == FAIL_LINES)
+        .ok_or_else(|| err(FAIL_LINES, "파일이 없습니다"))?
+        .1;
+    yaml(FAIL_LINES, text)
+}
 
 pub fn bundled_tracks() -> Result<Vec<Track>, ContentError> {
     load_tracks(FILES)
@@ -216,7 +274,10 @@ pub fn load_tracks(files: &[(&str, &str)]) -> Result<Vec<Track>, ContentError> {
 
     let (mut ids, mut card_ids) = (HashSet::new(), HashSet::new());
     for &(file, text) in files {
-        let Some(rest) = file.strip_prefix("missions/").filter(|_| file != TRACKS) else {
+        let Some(rest) = file
+            .strip_prefix("missions/")
+            .filter(|_| file != TRACKS && file != FAIL_LINES)
+        else {
             continue;
         };
         let (track, id) = rest
@@ -254,12 +315,12 @@ pub fn load_tracks(files: &[(&str, &str)]) -> Result<Vec<Track>, ContentError> {
             .iter()
             .any(|m| (m.placement && mission.placement) || m.order == mission.order)
         {
-            return Err(err(file, "order나 확인 미션이 겹칩니다"));
+            return Err(err(file, "order나 보스가 겹칩니다"));
         }
         track.missions.push(mission);
     }
     for track in &mut tracks {
-        track.missions.sort_by_key(|m| (!m.placement, m.order));
+        track.missions.sort_by_key(|m| (m.placement, m.order));
     }
     Ok(tracks)
 }
@@ -355,10 +416,20 @@ cards: [{ id: card, title: 카드, body: 본문 }]
         assert_eq!(ids, ["terminal", "logs", "web", "sqli"]);
         assert!(tracks[1..].iter().all(|t| t.missions.is_empty()));
         let terminal = &tracks[0].missions;
-        assert!(terminal[0].placement);
-        assert!(terminal[1..].iter().all(|m| !m.placement));
-        assert!((5..=6).contains(&(terminal.len() - 1)));
-        assert_eq!(terminal[1].id, "terminal-first-steps");
+        assert_eq!(terminal.len(), 8);
+        let (boss, stages) = terminal.split_last().unwrap();
+        assert!(boss.placement);
+        assert!(stages.iter().all(|m| !m.placement));
+        assert_eq!(stages[0].id, "terminal-first-steps");
+        assert_eq!(stages[6].id, "terminal-pipes");
+        assert_eq!(boss.id, "terminal-hoodinal");
+        assert_eq!(boss.fail_lines.len(), 5);
+        let lines: HashSet<_> = bundled_fail_lines()
+            .unwrap()
+            .into_iter()
+            .chain(boss.fail_lines.clone())
+            .collect();
+        assert_eq!(lines.len(), 55, "실패 멘트는 겹치지 않아야 한다");
         assert!(
             terminal
                 .iter()
@@ -369,12 +440,17 @@ cards: [{ id: card, title: 카드, body: 본문 }]
     /// 정답 힌트를 차례로 치면 모든 번들 미션이 끝나고, 시작하자마자 달성되는 목표는 없다.
     #[test]
     fn every_bundled_mission_is_solved_by_its_answers() {
-        for m in bundled_tracks().unwrap().iter().flat_map(|t| &t.missions) {
+        let tracks = bundled_tracks().unwrap();
+        for m in tracks
+            .iter()
+            .flat_map(|t| &t.missions)
+            .filter(|m| !m.placement)
+        {
             let mut s = session(m);
             s.run("help");
             assert!(s.goals().iter().all(|g| !g), "{}: 시작부터 달성", m.id);
             for (i, goal) in m.goals.iter().enumerate() {
-                for line in &goal.hint.answer {
+                for line in &goal.hint.as_ref().unwrap().answer {
                     s.run(line);
                 }
                 assert!(
@@ -385,6 +461,53 @@ cards: [{ id: card, title: 카드, body: 본문 }]
                 );
             }
             assert!(s.is_complete(), "{}", m.id);
+        }
+    }
+
+    /// 보스를 처음부터 끝까지 푼다. 중간에 지켜야 할 파일을 잃지 않는다.
+    #[test]
+    fn hoodinal_can_be_solved() {
+        let tracks = bundled_tracks().unwrap();
+        let boss = tracks[0].missions.last().unwrap();
+        let mut s = session(boss);
+        assert!(s.goals_now().iter().all(|g| !g));
+        for line in [
+            "ls -a /srv/site/uploads",
+            "ls -l /srv/site",
+            "ls -a /tmp",
+            "grep sync /srv/site/logs/access.log",
+            "mkdir evidence",
+            "cp /srv/site/logs/access.log evidence/",
+            "mv /srv/site/uploads/.sync.sh evidence/",
+            "chmod 600 evidence/.sync.sh",
+            "echo 203.0.113.66 > evidence/report.txt",
+            "grep 203.0.113.66 evidence/access.log | wc -l >> evidence/report.txt",
+            "chmod 644 /srv/site/index.html /srv/site/menu.txt",
+            "chmod 600 /srv/site/config.env",
+            "rm -r /tmp/.x11-cache",
+        ] {
+            assert!(!s.run(line).failed, "{line}");
+            assert!(boss.kept_texts().all(|t| s.holds_text(t)), "{line}");
+        }
+        assert_eq!(s.goals_now(), [true; 7]);
+        // 되돌리면 "지금" 판정은 미달이다.
+        s.run("chmod 666 /srv/site/menu.txt");
+        assert!(!s.goals_now()[4]);
+    }
+
+    #[test]
+    fn hoodinal_losing_kept_files_is_detected() {
+        let tracks = bundled_tracks().unwrap();
+        let boss = tracks[0].missions.last().unwrap();
+        for line in [
+            "rm /srv/site/logs/access.log",
+            "echo x > /srv/site/index.html",
+            "rm -r /srv/site/uploads",
+            "mv /srv/site/menu.txt /srv/site/config.env",
+        ] {
+            let mut s = session(boss);
+            s.run(line);
+            assert!(!boss.kept_texts().all(|t| s.holds_text(t)), "{line}");
         }
     }
 

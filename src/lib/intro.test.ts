@@ -27,7 +27,7 @@ it("좁으면 작은 로고를 쓴다", () => {
   expect(text).not.toContain("█");
 });
 
-it("스테이지 박스의 모든 줄은 폭이 같고, 확인 미션은 BOSS STAGE다", () => {
+it("스테이지 박스의 모든 줄은 폭이 같고, 보스는 BOSS STAGE다", () => {
   for (const [stage, label] of [
     [1, "STAGE 01"],
     [0, "BOSS STAGE"],

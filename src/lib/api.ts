@@ -25,15 +25,17 @@ export interface Mission {
   id: string;
   title: string;
   minutes: number;
-  /** 확인 미션: 통과하면 트랙 전체를 건너뛴다. */
+  /** 보스: 일반 미션을 모두 끝내야 열린다. */
   placement: boolean;
+  /** 보스 이름. */
+  name?: string | null;
   cards: Card[];
 }
 export interface Track {
   id: string;
   title: string;
   description: string;
-  /** 확인 미션이 맨 앞. 비어 있으면 준비 중. */
+  /** 보스가 맨 뒤. 비어 있으면 준비 중. */
   missions: Mission[];
 }
 export interface Completion {
@@ -62,6 +64,8 @@ export interface MissionStarted {
   done: boolean[];
   prompt: string;
   nudge: string;
+  /** 보스: 힌트·목표 달성 표시가 없고 `checkMission`으로 채점한다. */
+  placement: boolean;
   /** 저장된 진행을 이어 받았다(시작 연출 생략). */
   resumed: boolean;
   /** 이어 받은 입력과 그때의 출력. */
@@ -85,7 +89,13 @@ export interface MissionReply {
   mistake: string | null;
   /** 이번 입력으로 끝냈을 때만 있다. */
   result: MissionResult | null;
+  /** 보스: 이번 입력으로 되돌릴 수 없는 실수를 했다. */
+  gameOver: boolean;
 }
+export type Checked =
+  | { type: "cleared"; result: MissionResult }
+  /** 새 환경에서 처음부터. */
+  | { type: "failed"; line: string; restarted: MissionStarted };
 export interface Hint {
   /** 목표 순번(0부터) */
   goal: number;
@@ -101,6 +111,7 @@ export const startMission = (missionId: string) =>
 export const missionInput = (session: string, line: string) =>
   invoke<MissionReply>("mission_input", { session, line });
 export const missionHint = (session: string) => invoke<Hint | null>("mission_hint", { session });
+export const checkMission = (session: string) => invoke<Checked>("check_mission", { session });
 export const resetMission = (session: string) =>
   invoke<MissionStarted>("reset_mission", { session });
 export const stopMission = (session: string) => invoke<void>("stop_mission", { session });

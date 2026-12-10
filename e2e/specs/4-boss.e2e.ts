@@ -1,0 +1,94 @@
+import { $, expect } from "@wdio/globals";
+import { go, run, send, shot, skipPluginWait, terminalReady, trackCount } from "../helpers";
+
+const BOSS = 'a[href="/missions/terminal-hoodinal"]';
+
+// STAGE 01~07의 정답. 뒤의 spec들이 열린 미션을 쓰므로 여기서 전부 끝낸다.
+const STAGES = [
+  ["whoami", "ls", "cat welcome.txt"],
+  ["cd ~/Downloads", "cat .whisper", "cd /tmp"],
+  ["mkdir Documents/reports", "mv Downloads/report.txt Documents/reports/"].concat(
+    "echo done > Documents/reports/memo.txt",
+  ),
+  [
+    "cp Documents/ledger.txt Documents/ledger.bak",
+    "rm Downloads/junk.tmp",
+    "rm -r Downloads/cache",
+  ],
+  ["echo plan.txt > answer.txt", "echo root > owner.txt"],
+  ["chmod 600 secret.txt", "chmod 644 plan.txt", "chmod u+x hello.sh"],
+  ["grep fail visitors.log > fails.txt", "grep fail visitors.log | wc -l > count.txt"].concat(
+    "echo done >> memo.txt",
+  ),
+];
+
+const SOLUTION = [
+  "mkdir evidence",
+  "cp /srv/site/logs/access.log evidence/",
+  "mv /srv/site/uploads/.sync.sh evidence/",
+  "chmod 600 evidence/.sync.sh",
+  "echo 203.0.113.66 > evidence/report.txt",
+  "grep 203.0.113.66 evidence/access.log | wc -l >> evidence/report.txt",
+  "chmod 644 /srv/site/index.html /srv/site/menu.txt",
+  "chmod 600 /srv/site/config.env",
+  "rm -r /tmp/.x11-cache",
+];
+
+describe("보스 HOODINAL", () => {
+  before(skipPluginWait);
+
+  it("전체 초기화(2단계 확인)하면 첫 실행 화면으로 돌아가고 보스는 잠긴다", async () => {
+    await go("설정");
+    await $("button=전체 초기화").click();
+    await $("button=계속").click();
+    await $("button=모두 삭제").click();
+    await expect($("button=전체 초기화")).toBeDisplayed();
+    await go("미션");
+    expect(await trackCount("터미널")).toBe("0/7");
+    await expect($(BOSS)).not.toExist();
+    await go("홈");
+    await expect($("button=첫 미션 시작")).toBeDisplayed();
+  });
+
+  it("STAGE 07까지 다 깨면 보스가 열린다", async () => {
+    await $("button=첫 미션 시작").click();
+    for (const [i, commands] of STAGES.entries()) {
+      await expect($(`p=STAGE 0${i + 1}`)).toBeDisplayed();
+      await terminalReady();
+      for (const cmd of commands) await run(cmd);
+      await $("a=다음 미션").click();
+    }
+    await expect($("p=BOSS STAGE · HOODINAL")).toBeDisplayed();
+    await terminalReady();
+    await expect($("button=힌트 보기")).not.toExist();
+    await shot("boss");
+  });
+
+  it("덜 풀고 확인하면 실패 멘트와 함께 새 환경이 된다", async () => {
+    await run("mkdir evidence");
+    await $("button=확인").click();
+    await expect($('[data-testid="hoodman-reaction"]')).toBeDisplayed();
+    await terminalReady();
+    await run("ls");
+    await expect($(".xterm-rows")).not.toHaveText(expect.stringContaining("evidence\n"));
+    await shot("boss-fail");
+  });
+
+  it("증거를 지우면 게임오버, 처음부터 다시 할 수 있다", async () => {
+    await send("rm /srv/site/logs/access.log");
+    await expect($("h2=GAME OVER")).toBeDisplayed();
+    await shot("boss-game-over");
+    await $("button=처음부터 다시").click();
+    await terminalReady();
+  });
+
+  it("다 풀고 확인하면 혼자 격파로 남는다", async () => {
+    for (const cmd of SOLUTION) await run(cmd);
+    await $("button=확인").click();
+    await expect($("h2=혼자 격파")).toBeDisplayed();
+    await shot("boss-clear");
+    await go("미션");
+    expect(await trackCount("터미널")).toBe("7/7");
+    await expect($(BOSS)).toHaveText(expect.stringContaining("혼자 완료"));
+  });
+});
