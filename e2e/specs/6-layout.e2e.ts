@@ -48,6 +48,7 @@ describe("반응형·한글 폭·화면 검수", () => {
     for (const [width, height, name] of [
       [1440, 900, "mission-1440"],
       [1024, 768, "mission-1024"],
+      [900, 668, "mission-min"], // 최소 창 900×640 + macOS 제목 표시줄 28
       [760, 720, "mission-760"],
       [640, 480, "mission-640"],
     ] as const) {
@@ -60,6 +61,13 @@ describe("반응형·한글 폭·화면 검수", () => {
       if (height >= 600) await expect($("li*=memo.txt")).toBeDisplayedInViewport();
       await shot(name);
     }
+  });
+
+  it("레일은 숨겼다가 제목 바 버튼으로 다시 연다", async () => {
+    await $('button[aria-label="메뉴 접기"]').click();
+    await expect($('nav[aria-label="주 메뉴"]')).not.toBeDisplayed();
+    await $('button[aria-label="메뉴 펼치기"]').click();
+    await expect($('nav[aria-label="주 메뉴"]')).toBeDisplayed();
   });
 
   it("Cmd +로 가장 크게 해도 깨지지 않는다", async () => {

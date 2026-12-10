@@ -10,7 +10,7 @@
   },
   "app": {
     "windows": [
-      { "title": "Hood", "width": 1200, "height": 800, "minWidth": 640, "minHeight": 480 }
+      { "title": "Hood", "width": 1200, "height": 800, "minWidth": 900, "minHeight": 640 }
     ],
     "security": {
       "csp": "default-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost",

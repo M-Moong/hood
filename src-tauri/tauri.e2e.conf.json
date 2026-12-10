@@ -5,8 +5,8 @@
         "title": "Hood",
         "width": 1200,
         "height": 800,
-        "minWidth": 640,
-        "minHeight": 480,
+        "minWidth": 900,
+        "minHeight": 640,
         "visible": false
       }
     ],

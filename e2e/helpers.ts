@@ -25,7 +25,7 @@ const menu = {
   설정: "/settings",
 } as const;
 
-/** 사이드바는 접혀 있을 수 있어 글자 대신 주소로 고른다. */
+/** 사이드바 라벨은 짧게 줄여 쓰므로 글자 대신 주소로 고른다. */
 export async function go(label: keyof typeof menu) {
   await $(`nav[aria-label="주 메뉴"] a[href="${menu[label]}"]`).click();
   await expect($("h1")).toHaveText(label);

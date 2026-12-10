@@ -10,6 +10,7 @@ export const ko = {
     collapse: "메뉴 접기",
     expand: "메뉴 펼치기",
   },
+  navShort: { home: "홈", missions: "미션", codex: "도감", progress: "진행", settings: "설정" },
   common: {
     loading: "불러오는 중…",
     loadError: "불러오지 못했습니다.",
