@@ -8,6 +8,14 @@
   unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7AF;
 }
 
+/* 터미널의 DOM 렌더러는 상자 문자도 글꼴로 그려, 줄 높이보다 짧으면 세로선이 점선이 된다. 홑선만 키운다(로고의 겹선·블록은 그대로). */
+@font-face {
+  font-family: "HoodBox";
+  src: local("Menlo");
+  size-adjust: 135%;
+  unicode-range: U+2500-254F;
+}
+
 /* 디자인 토큰: docs/DESIGN_SYSTEM.md §3. 보라빛 검정 surface + 진홍 accent. */
 :root {
   /* 표면 단계: bg(바탕) < panel(카드·사이드바·제목 바) < raised(hover·선택) < overlay(팝업·트랙). */
