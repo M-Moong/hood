@@ -44,7 +44,7 @@ describe("첫 실행", () => {
     await go("홈");
     await $("a=이어하기").click();
     await terminalReady();
-    await run("echo 이어하기확인");
+    await run("echo resume-check");
   });
 
   // 서비스가 앱을 한 번만 띄우므로 프로세스를 끈다. 다음 spec 시작 때 서비스가 같은 데이터 폴더로 다시 띄운다.

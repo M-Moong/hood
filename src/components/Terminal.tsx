@@ -1,7 +1,8 @@
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal as XTerm } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ko } from "@/i18n/ko";
 import type { LogEntry } from "@/lib/api";
 import { introSteps } from "@/lib/intro";
 import { cells, emptyEditor, feed, paintPrompt } from "@/lib/lineEditor";
@@ -28,12 +29,27 @@ interface Props {
 
 const toTerminal = (s: string) => s.replace(/\r?\n/g, "\r\n");
 const CLEAR = "\x1b[2J\x1b[3J\x1b[H";
+const HANGUL = /\p{Script=Hangul}/u;
+const TOAST_MS = 3000;
 
 /** xterm.js 가상 터미널. 장식 틀 없이 부모를 꽉 채운다. 입력 편집은 `lineEditor`, 명령 해석은 Rust 시뮬레이터. */
 export function Terminal({ label, title, resumed, log, prompt, fontSize, run }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<{ term: XTerm; fit: FitAddon }>(null);
   const latest = useRef(run);
+  // 한글을 칠 때마다 새 객체를 넣어 타이머를 갱신한다. 토스트가 떠 있는 동안은 문구를 바꾸지 않는다.
+  const [toast, setToast] = useState<{ text: string } | null>(null);
+  const turn = useRef(0);
+  const warnHangul = () =>
+    setToast((t) => ({
+      text: t?.text ?? ko.mission.hangul[turn.current++ % ko.mission.hangul.length]!,
+    }));
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [toast]);
   useEffect(() => {
     latest.current = run;
   });
@@ -130,7 +146,20 @@ export function Terminal({ label, title, resumed, log, prompt, fontSize, run }: 
       next();
     }
 
+    // 한글은 어느 길로 오든 명령 줄에 넣지 않는다. macOS 웹뷰의 한글 입력기는 composition 이벤트 없이
+    // input만 내기도 해서(screenReaderMode의 xterm은 이를 버린다) 여기서 직접 알아챈다.
+    // 조합 글자가 커서 위에 겹쳐 보이지 않게 compositionupdate는 xterm에 넘기지 않는다.
+    const hangul = (e: Event) => {
+      if (!HANGUL.test((e as InputEvent).data ?? "")) return;
+      if (e.type === "compositionupdate") e.stopPropagation();
+      warnHangul();
+    };
+    el.addEventListener("input", hangul, true);
+    el.addEventListener("compositionupdate", hangul, true);
+
     const data = term.onData(async (input) => {
+      // 조합 완료·붙여넣기가 여기로 온다.
+      if (HANGUL.test(input)) return warnHangul();
       if (busy || steps.length) return;
       const r = feed(editor, input, current);
       editor = r.editor;
@@ -162,6 +191,8 @@ export function Terminal({ label, title, resumed, log, prompt, fontSize, run }: 
     return () => {
       disposed = true;
       stopWaiting();
+      el.removeEventListener("input", hangul, true);
+      el.removeEventListener("compositionupdate", hangul, true);
       view.current = null;
       resize.disconnect();
       data.dispose();
@@ -173,8 +204,16 @@ export function Terminal({ label, title, resumed, log, prompt, fontSize, run }: 
 
   // 여백은 바깥에 둔다. FitAddon이 안쪽 상자 높이로 줄 수를 세므로 마지막 줄이 잘리지 않는다.
   return (
-    <div role="group" aria-label={label} className="h-full w-full bg-bg py-2 pr-1 pl-3">
+    <div role="group" aria-label={label} className="relative h-full w-full bg-bg py-2 pr-1 pl-3">
       <div ref={host} className="h-full w-full overflow-hidden" />
+      {/* 오른쪽 아래: 왼쪽에서 시작하는 명령 줄을 가리지 않는다. */}
+      <div role="status" className="pointer-events-none absolute right-3 bottom-2 z-10 max-w-[80%]">
+        {toast && (
+          <p className="m-0 rounded-md border border-border border-l-[3px] border-l-accent bg-panel px-3 py-2 text-primary">
+            {toast.text}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

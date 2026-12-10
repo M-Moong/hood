@@ -26,12 +26,12 @@ describe("같은 데이터 폴더로 다시 실행", () => {
     await go("홈");
     await $("a=이어하기").click();
     await terminalReady();
-    await expect(term()).toHaveText(expect.stringContaining("echo 이어하기확인"));
+    await expect(term()).toHaveText(expect.stringContaining("echo resume-check"));
     await expect(term()).not.toHaveText(expect.stringContaining("connecting"));
     await shot("resume-after-restart");
     await browser.keys([Key.ArrowUp]);
     await expect(term()).toHaveText(
-      expect.stringMatching(/\$\s+echo 이어하기확인[\s\S]*\$\s+echo 이어하기확인/),
+      expect.stringMatching(/\$\s+echo resume-check[\s\S]*\$\s+echo resume-check/),
     );
     await browser.keys([Key.Ctrl, "c"]);
   });

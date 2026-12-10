@@ -59,6 +59,11 @@ export const ko = {
     hidePanel: "안내 접기",
     showPanel: "안내 펼치기",
     terminal: "가상 터미널",
+    hangul: [
+      "후훗, 해커가 한글이라니. 가소롭군… 한/영 키부터 눌러라.",
+      "큭, 셸이 네 모국어까지 알아들을 줄 알았나? 한/영 키다.",
+      "크크, 그 주문은 여기서 안 통한다. 영문으로 바꾸고 다시 쳐라.",
+    ],
     goals: "목표",
     goalsCount: (done: number, total: number) => `목표 ${done}/${total}`,
     achieved: "달성",
