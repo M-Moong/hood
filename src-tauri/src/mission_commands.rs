@@ -4,12 +4,23 @@ use crate::commands::{AppState, storage};
 use core_content::{Card, Mission, Track};
 use core_lab_env::{EnvConfig, EnvError, LabEnv, View};
 use core_progress::Completion;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::sync::{Mutex, MutexGuard};
 use tauri::State;
 
 /// 정답 명령까지 연 힌트 단계.
 const ANSWER: u8 = 3;
+
+/// 저장하는 입력 줄 수 상한.
+// shortcut: 넘으면 저장을 버리고 다음에는 새로 시작한다. 미션이 이보다 길어지면 상태 스냅샷으로 바꾼다.
+const MAX_SAVED_LINES: usize = 1000;
+
+/// 이어하기용 저장값. 시뮬레이션은 결정적이라 입력 줄을 다시 실행하면 화면과 상태가 함께 복원된다.
+#[derive(Default, Serialize, Deserialize)]
+struct Saved {
+    lines: Vec<String>,
+    hints: Vec<u8>,
+}
 
 /// 진행 중인 미션 하나(환경은 동시에 하나뿐이다).
 struct Run {
@@ -18,6 +29,8 @@ struct Run {
     done: Vec<bool>,
     /// 목표별로 연 힌트 단계(0~3).
     hints: Vec<u8>,
+    /// 지금까지 실행한 입력 줄.
+    lines: Vec<String>,
 }
 
 struct Inner {
@@ -115,6 +128,18 @@ pub struct MissionStarted {
     done: Vec<bool>,
     prompt: String,
     nudge: String,
+    /// 저장된 진행을 이어 받았다(시작 연출 생략).
+    resumed: bool,
+    log: Vec<LogEntry>,
+    hints: Vec<HintView>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct LogEntry {
+    prompt: String,
+    line: String,
+    output: String,
+    clear: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -177,6 +202,32 @@ fn overview(app: &AppState, missions: &MissionState) -> Result<Overview, String>
     })
 }
 
+fn hint_view(m: &Mission, goal: usize, level: u8) -> HintView {
+    let h = &m.goals[goal].hint;
+    let text = match level {
+        1 => h.direction.clone(),
+        2 => h.command.clone(),
+        _ => h.answer.join("\n"),
+    };
+    HintView { goal, level, text }
+}
+
+/// 저장에 실패하면 남은 기록도 지운다: 어긋난 진행 대신 새로 시작한다.
+fn persist(app: &AppState, run: &Run) {
+    let store = app.store();
+    let saved = Saved {
+        lines: run.lines.clone(),
+        hints: run.hints.clone(),
+    };
+    let ok = run.lines.len() <= MAX_SAVED_LINES
+        && serde_json::to_string(&saved)
+            .is_ok_and(|json| store.save_run(&run.mission, &json).is_ok());
+    if !ok {
+        tracing::warn!("미션 진행 저장 실패");
+        let _ = store.delete_run(&run.mission);
+    }
+}
+
 /// 환경을 막 만들었거나 초기화했을 때: 진행 상태를 새로 두고 화면 정보를 돌려준다.
 fn begin(missions: &MissionState, inner: &mut Inner, v: View) -> Result<MissionStarted, String> {
     let m = missions.mission(&v.lab_id)?;
@@ -185,6 +236,7 @@ fn begin(missions: &MissionState, inner: &mut Inner, v: View) -> Result<MissionS
         mission: m.id.clone(),
         done: v.goals.clone(),
         hints: vec![0; m.goals.len()],
+        lines: Vec::new(),
     });
     Ok(MissionStarted {
         session: v.session,
@@ -201,17 +253,81 @@ fn begin(missions: &MissionState, inner: &mut Inner, v: View) -> Result<MissionS
         done: v.goals,
         prompt: v.prompt,
         nudge: m.nudge.clone(),
+        resumed: false,
+        log: Vec::new(),
+        hints: Vec::new(),
     })
 }
 
-fn start(missions: &MissionState, mission_id: &str) -> Result<MissionStarted, String> {
+/// 새 환경을 만들고, 저장된 진행이 있으면 다시 실행해 되살린다.
+fn start(
+    app: &AppState,
+    missions: &MissionState,
+    mission_id: &str,
+) -> Result<MissionStarted, String> {
     let mut inner = missions.lock();
     let v = inner.env.start(mission_id).map_err(code)?;
-    begin(missions, &mut inner, v)
+    let session = v.session.clone();
+    let mut started = begin(missions, &mut inner, v)?;
+    // 못 읽거나 깨진 기록은 없는 것으로 본다.
+    let Some(saved) = app
+        .store()
+        .run(mission_id)
+        .ok()
+        .flatten()
+        .and_then(|json| serde_json::from_str::<Saved>(&json).ok())
+    else {
+        return Ok(started);
+    };
+    let m = missions.mission(mission_id)?;
+    let mut prompt = started.prompt.clone();
+    let mut done = started.done.clone();
+    let mut log = Vec::new();
+    for line in &saved.lines {
+        let Ok(r) = inner.env.input(&session, line) else {
+            break;
+        };
+        done = r.goals;
+        log.push(LogEntry {
+            prompt: std::mem::replace(&mut prompt, r.prompt),
+            line: line.clone(),
+            output: r.output,
+            clear: r.clear,
+        });
+    }
+    // 콘텐츠가 바뀌어 다시 실행할 수 없거나 이미 끝나는 기록은 버리고 처음부터.
+    if log.len() != saved.lines.len()
+        || saved.hints.len() != m.goals.len()
+        || saved.hints.iter().any(|&l| l > ANSWER)
+        || done.iter().all(|&d| d)
+    {
+        let _ = app.store().delete_run(mission_id);
+        let v = inner.env.reset(&session).map_err(code)?;
+        return begin(missions, &mut inner, v);
+    }
+    let run = run_of(&mut inner.run, &session)?;
+    run.done = done.clone();
+    run.hints = saved.hints.clone();
+    run.lines = saved.lines;
+    started.hints = saved
+        .hints
+        .iter()
+        .enumerate()
+        .flat_map(|(goal, &top)| (1..=top).map(move |level| hint_view(m, goal, level)))
+        .collect();
+    started.done = done;
+    started.prompt = prompt;
+    started.resumed = true;
+    started.log = log;
+    Ok(started)
 }
 
-fn reset(missions: &MissionState, session: &str) -> Result<MissionStarted, String> {
+fn reset(app: &AppState, missions: &MissionState, session: &str) -> Result<MissionStarted, String> {
     let mut inner = missions.lock();
+    // 지우지 못하면 환경도 그대로 둔다.
+    if let Some(run) = inner.run.as_ref().filter(|r| r.session == session) {
+        app.store().delete_run(&run.mission).map_err(storage)?;
+    }
     let v = inner.env.reset(session).map_err(code)?;
     begin(missions, &mut inner, v)
 }
@@ -228,6 +344,13 @@ fn input(
     let m = missions.mission(&run.mission)?;
     let progressed = r.goals.iter().zip(&run.done).any(|(now, was)| *now && !was);
     run.done = r.goals.clone();
+    run.lines.push(line.to_string());
+    if run.done.iter().all(|&d| d) {
+        // 끝낸 미션은 다음에 처음부터.
+        let _ = app.store().delete_run(&run.mission);
+    } else {
+        persist(app, run);
+    }
     let result = r.newly_completed.then(|| {
         let assisted = run.hints.contains(&ANSWER);
         let save_failed = app
@@ -262,7 +385,11 @@ fn input(
 }
 
 /// 아직 못 끝낸 첫 목표의 다음 힌트. 더 없으면 `None`.
-fn hint(missions: &MissionState, session: &str) -> Result<Option<HintView>, String> {
+fn hint(
+    app: &AppState,
+    missions: &MissionState,
+    session: &str,
+) -> Result<Option<HintView>, String> {
     let mut inner = missions.lock();
     // 세션 확인과 유휴 만료 연장.
     inner.env.hint(session).map_err(code)?;
@@ -275,17 +402,8 @@ fn hint(missions: &MissionState, session: &str) -> Result<Option<HintView>, Stri
         return Ok(None);
     }
     run.hints[goal] += 1;
-    let h = &m.goals[goal].hint;
-    let text = match run.hints[goal] {
-        1 => h.direction.clone(),
-        2 => h.command.clone(),
-        _ => h.answer.join("\n"),
-    };
-    Ok(Some(HintView {
-        goal,
-        level: run.hints[goal],
-        text,
-    }))
+    persist(app, run);
+    Ok(Some(hint_view(m, goal, run.hints[goal])))
 }
 
 #[tauri::command(async)]
@@ -304,10 +422,11 @@ pub fn mark_intro_seen(app: State<'_, AppState>) -> Result<(), String> {
 /// 새 환경을 만든다. 프런트가 보낸 id는 번들된 미션만 받는다.
 #[tauri::command(async)]
 pub fn start_mission(
+    app: State<'_, AppState>,
     missions: State<'_, MissionState>,
     mission_id: String,
 ) -> Result<MissionStarted, String> {
-    start(&missions, &mission_id)
+    start(&app, &missions, &mission_id)
 }
 
 #[tauri::command(async)]
@@ -322,19 +441,21 @@ pub fn mission_input(
 
 #[tauri::command(async)]
 pub fn mission_hint(
+    app: State<'_, AppState>,
     missions: State<'_, MissionState>,
     session: String,
 ) -> Result<Option<HintView>, String> {
-    hint(&missions, &session)
+    hint(&app, &missions, &session)
 }
 
 /// 환경을 버리고 처음 상태로 다시 만든다.
 #[tauri::command(async)]
 pub fn reset_mission(
+    app: State<'_, AppState>,
     missions: State<'_, MissionState>,
     session: String,
 ) -> Result<MissionStarted, String> {
-    reset(&missions, &session)
+    reset(&app, &missions, &session)
 }
 
 #[tauri::command(async)]
@@ -371,10 +492,10 @@ mod tests {
     #[test]
     fn solving_alone_records_solo_once() {
         let (app, ms) = state();
-        let s = start(&ms, FIRST).unwrap();
+        let s = start(&app, &ms, FIRST).unwrap();
         // 방향·명령 힌트는 "혼자 완료"를 깨지 않는다.
-        assert_eq!(hint(&ms, &s.session).unwrap().unwrap().level, 1);
-        assert_eq!(hint(&ms, &s.session).unwrap().unwrap().level, 2);
+        assert_eq!(hint(&app, &ms, &s.session).unwrap().unwrap().level, 1);
+        assert_eq!(hint(&app, &ms, &s.session).unwrap().unwrap().level, 2);
         let r = solve(&app, &ms, &s.session).result.unwrap();
         assert!(!r.assisted && !r.save_failed);
         assert_eq!(r.explain.len(), 3);
@@ -387,17 +508,17 @@ mod tests {
     #[test]
     fn seeing_an_answer_marks_assisted_until_solved_alone() {
         let (app, ms) = state();
-        let s = start(&ms, FIRST).unwrap();
+        let s = start(&app, &ms, FIRST).unwrap();
         for level in 1..=3 {
-            let h = hint(&ms, &s.session).unwrap().unwrap();
+            let h = hint(&app, &ms, &s.session).unwrap().unwrap();
             assert_eq!((h.goal, h.level), (0, level));
         }
-        assert!(hint(&ms, &s.session).unwrap().is_none());
+        assert!(hint(&app, &ms, &s.session).unwrap().is_none());
         assert!(solve(&app, &ms, &s.session).result.unwrap().assisted);
         assert!(overview(&app, &ms).unwrap().completions[0].assisted);
 
         // 처음부터 다시: 힌트도 처음으로.
-        let again = reset(&ms, &s.session).unwrap();
+        let again = reset(&app, &ms, &s.session).unwrap();
         assert!(again.done.iter().all(|d| !d));
         assert!(!solve(&app, &ms, &again.session).result.unwrap().assisted);
         assert!(!overview(&app, &ms).unwrap().completions[0].assisted);
@@ -406,15 +527,15 @@ mod tests {
     #[test]
     fn hints_follow_the_first_unfinished_goal() {
         let (app, ms) = state();
-        let s = start(&ms, FIRST).unwrap();
+        let s = start(&app, &ms, FIRST).unwrap();
         input(&app, &ms, &s.session, "whoami").unwrap();
-        assert_eq!(hint(&ms, &s.session).unwrap().unwrap().goal, 1);
+        assert_eq!(hint(&app, &ms, &s.session).unwrap().unwrap().goal, 1);
     }
 
     #[test]
     fn mistakes_speak_only_when_defined() {
         let (app, ms) = state();
-        let s = start(&ms, FIRST).unwrap();
+        let s = start(&app, &ms, FIRST).unwrap();
         let r = input(&app, &ms, &s.session, "sl").unwrap();
         assert!(r.failed && r.mistake.is_some());
         let r = input(&app, &ms, &s.session, "nope").unwrap();
@@ -426,9 +547,9 @@ mod tests {
     #[test]
     fn missions_start_clean_and_reject_bad_ids() {
         let (app, ms) = state();
-        let a = start(&ms, FIRST).unwrap();
+        let a = start(&app, &ms, FIRST).unwrap();
         input(&app, &ms, &a.session, "touch leftover").unwrap();
-        let b = start(&ms, "terminal-paths").unwrap();
+        let b = start(&app, &ms, "terminal-paths").unwrap();
         assert!(
             !input(&app, &ms, &b.session, "ls")
                 .unwrap()
@@ -439,13 +560,51 @@ mod tests {
             input(&app, &ms, &a.session, "ls").unwrap_err(),
             "unknown_session"
         );
-        assert_eq!(hint(&ms, &a.session).unwrap_err(), "unknown_session");
-        assert_eq!(start(&ms, "../../etc").unwrap_err(), "unknown_lab");
+        assert_eq!(hint(&app, &ms, &a.session).unwrap_err(), "unknown_session");
+        assert_eq!(start(&app, &ms, "../../etc").unwrap_err(), "unknown_lab");
         assert_eq!(input(&app, &ms, "../x", "ls").unwrap_err(), "invalid_input");
         assert_eq!(
             input(&app, &ms, &b.session, &"a".repeat(5000)).unwrap_err(),
             "invalid_input"
         );
         assert!(!overview(&app, &ms).unwrap().intro_seen);
+    }
+
+    #[test]
+    fn resume_replays_state_and_reset_forgets() {
+        let (app, ms) = state();
+        let s = start(&app, &ms, FIRST).unwrap();
+        assert!(!s.resumed);
+        input(&app, &ms, &s.session, "whoami").unwrap();
+        input(&app, &ms, &s.session, "touch made").unwrap();
+        for _ in 0..3 {
+            hint(&app, &ms, &s.session).unwrap();
+        }
+
+        let again = start(&app, &ms, FIRST).unwrap();
+        assert!(again.resumed);
+        assert_eq!(again.done, [true, false, false]);
+        assert_eq!(again.log.len(), 2);
+        assert_eq!(again.log[0].line, "whoami");
+        assert_eq!(again.hints.len(), 3);
+        assert!(
+            input(&app, &ms, &again.session, "ls")
+                .unwrap()
+                .output
+                .contains("made")
+        );
+        // 이어 받아도 정답을 본 기록은 남는다.
+        let r = input(&app, &ms, &again.session, "cat welcome.txt").unwrap();
+        assert!(r.result.unwrap().assisted);
+        // 끝낸 미션은 처음부터.
+        let done = start(&app, &ms, FIRST).unwrap();
+        assert!(!done.resumed);
+
+        input(&app, &ms, &done.session, "whoami").unwrap();
+        reset(&app, &ms, &done.session).unwrap();
+        assert!(!start(&app, &ms, FIRST).unwrap().resumed);
+
+        app.store().save_run(FIRST, "broken").unwrap();
+        assert!(!start(&app, &ms, FIRST).unwrap().resumed);
     }
 }

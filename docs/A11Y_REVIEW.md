@@ -9,10 +9,10 @@
 | 포커스 순서 | 사이드바 5개 → 본문. 매번 사이드바를 지나야 함 | 본문으로 건너뛰기 버튼 추가(`Layout`; 링크는 WebDriver Enter에 반응하지 않아 버튼), `<main>`에 포커스 이동 |
 | 보이는 포커스 | 버튼·사이드바·카드 링크는 있음. 뒤로 가기 링크, `pre`(tabIndex 0), 제목 등은 브라우저 기본에 의존 | `index.css`에 전역 `:focus-visible` 2px 진홍 윤곽선 |
 | 터미널 창 버튼 | 신호등 3개는 `button`+`aria-label`, 크게 보기 중 Esc 복귀, 시작 연출은 아무 키로 건너뜀·reduced-motion 생략 | 단위 테스트로 검증 |
-| xterm 탈출 | xterm이 Tab을 입력으로 삼켜 Tab으로는 못 나옴. Esc → 목표 제목으로 포커스 이동은 이미 있음 | 유지. 안내 문구(`terminalHelp`) 있음. E2E로 검증 |
+| xterm 탈출 | Tab 완성이 없어 Tab·Shift+Tab을 브라우저에 맡김. Esc 탈출은 없앰 | E2E로 검증 |
 | 다이얼로그 | 모달 다이얼로그 없음(초기화·전체 삭제는 인라인 확인 칸, 취소에 `autoFocus`). 포커스 가두기 불필요 | 확인 칸에서 Esc로 취소, 취소 후 처음 누른 버튼으로 포커스 복귀(`Lab`, `Progress`) |
 | 실습 3개 끝까지 | 터미널 2개: 입력은 xterm, 힌트·초기화는 버튼. SQLi: 폼·버튼·토글 모두 네이티브 요소 | 막히는 곳 없음 |
-| E2E | — | `e2e/specs/5-keyboard.e2e.ts`: 건너뛰기 → 터미널 Esc → Tab으로 초기화 버튼 → Enter → Esc 복귀 |
+| E2E | — | `e2e/specs/5-keyboard.e2e.ts`: 건너뛰기 → 터미널 Shift+Tab → 초기화 버튼 → Enter → Esc 복귀 |
 
 ## 색 대비 (WCAG AA: 글자 4.5:1, UI 3:1)
 

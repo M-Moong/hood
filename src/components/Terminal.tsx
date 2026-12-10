@@ -1,7 +1,10 @@
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal as XTerm } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ko } from "@/i18n/ko";
+import type { LogEntry } from "@/lib/api";
+import { introSteps } from "@/lib/intro";
 import { cells, emptyEditor, feed, paintPrompt } from "@/lib/lineEditor";
 
 export interface TerminalReply {
@@ -13,24 +16,42 @@ export interface TerminalReply {
 
 interface Props {
   label: string;
-  banner: string;
+  /** 시작 연출에 타자 치듯 찍는 제목. */
+  title: string;
+  /** 이어 받은 진행: 연출 없이 `log`를 다시 그린다. */
+  resumed: boolean;
+  log: LogEntry[];
   prompt: string;
   fontSize: number;
   /** 명령 한 줄을 처리해 화면에 쓸 출력을 돌려준다. */
   run: (line: string) => Promise<TerminalReply>;
-  /** Esc를 눌렀을 때(키보드 사용자가 터미널 밖으로 나가는 길). */
-  onExit: () => void;
 }
 
 const toTerminal = (s: string) => s.replace(/\r?\n/g, "\r\n");
+const CLEAR = "\x1b[2J\x1b[3J\x1b[H";
+const HANGUL = /\p{Script=Hangul}/u;
+const TOAST_MS = 3000;
 
 /** xterm.js 가상 터미널. 장식 틀 없이 부모를 꽉 채운다. 입력 편집은 `lineEditor`, 명령 해석은 Rust 시뮬레이터. */
-export function Terminal({ label, banner, prompt, fontSize, run, onExit }: Props) {
+export function Terminal({ label, title, resumed, log, prompt, fontSize, run }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<{ term: XTerm; fit: FitAddon }>(null);
-  const latest = useRef({ run, onExit });
+  const latest = useRef(run);
+  // 한글을 칠 때마다 새 객체를 넣어 타이머를 갱신한다. 토스트가 떠 있는 동안은 문구를 바꾸지 않는다.
+  const [toast, setToast] = useState<{ text: string } | null>(null);
+  const turn = useRef(0);
+  const warnHangul = () =>
+    setToast((t) => ({
+      text: t?.text ?? ko.mission.hangul[turn.current++ % ko.mission.hangul.length]!,
+    }));
+
   useEffect(() => {
-    latest.current = { run, onExit };
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [toast]);
+  useEffect(() => {
+    latest.current = run;
   });
 
   useEffect(() => {
@@ -71,23 +92,75 @@ export function Terminal({ label, banner, prompt, fontSize, run, onExit }: Props
     fit.fit();
     term.focus();
     view.current = { term, fit };
-    term.attachCustomKeyEventHandler((e) => {
-      if (e.type === "keydown" && e.key === "Escape") {
-        term.blur();
-        latest.current.onExit();
-        return false;
-      }
-      return true;
-    });
+    // Tab 완성이 없으므로 Tab은 브라우저에 맡긴다: 키보드 사용자가 터미널 밖으로 나가는 길.
+    term.attachCustomKeyEventHandler((e) => e.key !== "Tab");
 
     let disposed = false;
     let busy = false;
-    let editor = emptyEditor;
     let current = paintPrompt(prompt);
-    term.write(`${toTerminal(banner)}\r\n${current}`);
+    const past = log
+      .map((e) => e.line.trim())
+      .filter((line, i, all) => line && line !== all[i - 1]);
+    let editor = { ...emptyEditor, past, at: past.length };
+
+    // 시작 연출. 끝나기 전에는 입력을 받지 않고, 아무 키나 누르면 남은 것을 한 번에 쓴다.
+    let steps = resumed ? [] : introSteps(term.cols, title, current);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stopWaiting = () => {
+      clearTimeout(timer);
+      window.removeEventListener("keydown", skip, true);
+    };
+    const finish = () => {
+      stopWaiting();
+      term.write(steps.map(([, text]) => text).join(""));
+      steps = [];
+    };
+    const skip = (e: KeyboardEvent) => {
+      // 건너뛰는 키가 터미널에 입력되지 않게 한다. 확대 같은 단축키는 그대로 둔다.
+      if (!e.metaKey && e.target instanceof Node && el.contains(e.target)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      finish();
+    };
+    const next = () => {
+      const step = steps[0];
+      if (!step) return stopWaiting();
+      timer = setTimeout(() => {
+        term.write(step[1]);
+        steps = steps.slice(1);
+        next();
+      }, step[0]);
+    };
+
+    if (resumed) {
+      for (const e of log) {
+        term.write(`${paintPrompt(e.prompt)}${toTerminal(e.line)}\r\n`);
+        term.write(`${e.clear ? CLEAR : ""}${toTerminal(e.output)}`);
+      }
+      term.write(current);
+    } else if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      finish();
+    } else {
+      window.addEventListener("keydown", skip, true);
+      next();
+    }
+
+    // 한글은 어느 길로 오든 명령 줄에 넣지 않는다. macOS 웹뷰의 한글 입력기는 composition 이벤트 없이
+    // input만 내기도 해서(screenReaderMode의 xterm은 이를 버린다) 여기서 직접 알아챈다.
+    // 조합 글자가 커서 위에 겹쳐 보이지 않게 compositionupdate는 xterm에 넘기지 않는다.
+    const hangul = (e: Event) => {
+      if (!HANGUL.test((e as InputEvent).data ?? "")) return;
+      if (e.type === "compositionupdate") e.stopPropagation();
+      warnHangul();
+    };
+    el.addEventListener("input", hangul, true);
+    el.addEventListener("compositionupdate", hangul, true);
 
     const data = term.onData(async (input) => {
-      if (busy) return;
+      // 조합 완료·붙여넣기가 여기로 온다.
+      if (HANGUL.test(input)) return warnHangul();
+      if (busy || steps.length) return;
       const r = feed(editor, input, current);
       editor = r.editor;
       term.write(r.output);
@@ -100,13 +173,13 @@ export function Terminal({ label, banner, prompt, fontSize, run, onExit }: Props
         busy = true;
         let out: TerminalReply;
         try {
-          out = await latest.current.run(r.line);
+          out = await latest.current(r.line);
         } catch {
           out = { output: "", clear: false };
         }
         busy = false;
         if (disposed) return;
-        if (out.clear) term.write("\x1b[2J\x1b[3J\x1b[H");
+        if (out.clear) term.write(CLEAR);
         if (out.output) term.write(toTerminal(out.output));
         current = out.prompt ? paintPrompt(out.prompt) : current;
         term.write(current);
@@ -117,19 +190,30 @@ export function Terminal({ label, banner, prompt, fontSize, run, onExit }: Props
     resize.observe(el);
     return () => {
       disposed = true;
+      stopWaiting();
+      el.removeEventListener("input", hangul, true);
+      el.removeEventListener("compositionupdate", hangul, true);
       view.current = null;
       resize.disconnect();
       data.dispose();
       term.dispose();
     };
-    // banner·prompt·fontSize는 마운트 때 값만 쓴다(글꼴 크기는 위 effect가 바꾼다).
+    // title·log·prompt·fontSize는 마운트 때 값만 쓴다(글꼴 크기는 위 effect가 바꾼다).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // 여백은 바깥에 둔다. FitAddon이 안쪽 상자 높이로 줄 수를 세므로 마지막 줄이 잘리지 않는다.
   return (
-    <div role="group" aria-label={label} className="h-full w-full bg-bg py-2 pr-1 pl-3">
+    <div role="group" aria-label={label} className="relative h-full w-full bg-bg py-2 pr-1 pl-3">
       <div ref={host} className="h-full w-full overflow-hidden" />
+      {/* 오른쪽 아래: 왼쪽에서 시작하는 명령 줄을 가리지 않는다. */}
+      <div role="status" className="pointer-events-none absolute right-3 bottom-2 z-10 max-w-[80%]">
+        {toast && (
+          <p className="m-0 rounded-md border border-border border-l-[3px] border-l-accent bg-panel px-3 py-2 text-primary">
+            {toast.text}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

@@ -36,7 +36,8 @@ const prompts = async () => ((await term().getText()).match(/student@/g) ?? []).
 
 export async function terminalReady() {
   await term().waitForExist({ timeout: 10_000 });
-  await browser.waitUntil(async () => (await prompts()) > 0);
+  // 시작 연출(2~3초)이 끝나야 프롬프트가 나온다.
+  await browser.waitUntil(async () => (await prompts()) > 0, { timeout: 10_000 });
 }
 
 /**

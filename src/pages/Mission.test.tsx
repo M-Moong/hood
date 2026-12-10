@@ -63,6 +63,9 @@ beforeEach(() => {
     done: [false, false],
     prompt: "$ ",
     nudge: "힌트 볼까?",
+    resumed: false,
+    log: [],
+    hints: [],
   });
 });
 afterEach(() => vi.useRealTimers());

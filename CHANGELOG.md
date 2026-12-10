@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- 미션 시작 연출(접속 줄, HOOD 로고, 관문 제목; 아무 키로 건너뜀), 이어하기 때 터미널 내역·명령 기록·시뮬레이션 상태·연 힌트 복원(앱을 껐다 켜도 유지). 터미널 첫 줄 안내와 Esc 탈출은 없애고 Tab·Shift+Tab으로 나간다.
 - `pnpm check`(포맷·린트·타입·clippy·테스트 한 번에), `pnpm release <x.y.z>`, GitHub Actions 릴리스(`main`에서 macOS aarch64·Windows x64 설치 파일, 서명 없음).
 - Rust·pnpm·Node 버전 고정, release 빌드 `lto`·`strip`·`codegen-units=1`.
 - 서명 없는 macOS .dmg 빌드 절차(DEVELOPMENT.md), `pnpm check:no-e2e`가 release 산출물(`target/release/hood`, 번들 .app)도 검사.

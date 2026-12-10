@@ -1,5 +1,4 @@
 import { $, browser, expect } from "@wdio/globals";
-import { Key } from "webdriverio";
 import { go, run, shot, skipPluginWait, term, terminalReady } from "../helpers";
 
 async function resize(width: number, height: number) {
@@ -110,12 +109,12 @@ describe("반응형·한글 폭·화면 검수", () => {
 
   it("한글이 2칸 폭을 거의 채워 글자 사이가 벌어지지 않는다", async () => {
     await resize(1200, 800);
-    await browser.keys([Key.Escape]);
-    await expect(term()).toHaveText(expect.stringContaining("연습"));
+    await run("help");
+    await expect(term()).toHaveText(expect.stringContaining("시뮬레이션"));
     // xterm DOM 렌더러는 한글 글리프가 2칸보다 좁으면 그만큼을 letter-spacing으로 채운다.
     const gap = await browser.execute(() => {
       const span = [...document.querySelectorAll(".xterm-rows span")].find((s) =>
-        s.textContent?.includes("연습"),
+        s.textContent?.includes("시뮬레이션"),
       );
       return parseFloat((span as HTMLElement).style.letterSpacing || "0");
     });

@@ -16,7 +16,7 @@ async function tabTo(text: string) {
 describe("키보드만으로 조작", () => {
   before(skipPluginWait);
 
-  it("건너뛰기 링크·터미널 탈출·확인 칸 Esc가 동작한다", async () => {
+  it("건너뛰기 링크·터미널 탈출(Shift+Tab)·확인 칸 Esc가 동작한다", async () => {
     await $("body").click();
     await tabTo("본문으로 건너뛰기");
     await browser.keys([Key.Enter]);
@@ -29,11 +29,9 @@ describe("키보드만으로 조작", () => {
     await $('a[href="/missions/terminal-first-steps"]').click();
     await terminalReady();
 
-    // 터미널에 포커스가 있는 상태에서 Esc로 나온다.
-    await browser.keys([Key.Escape]);
-    expect(await focused()).toContain("목표");
-
-    await tabTo("처음부터 다시");
+    // 터미널에 포커스가 있는 상태에서 Shift+Tab으로 나온다.
+    for (let i = 0; i < 5 && !(await focused()).startsWith("처음부터 다시"); i++)
+      await browser.keys([Key.Shift, Key.Tab]);
     await browser.keys([Key.Enter]);
     expect(await focused()).toBe("취소");
     await browser.keys([Key.Escape]);
