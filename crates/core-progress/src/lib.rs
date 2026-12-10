@@ -53,10 +53,22 @@ pub enum FontSize {
     XXLarge,
 }
 
+/// 진행 화면 보기: 챕터 카드 / 노드 경로.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ProgressView {
+    #[default]
+    Cards,
+    Path,
+}
+
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Settings {
     pub font_size: FontSize,
+    /// 이 필드가 없던 저장값도 읽는다.
+    #[serde(default)]
+    pub progress_view: ProgressView,
 }
 
 /// 미션 하나의 완료 기록. `at`은 처음 완료한 시각(Unix epoch 밀리초).
@@ -245,6 +257,7 @@ mod tests {
 
     const LARGE: Settings = Settings {
         font_size: FontSize::Large,
+        progress_view: ProgressView::Cards,
     };
 
     #[test]
@@ -255,14 +268,18 @@ mod tests {
         assert!(!store.intro_seen().unwrap());
         store.set_intro_seen().unwrap();
         store.complete_mission("a", true).unwrap();
-        store.set_settings(LARGE).unwrap();
+        let path = Settings {
+            progress_view: ProgressView::Path,
+            ..LARGE
+        };
+        store.set_settings(path).unwrap();
         let first = store.completions().unwrap();
         drop(store);
 
         let store = Store::open(&db).unwrap();
         assert_eq!(store.completions().unwrap(), first);
         assert!(store.intro_seen().unwrap());
-        assert_eq!(store.settings().unwrap(), LARGE);
+        assert_eq!(store.settings().unwrap(), path);
         fs::remove_dir_all(dir).unwrap();
     }
 

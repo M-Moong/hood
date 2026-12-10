@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>진행도 시안 A</title>
+<link rel="stylesheet" href="shell.css">
+<body>
+<script src="shell.js"></script>
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.card.active{border-top:3px solid var(--accent);padding-top:12px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.desc{min-height:3em;word-break:keep-all}
+ol{list-style:none}
+li{display:flex;gap:10px;align-items:center;padding:3px 0;border-top:1px solid var(--border)}
+li div{flex:1;min-width:0;line-height:1.2}li b{display:block;font-size:14px;font-weight:500}
+li.locked b{color:var(--muted)}
+li small{font-size:11px;white-space:nowrap}
+.soon{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-top:1px solid var(--border);color:var(--muted);min-height:8rem}
+.soon svg{width:28px;height:28px}
+</style>
+<script>
+shell(`<div class="grid">
+<section class="card active"><div class="head"><h2>${TERM.title}</h2><span class="sec">3/6</span></div><p class="sec desc">${TERM.desc}</p>${seg()}
+<ol>${STAGES.map(x=>`<li class="${x.s} ${x.boss?"boss":""}">${icon(ICON[x.s])}<div><span class="label">${x.label}</span><b>${x.title}</b></div><small class="${x.s}">${NAME[x.s]}</small></li>`).join("")}</ol></section>
+${SOON.map(([t,d])=>`<section class="card"><div class="head"><h2>${t}</h2><span class="muted">준비 중</span></div><p class="muted desc">${d}</p><div class="seg"><i></i></div><div class="soon">${icon("lock")}준비 중</div></section>`).join("")}
+</div>`);
+</script>

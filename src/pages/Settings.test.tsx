@@ -7,7 +7,7 @@ import { Settings } from "./Settings";
 vi.mock("@/lib/api");
 
 function open() {
-  vi.mocked(api.getSettings).mockResolvedValue({ fontSize: "medium" });
+  vi.mocked(api.getSettings).mockResolvedValue({ fontSize: "medium", progressView: "cards" });
   render(
     <QueryClientProvider client={new QueryClient()}>
       <Settings />

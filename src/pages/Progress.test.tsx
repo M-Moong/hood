@@ -1,0 +1,44 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { vi } from "vitest";
+import * as api from "@/lib/api";
+import { overview } from "@/test/fixtures";
+import { Progress } from "./Progress";
+
+vi.mock("@/lib/api");
+
+function open(done: [string, boolean?][] = []) {
+  vi.mocked(api.getMissions).mockResolvedValue(overview(done));
+  vi.mocked(api.getSettings).mockResolvedValue({ fontSize: "medium", progressView: "cards" });
+  vi.mocked(api.setSettings).mockResolvedValue();
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <Progress />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+test("기본은 카드 보기이고, 경로 보기를 고르면 설정에 저장한다", async () => {
+  open();
+  const path = await screen.findByRole("button", { name: "경로 보기" });
+  await vi.waitFor(() => expect(path).toBeEnabled());
+  expect(screen.getByRole("button", { name: "카드 보기" })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(path);
+  expect(await screen.findByRole("link", { name: "이어하기" })).toHaveAttribute(
+    "href",
+    "/missions/a",
+  );
+  expect(vi.mocked(api.setSettings).mock.calls[0]?.[0]).toEqual({
+    fontSize: "medium",
+    progressView: "path",
+  });
+});
+
+test("격파한 보스에는 CLEAR를 찍고, 준비 중 챕터는 링크가 없다", async () => {
+  open([["p"]]);
+  expect(await screen.findByText("CLEAR")).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "로그 읽기" })).toHaveTextContent("준비 중");
+});

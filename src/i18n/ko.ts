@@ -17,7 +17,7 @@ export const ko = {
   },
   home: {
     resume: "이어하기",
-    allDone: "열린 미션을 모두 마쳤어요. 다음 트랙은 준비 중입니다.",
+    allDone: "열린 미션을 모두 마쳤어요. 다음 챕터는 준비 중입니다.",
   },
   intro: {
     lines: [
@@ -31,8 +31,8 @@ export const ko = {
   track: {
     soon: "준비 중",
     placement: "확인 미션",
-    placementNote: "이미 안다면 도전하세요. 통과하면 트랙을 건너뜁니다.",
-    progress: (title: string) => `${title} 트랙 진행`,
+    placementNote: "이미 안다면 도전하세요. 통과하면 챕터를 건너뜁니다.",
+    progress: (title: string) => `${title} 챕터 진행`,
     count: (done: number, total: number) => `${done}/${total}`,
     status: {
       solo: "혼자 완료",
@@ -41,6 +41,16 @@ export const ko = {
       open: "도전 가능",
       locked: "잠김",
     },
+  },
+  chapter: {
+    label: (n: number) => `CHAPTER ${String(n).padStart(2, "0")}`,
+    view: "보기 방식",
+    cards: "카드 보기",
+    path: "경로 보기",
+    next: "다음 관문",
+    clear: "CLEAR",
+    /** 챕터 id별 보스 이름. 정해지지 않은 챕터는 비워 둔다. */
+    boss: { terminal: "HOODINAL" } as Record<string, string>,
   },
   codex: {
     intro: "미션을 끝낼 때마다 개념 카드가 쌓입니다.",

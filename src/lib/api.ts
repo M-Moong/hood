@@ -6,6 +6,7 @@ export interface AppInfo {
 }
 export interface Settings {
   fontSize: "small" | "medium" | "large" | "xlarge" | "xxlarge";
+  progressView: "cards" | "path";
 }
 
 export const getAppInfo = () => invoke<AppInfo>("app_info");

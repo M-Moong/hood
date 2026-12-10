@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>진행도 시안 B</title>
+<link rel="stylesheet" href="shell.css">
+<body>
+<script src="shell.js"></script>
+<style>
+.track{margin-bottom:24px}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:10px}
+.head .seg{width:12rem;align-self:center;margin-left:auto}
+.stages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:760px){.stages{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1200px){.stages{grid-template-columns:repeat(7,minmax(0,1fr))}}
+.stage{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px;min-height:8.5rem;display:flex;flex-direction:column;gap:2px}
+.stage b{font-size:15px;font-weight:600;word-break:keep-all}
+.stage .state{margin-top:auto;padding-top:10px}
+.stage.solo{border-bottom:3px solid var(--success)}
+.stage.assisted{border-bottom:3px solid var(--warning)}
+.stage.open{border-color:var(--accent);background:var(--raised)}
+.stage.locked{background:transparent}.stage.locked b,.stage.locked .label{color:var(--muted)}
+.stage.boss{border:1px dashed var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.soon{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:10px;border-top:1px solid var(--border);padding-top:16px}
+.soon div{display:flex;gap:10px;color:var(--muted);word-break:keep-all}
+.soon b{color:var(--sec);font-size:14px;display:block}
+</style>
+<script>
+shell(`<section class="track"><div class="head"><h2>${TERM.title}</h2><span class="sec">${TERM.desc}</span>${seg()}<span class="sec">3/6</span></div>
+<div class="stages">${STAGES.map(x=>`<article class="stage ${x.s} ${x.boss?"boss":""}" ${x.boss?`title="${NOTE}"`:""}><span class="label">${x.label}</span><b>${x.title}</b><span class="muted">약 ${x.min}분${x.boss?" · 통과 시 건너뜀":""}</span>${state(x.s)}</article>`).join("")}</div></section>
+<section class="soon">${SOON.map(([t,d])=>`<div>${icon("lock")}<p><b>${t} · 준비 중</b>${d}</p></div>`).join("")}</section>`);
+</script>
