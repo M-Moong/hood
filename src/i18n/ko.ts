@@ -94,15 +94,15 @@ export const ko = {
     restart: "다시 시작",
     inputError: "명령을 처리하지 못했습니다.",
   },
-  progress: {
-    data: "내 데이터",
-    reset: "전체 초기화",
+  reset: {
+    button: "전체 초기화",
+    hint: "미션 진행 기록을 모두 지웁니다. 되돌릴 수 없어요.",
     confirm1: "미션 기록, 개념 도감, 설정을 모두 지웁니다. 계속할까요?",
     confirm2: "마지막 확인입니다. 지운 데이터는 되돌릴 수 없습니다.",
     cancel: "취소",
     continue: "계속",
     deleteAll: "모두 삭제",
-    resetError: "초기화하지 못했습니다.",
+    error: "초기화하지 못했습니다.",
   },
   settings: {
     fontSize: "화면 크기",

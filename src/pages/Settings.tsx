@@ -1,9 +1,66 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRef, useState } from "react";
 import { QueryState } from "@/components/QueryState";
 import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
-import { exportProgress, setSettings, type Settings as Values } from "@/lib/api";
+import { exportProgress, resetAll, setSettings, type Settings as Values } from "@/lib/api";
 import { useSettings } from "@/lib/settings";
+
+function ResetAll() {
+  const client = useQueryClient();
+  const [step, setStep] = useState<0 | 1 | 2>(0);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const cancel = () => {
+    setStep(0);
+    requestAnimationFrame(() => trigger.current?.focus());
+  };
+  const reset = useMutation({
+    mutationFn: resetAll,
+    onSuccess: () => {
+      setStep(0);
+      return client.invalidateQueries();
+    },
+  });
+
+  return (
+    <div className="mt-4 border-t border-border pt-4">
+      <p className="mb-2">{ko.reset.hint}</p>
+      {step === 0 ? (
+        <Button ref={trigger} variant="danger" onClick={() => setStep(1)}>
+          {ko.reset.button}
+        </Button>
+      ) : (
+        // key: 단계마다 새로 그려 취소 버튼에 포커스를 준다(Enter 연타로 삭제되지 않게).
+        <div
+          key={step}
+          role="group"
+          aria-label={ko.reset.button}
+          className="rounded-md border border-danger p-3"
+          onKeyDown={(e) => e.key === "Escape" && cancel()}
+        >
+          <p className="mb-2">{step === 1 ? ko.reset.confirm1 : ko.reset.confirm2}</p>
+          <div className="flex gap-2">
+            <Button variant="ghost" autoFocus onClick={cancel}>
+              {ko.reset.cancel}
+            </Button>
+            {step === 1 ? (
+              <Button onClick={() => setStep(2)}>{ko.reset.continue}</Button>
+            ) : (
+              <Button onClick={() => reset.mutate()} disabled={reset.isPending}>
+                {ko.reset.deleteAll}
+              </Button>
+            )}
+          </div>
+          {reset.isError && (
+            <p role="alert" className="mt-2 text-danger">
+              {ko.reset.error}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function Settings() {
   const client = useQueryClient();
@@ -68,6 +125,7 @@ export function Settings() {
             {ko.settings.exportError}
           </p>
         )}
+        <ResetAll />
       </fieldset>
     </section>
   );

@@ -5,11 +5,12 @@ describe("전체 초기화 후 확인 미션", () => {
   before(skipPluginWait);
 
   it("전체 초기화(2단계 확인)하면 첫 실행 화면으로 돌아간다", async () => {
-    await go("진행도");
+    await go("설정");
     await $("button=전체 초기화").click();
     await $("button=계속").click();
     await $("button=모두 삭제").click();
     await expect($("button=전체 초기화")).toBeDisplayed();
+    await go("진행도");
     expect(await trackCount("터미널")).toBe("0/6");
     await go("홈");
     await expect($("button=첫 미션 시작")).toBeDisplayed();

@@ -35,3 +35,15 @@ test("내보내기에 실패하면 알려 준다", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "JSON 내보내기" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("내보내지 못했습니다.");
 });
+
+test("전체 초기화는 두 번 확인한 뒤에만 지운다", async () => {
+  vi.mocked(api.resetAll).mockResolvedValue();
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "전체 초기화" }));
+  expect(screen.getByRole("button", { name: "취소" })).toHaveFocus();
+  fireEvent.click(screen.getByRole("button", { name: "계속" }));
+  expect(api.resetAll).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "모두 삭제" }));
+  expect(await screen.findByRole("button", { name: "전체 초기화" })).toBeInTheDocument();
+  expect(api.resetAll).toHaveBeenCalledOnce();
+});
