@@ -1,8 +1,10 @@
+import { useQuery } from "@tanstack/react-query";
 import { BookOpen, House, Settings, SquareTerminal, TrendingUp } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useRef } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { ko } from "@/i18n/ko";
+import { getAppInfo } from "@/lib/api";
 import { useApplySettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +20,7 @@ const items: Item[] = [
 
 export function Layout() {
   useApplySettings();
+  const info = useQuery({ queryKey: ["app_info"], queryFn: getAppInfo });
   const main = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
   const inMission = pathname.startsWith("/missions/");
@@ -60,6 +63,15 @@ export function Layout() {
             <span>{short}</span>
           </NavLink>
         ))}
+        {info.data && (
+          <p
+            data-testid="app-info"
+            className="mt-1 shrink-0 text-center text-[0.625rem] leading-tight text-muted"
+          >
+            <span className="block">{info.data.name}</span>
+            <span className="block">v{info.data.version}</span>
+          </p>
+        )}
       </nav>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border bg-panel px-4 sm:px-6">

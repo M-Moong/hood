@@ -14,7 +14,7 @@ describe("첫 실행", () => {
   it("홈에 HoodMan 소개와 앱 버전이 보인다", async () => {
     await expect($("button=첫 미션 시작")).toBeDisplayed();
     await expect($("button=이미 안다면: 확인 미션")).toBeDisplayed();
-    await expect($('[data-testid="app-info"]')).toHaveText(`Hood v${version}`);
+    await expect($('[data-testid="app-info"]')).toHaveText(`Hoodv${version}`);
     await shot("home-first-run");
   });
 

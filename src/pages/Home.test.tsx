@@ -29,7 +29,6 @@ function open(path: string) {
 }
 
 beforeEach(() => {
-  vi.mocked(api.getAppInfo).mockResolvedValue({ name: "Hood", version: "0.1.0" });
   vi.mocked(api.markIntroSeen).mockResolvedValue(undefined);
 });
 
@@ -50,7 +49,6 @@ test("두 번째 실행부터는 이어하기가 다음 미션을 가리킨다",
     "/missions/b",
   );
   expect(screen.getByText("준비 중")).toBeInTheDocument();
-  expect(screen.getByTestId("app-info")).toHaveTextContent("Hood v0.1.0");
 });
 
 test("미션 목록: 잠긴 미션은 링크가 아니고 완료 방식이 보인다", async () => {
