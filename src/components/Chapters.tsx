@@ -1,6 +1,7 @@
-import { Check, DoorClosed, Lock, Skull, SkipForward, SquareTerminal } from "lucide-react";
+import { Check, Lock, SquareTerminal } from "lucide-react";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router";
+import { BossBlock, BossNode } from "@/components/Boss";
 import { ProgressBar } from "@/components/ProgressBar";
 import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
@@ -13,19 +14,15 @@ import { cn } from "@/lib/utils";
 const icons = {
   solo: Check,
   assisted: Check,
-  skipped: SkipForward,
   open: SquareTerminal,
   locked: Lock,
 };
 const tone: Record<Status, string> = {
   solo: "text-success",
   assisted: "text-warning",
-  skipped: "text-muted",
   open: "text-primary",
   locked: "text-muted",
 };
-
-const cleared = (s: Status) => s === "solo" || s === "assisted";
 
 function chapter(track: Track, data: Overview) {
   const state = trackState(track, data.completions);
@@ -56,67 +53,6 @@ function MissionLink({
     <Link to={`/missions/${mission.id}`} className={cn(className, "hover:bg-raised")}>
       {children}
     </Link>
-  );
-}
-
-const Stamp = () => (
-  <span className="shrink-0 -rotate-8 rounded border-2 border-success px-1.5 text-[0.75rem] font-bold tracking-widest text-success">
-    {ko.chapter.clear}
-  </span>
-);
-
-/** 챕터 id별 보스 아이콘. 아직 없는 챕터는 해골. 잠기면 어느 챕터든 닫힌 문. */
-const bossIcons: Record<string, string> = { terminal: "/hoodinal.svg" };
-
-function BossIcon({ id, locked, className }: { id: string; locked: boolean; className: string }) {
-  const src = bossIcons[id];
-  if (!locked && src) return <img src={src} alt="" className={className} />;
-  const Icon = locked ? DoorClosed : Skull;
-  return <Icon className={className} aria-hidden />;
-}
-
-const bossLabel = (
-  <span className="block text-[0.6875rem] font-bold tracking-widest">{ko.mission.boss}</span>
-);
-
-function BossBlock({ track, boss, status }: { track: Track; boss: Mission; status: Status }) {
-  const locked = status === "locked";
-  const done = cleared(status);
-  const name = ko.chapter.boss[track.id];
-  return (
-    <MissionLink
-      mission={boss}
-      status={status}
-      className={cn(
-        "mt-4 flex min-h-24 shrink-0 items-center gap-3 rounded-md border-2 p-3",
-        locked
-          ? "border-border text-muted"
-          : done
-            ? "border-border"
-            : "border-accent shadow-[0_0_14px_-2px] shadow-accent/50",
-      )}
-    >
-      <BossIcon
-        id={track.id}
-        locked={locked}
-        className={cn("size-12 shrink-0", !locked && "text-accent-hover")}
-      />
-      <span className="min-w-0 flex-1">
-        <span className={cn(!locked && "text-accent-hover")}>{bossLabel}</span>
-        {locked ? (
-          <span className="sr-only">{ko.track.status.locked}</span>
-        ) : (
-          <>
-            {name && <span className="block text-[1.125rem] leading-tight font-bold">{name}</span>}
-            <span className="block text-[0.9375rem]">{boss.title}</span>
-            <span className={cn("block", done ? tone[status] : "text-muted")}>
-              {done ? ko.track.status[status] : ko.common.minutes(boss.minutes)}
-            </span>
-          </>
-        )}
-      </span>
-      {done && <Stamp />}
-    </MissionLink>
   );
 }
 
@@ -181,7 +117,16 @@ function ChapterCard({ track, data, n }: { track: Track; data: Overview; n: numb
           );
         })}
       </ol>
-      {boss && <BossBlock track={track} boss={boss} status={status.get(boss.id)!} />}
+      {boss && (
+        // key: 낡은 캐시로 먼저 그린 뒤 상태가 바뀌어도 문 열림을 놓치지 않는다.
+        <BossBlock
+          key={status.get(boss.id)}
+          track={track}
+          boss={boss}
+          status={status.get(boss.id)!}
+          completions={data.completions}
+        />
+      )}
     </section>
   );
 }
@@ -226,6 +171,9 @@ export function ChapterCards({ data }: { data: Overview }) {
   );
 }
 
+const connector =
+  "relative before:absolute before:top-9 before:right-1/2 before:w-full before:border-t-2 first:before:hidden";
+
 /** 경로의 노드 하나. 선은 앞 노드의 가운데에서 이 노드의 가운데까지 긋는다(줄이 바뀌면 가장자리에서 이어진다). */
 function Node({
   mission,
@@ -243,12 +191,7 @@ function Node({
   children: ReactNode;
 }) {
   return (
-    <li
-      className={cn(
-        "relative before:absolute before:top-9 before:right-1/2 before:w-full before:border-t-2 first:before:hidden",
-        line,
-      )}
-    >
+    <li className={cn(connector, line)}>
       <MissionLink
         mission={mission}
         status={status}
@@ -266,10 +209,8 @@ function Node({
 
 function Path({ track, data }: { track: Track; data: Overview }) {
   const { status, stages, boss, current } = chapter(track, data);
-  const bossStatus = boss && status.get(boss.id)!;
-  const name = ko.chapter.boss[track.id];
   return (
-    <ol className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] overflow-hidden">
+    <ol className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] overflow-hidden pt-4">
       {stages.map((m, i) => {
         const s = status.get(m.id)!;
         const Icon = icons[s];
@@ -301,48 +242,16 @@ function Path({ track, data }: { track: Track; data: Overview }) {
           </Node>
         );
       })}
-      {boss && bossStatus && (
-        <Node
-          mission={boss}
-          status={bossStatus}
-          current={boss === current}
-          line="before:border-dashed before:border-border"
-          mark={
-            <span
-              className={cn(
-                "mx-5 grid size-11 rotate-45 place-items-center rounded-md border-2 bg-panel",
-                bossStatus === "locked"
-                  ? "border-border text-muted"
-                  : "border-accent text-accent-hover shadow-[0_0_16px_0] shadow-accent/50",
-              )}
-            >
-              <BossIcon
-                id={track.id}
-                locked={bossStatus === "locked"}
-                className="size-7 -rotate-45"
-              />
-            </span>
-          }
-        >
-          <span className={bossStatus === "locked" ? "text-muted" : "text-accent-hover"}>
-            {bossLabel}
-          </span>
-          {bossStatus === "locked" ? (
-            <span className="sr-only">{ko.track.status.locked}</span>
-          ) : (
-            <>
-              {name && <span className="text-[1rem] font-bold">{name}</span>}
-              <span>{boss.title}</span>
-              {cleared(bossStatus) ? (
-                <Stamp />
-              ) : (
-                <span className="text-[0.6875rem] text-muted">
-                  {ko.common.minutes(boss.minutes)}
-                </span>
-              )}
-            </>
-          )}
-        </Node>
+      {boss && (
+        <li className={cn(connector, "before:border-dashed before:border-border")}>
+          <BossNode
+            key={status.get(boss.id)}
+            track={track}
+            boss={boss}
+            status={status.get(boss.id)!}
+            completions={data.completions}
+          />
+        </li>
       )}
     </ol>
   );

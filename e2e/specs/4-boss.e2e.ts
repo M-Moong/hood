@@ -89,6 +89,6 @@ describe("보스 HOODINAL", () => {
     await shot("boss-clear");
     await go("미션");
     expect(await trackCount("터미널")).toBe("7/7");
-    await expect($(BOSS)).toHaveText(expect.stringContaining("혼자 완료"));
+    await expect($(BOSS)).toHaveText(expect.stringContaining("격파"));
   });
 });

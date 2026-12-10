@@ -3,8 +3,7 @@ import { getMissions, type Completion, type Mission, type Overview, type Track }
 
 export const useMissions = () => useQuery({ queryKey: ["missions"], queryFn: getMissions });
 
-// shortcut: "skipped"는 건너뛰기를 없앤 뒤 쓰지 않는다. 화면 컴포넌트를 다음에 고칠 때 함께 지운다.
-export type Status = "solo" | "assisted" | "skipped" | "open" | "locked";
+export type Status = "solo" | "assisted" | "open" | "locked";
 
 /** 해금 규칙: 일반 미션은 앞 미션을, 보스는 일반 미션을 모두 끝내야 열린다. 진행 수는 일반 미션만 센다. */
 export function trackState(track: Track, completions: Completion[]) {

@@ -1,4 +1,4 @@
-import { Check, Lock, SkipForward, SquareTerminal } from "lucide-react";
+import { Check, Lock, SquareTerminal } from "lucide-react";
 import { Link } from "react-router";
 import { ProgressBar } from "@/components/ProgressBar";
 import { ko } from "@/i18n/ko";
@@ -9,14 +9,12 @@ import { cn } from "@/lib/utils";
 const icons = {
   solo: Check,
   assisted: Check,
-  skipped: SkipForward,
   open: SquareTerminal,
   locked: Lock,
 };
 const tone: Record<Status, string> = {
   solo: "text-success",
   assisted: "text-warning",
-  skipped: "text-muted",
   open: "text-primary",
   locked: "text-muted",
 };
@@ -68,7 +66,11 @@ export function Tracks({ data, compact }: { data: Overview; compact?: boolean })
                           <span className="block text-muted">{ko.track.placementNote}</span>
                         )}
                       </span>
-                      <span className={cn("shrink-0", tone[s])}>{ko.track.status[s]}</span>
+                      <span className={cn("shrink-0", tone[s])}>
+                        {m.placement && (s === "solo" || s === "assisted")
+                          ? ko.track.beaten
+                          : ko.track.status[s]}
+                      </span>
                     </>
                   );
                   const row = "flex items-center gap-3 rounded-md px-2 py-2";

@@ -32,10 +32,11 @@ export const ko = {
     placementNote: "STAGE를 모두 깨면 열려요.",
     progress: (title: string) => `${title} 챕터 진행`,
     count: (done: number, total: number) => `${done}/${total}`,
+    /** 끝낸 보스의 상태 글자. */
+    beaten: "격파",
     status: {
       solo: "혼자 완료",
       assisted: "도움받아 완료",
-      skipped: "건너뜀",
       open: "도전 가능",
       locked: "잠김",
     },
@@ -47,6 +48,7 @@ export const ko = {
     path: "경로 보기",
     next: "다음 관문",
     clear: "CLEAR",
+    challenge: "도전",
     /** 챕터 id별 보스 이름. 정해지지 않은 챕터는 비워 둔다. */
     boss: { terminal: "HOODINAL" } as Record<string, string>,
   },
