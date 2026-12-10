@@ -32,75 +32,35 @@ function useDoorOpening(track: Track, boss: Mission, status: Status, completions
   return opening;
 }
 
-const LEFT = "M34 146V76A66 52 0 0 1 100 24V146Z";
-/** 경첩 띠 끝의 말린 장식(왼쪽 문 기준). */
-const HINGE = "M34 0H82M62 0C60-13 80-14 77-5M62 0C60 13 80 14 77 5M82 0l5-5M82 0l5 5";
-
-/** 왼쪽 문짝. 오른쪽은 좌우로 뒤집어 쓴다. */
+/** 왼쪽 문짝(판자 선·경첩·링 손잡이). 오른쪽은 좌우로 뒤집어 쓴다. */
 const Leaf = () => (
   <>
-    <path d={LEFT} fill="#4d3736" />
-    <path d="M51 146V42M68 146V30M84 146V26" stroke="#2c1f22" strokeWidth="2" />
-    <path d={LEFT} fill="none" stroke="#25212c" strokeWidth="5" />
-    <g fill="none" strokeLinecap="round">
-      {[72, 126].map((y) => (
-        <g key={y} transform={`translate(0 ${y})`}>
-          <path d={HINGE} stroke="#17131b" strokeWidth="6" />
-          <path d={HINGE} stroke="#5b5463" strokeWidth="1.2" />
-        </g>
-      ))}
-    </g>
-    <g fill="#8a8398">
-      {[
-        [40, 72],
-        [52, 72],
-        [40, 126],
-        [52, 126],
-        [95, 40],
-        [95, 62],
-        [95, 140],
-        [40, 142],
-        [68, 142],
-      ].map(([x, y]) => (
-        <circle key={`${x}-${y}`} cx={x} cy={y} r="1.7" />
-      ))}
-    </g>
-    <circle cx="88" cy="96" r="3" fill="#8f8474" />
-    <circle cx="88" cy="105" r="7" fill="none" stroke="#8f8474" strokeWidth="2.5" />
+    <path d="M20 76V46A60 32 0 0 1 80 14V76Z" />
+    <path d="M40 76V21M60 76V16" opacity="0.5" />
+    {[48, 66].map((y) => (
+      <path key={y} d={`M20 ${y}H48M40 ${y}c0-8 12-8 10-2M40 ${y}c0 8 12 8 10 2`} />
+    ))}
+    <circle cx="70" cy="58" r="5" />
   </>
 );
 
-const layer = "absolute inset-0 size-full";
+const layer =
+  "absolute inset-0 size-full fill-none stroke-current [&_*]:[vector-effect:non-scaling-stroke]";
 
-/** 돌 아치와 나무 양문. 문짝은 겹친 SVG라서 안쪽으로 돌려 열 수 있다. */
+/** 낮고 넓은 아치 양문(선화). 문짝은 겹친 SVG라서 안쪽으로 돌려 열 수 있다. */
 function Door({ opening, className }: { opening?: boolean; className?: string }) {
+  const leaf = (turn: string) => cn(layer, opening && ["door-leaf", turn]);
   return (
-    <span
-      className={cn("relative block aspect-[200/152] perspective-[300px]", className)}
-      aria-hidden
-    >
-      <svg viewBox="0 0 200 152" className={layer}>
-        <path d="M14 148V76A86 72 0 0 1 186 76V148Z" fill="#5a5564" />
-        <path
-          d="M14 100H34M14 124H34M166 100H186M166 124H186M14 76H34M166 76H186M23 44L42 56M52 17L63 36M86 5L89 24M114 5L111 24M148 17L137 36M177 44L158 56"
-          stroke="#2b2735"
-          strokeWidth="2.5"
-        />
-        <path d="M34 146V76A66 52 0 0 1 166 76V146Z" fill="#0b090f" />
-        {opening && <path d="M34 146V76A66 52 0 0 1 166 76V146Z" fill="#e5383b" opacity="0.3" />}
-        <path d="M8 149H192" stroke="#6a6475" strokeWidth="4" strokeLinecap="round" />
+    <span className={cn("relative block aspect-2/1 perspective-[300px]", className)} aria-hidden>
+      <svg viewBox="0 0 160 80" className={layer}>
+        <path d="M8 76V44A72 40 0 0 1 152 44V76M2 76H158M20 76V46A60 32 0 0 1 140 46V76" />
+        <path d="M8 60H20M140 60H152M8 44H20M140 44H152M30 16L40 24M80 4V14M130 16L120 24" />
       </svg>
-      <svg
-        viewBox="0 0 200 152"
-        className={cn(layer, "origin-[17%_50%]", opening && "door-leaf [--turn:78deg]")}
-      >
+      <svg viewBox="0 0 160 80" className={cn(leaf("[--turn:78deg]"), "origin-[12.5%_50%]")}>
         <Leaf />
       </svg>
-      <svg
-        viewBox="0 0 200 152"
-        className={cn(layer, "origin-[83%_50%]", opening && "door-leaf [--turn:-78deg]")}
-      >
-        <g transform="matrix(-1 0 0 1 200 0)">
+      <svg viewBox="0 0 160 80" className={cn(leaf("[--turn:-78deg]"), "origin-[87.5%_50%]")}>
+        <g transform="matrix(-1 0 0 1 160 0)">
           <Leaf />
         </g>
       </svg>
@@ -152,16 +112,13 @@ export function BossBlock({ track, boss, status, completions }: Props) {
   if (status === "locked" || opening) {
     return (
       <div
-        className="mt-4 flex shrink-0 flex-col items-center gap-1 rounded-md px-3 py-1 text-muted"
-        // 양옆 횃불 빛.
-        style={{
-          background:
-            "radial-gradient(45% 60% at 0% 55%, #e5383b33, transparent), radial-gradient(45% 60% at 100% 55%, #e5383b33, transparent)",
-        }}
+        role="group"
+        aria-label={[ko.mission.boss, !opening && ko.track.status.locked].filter(Boolean).join(" ")}
+        aria-disabled
+        className="mt-4 flex shrink-0 cursor-default flex-col items-center rounded-md border-2 border-border bg-bg/60 px-3 py-1 text-muted select-none"
       >
-        <Door opening={opening} className="w-full max-w-48" />
+        <Door opening={opening} className="w-32" />
         <Label />
-        {!opening && <span className="sr-only">{ko.track.status.locked}</span>}
       </div>
     );
   }
@@ -210,16 +167,16 @@ export function BossNode({ track, boss, status, completions }: Props) {
       <span className="relative z-1 mb-3 grid h-14 w-full place-items-center">
         <span
           className={cn(
-            "absolute size-12 rotate-45 rounded-md border-2 bg-panel",
+            "absolute rotate-45 rounded-md border-2",
             shut
-              ? "border-border shadow-[0_0_22px_4px] shadow-accent/30"
+              ? "size-14 border-border bg-bg/60"
               : beaten
-                ? "border-gold"
-                : "border-accent shadow-[0_0_18px_0] shadow-accent/60",
+                ? "size-12 border-gold bg-panel"
+                : "size-12 border-accent bg-panel shadow-[0_0_18px_0] shadow-accent/60",
           )}
         />
         {shut ? (
-          <Door opening={opening} className="w-16" />
+          <Door opening={opening} className="w-12 text-muted" />
         ) : (
           // 마름모 위 꼭짓점 밖으로 30%쯤 나온다.
           <Icon
@@ -251,7 +208,9 @@ export function BossNode({ track, boss, status, completions }: Props) {
   );
   const box = "flex flex-col items-center px-1 py-2 text-center";
   return shut ? (
-    <div className={box}>{body}</div>
+    <div className={cn(box, "cursor-default select-none")} aria-disabled>
+      {body}
+    </div>
   ) : (
     <Link
       to={`/missions/${boss.id}`}
