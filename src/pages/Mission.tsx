@@ -484,7 +484,8 @@ function MissionView({ missionId }: { missionId: string }) {
               <Terminal
                 key={`${mission.session}-${generation}`}
                 label={ko.mission.terminal}
-                title={[gate > 0 && ko.mission.gate(gate), info?.title].filter(Boolean).join(" · ")}
+                stage={gate}
+                title={info?.title ?? ""}
                 resumed={mission.resumed}
                 log={mission.log}
                 prompt={mission.prompt}

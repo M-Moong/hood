@@ -16,7 +16,8 @@ export interface TerminalReply {
 
 interface Props {
   label: string;
-  /** 시작 연출에 타자 치듯 찍는 제목. */
+  /** 시작 연출의 스테이지 박스: 트랙 안 순서(0이면 확인 미션)와 타자 치듯 찍는 제목. */
+  stage: number;
   title: string;
   /** 이어 받은 진행: 연출 없이 `log`를 다시 그린다. */
   resumed: boolean;
@@ -33,7 +34,7 @@ const HANGUL = /\p{Script=Hangul}/u;
 const TOAST_MS = 3000;
 
 /** xterm.js 가상 터미널. 장식 틀 없이 부모를 꽉 채운다. 입력 편집은 `lineEditor`, 명령 해석은 Rust 시뮬레이터. */
-export function Terminal({ label, title, resumed, log, prompt, fontSize, run }: Props) {
+export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, run }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<{ term: XTerm; fit: FitAddon }>(null);
   const latest = useRef(run);
@@ -104,7 +105,7 @@ export function Terminal({ label, title, resumed, log, prompt, fontSize, run }: 
     let editor = { ...emptyEditor, past, at: past.length };
 
     // 시작 연출. 끝나기 전에는 입력을 받지 않고, 아무 키나 누르면 남은 것을 한 번에 쓴다.
-    let steps = resumed ? [] : introSteps(term.cols, title, current);
+    let steps = resumed ? [] : introSteps(term.cols, stage, title, current);
     let timer: ReturnType<typeof setTimeout> | undefined;
     const stopWaiting = () => {
       clearTimeout(timer);
@@ -198,7 +199,7 @@ export function Terminal({ label, title, resumed, log, prompt, fontSize, run }: 
       data.dispose();
       term.dispose();
     };
-    // title·log·prompt·fontSize는 마운트 때 값만 쓴다(글꼴 크기는 위 effect가 바꾼다).
+    // stage·title·log·prompt·fontSize는 마운트 때 값만 쓴다(글꼴 크기는 위 effect가 바꾼다).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

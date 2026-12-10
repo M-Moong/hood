@@ -23,7 +23,7 @@ describe("시작 연출과 이어하기", () => {
     await shot("intro-middle");
     await browser.keys(["x"]);
     await waitFor("student@");
-    expect(await text()).toContain("관문 ·");
+    expect(await text()).toContain("STAGE 0");
     // 건너뛰는 키는 명령 줄에 남지 않는다.
     expect((await text()).trimEnd()).toMatch(/\$$/);
     await shot("intro-end");
