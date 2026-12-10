@@ -1,5 +1,4 @@
 import { $, browser, expect } from "@wdio/globals";
-import { Key } from "webdriverio";
 import { go, run, shot, skipPluginWait, term, terminalReady } from "../helpers";
 
 const toast = () => $('[role="group"][aria-label="가상 터미널"] [role="status"]');
@@ -37,16 +36,18 @@ describe("터미널 한글 입력", () => {
     await go("미션");
     await $('a[href="/missions/terminal-first-steps"]').click();
     await terminalReady();
-    await browser.keys([Key.Enter]);
   });
 
   for (const flow of ["composition", "input"] as const) {
     it(`${flow} 흐름: 토스트 하나만 뜨고 명령 줄은 비어 있다`, async () => {
+      const screen = await term().getText();
       await ime(flow);
       await ime(flow);
       await expect(toast()).toHaveText(expect.stringMatching(/한\/영 키|영문/));
       expect(await toast().$$("p").length).toBe(1);
       expect(await lastLine()).toMatch(/\$$/);
+      // 빈 프롬프트가 더 찍히지 않는다.
+      expect(await term().getText()).toBe(screen);
       await shot(`hangul-${flow}`);
       await toast().$("p").waitForExist({ reverse: true, timeout: 5_000 });
     });
