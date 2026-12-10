@@ -7,19 +7,13 @@
  <path id="body" d="M42 32Q27 19 29 4Q42 14 52 23Q57 16 64 16Q71 16 76 23Q86 14 99 4Q101 19 86 32C97 40 102 52 102 66L104 104H24L26 66C26 52 31 40 42 32Z"/>
  <path id="lid" d="M34 84H94L99 110H29Z"/>
  <rect id="base" x="18" y="108" width="92" height="9" rx="4.5"/>
- <path id="tail" d="M90 94Q116 92 114 64Q112 48 118 40"/>
- <path id="tip" d="M111 30L126 24L124 46Z"/>
 </defs>
 <g clip-path="url(#tile)">
  <rect width="128" height="128" fill="url(#bg)"/>
  <!-- light rim: strokes drawn first, fills on top leave only the outer edge -->
  <g fill="none" stroke="#ffe3e4" stroke-linejoin="round" stroke-linecap="round">
-  <use href="#tail" stroke-width="11"/>
-  <g stroke-width="6"><use href="#tip"/><use href="#body"/><use href="#lid"/><use href="#base"/></g>
+  <g stroke-width="6"><use href="#body"/><use href="#lid"/><use href="#base"/></g>
  </g>
- <!-- tail behind the body, arrowhead cut loose near the tile edge -->
- <use href="#tail" fill="none" stroke="#15121b" stroke-width="6" stroke-linecap="round"/>
- <use href="#tip" fill="#15121b"/>
  <!-- horns and hood -->
  <use href="#body" fill="#1c1824"/>
  <ellipse cx="64" cy="60" rx="24" ry="26" fill="#060508"/>
