@@ -1,14 +1,6 @@
-import {
-  BookOpen,
-  House,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Settings,
-  SquareTerminal,
-  TrendingUp,
-} from "lucide-react";
+import { BookOpen, House, Settings, SquareTerminal, TrendingUp } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { ko } from "@/i18n/ko";
 import { useApplySettings } from "@/lib/settings";
@@ -32,8 +24,6 @@ export function Layout() {
   const main = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
   const inMission = pathname.startsWith("/missions/");
-  // undefined: 아직 누른 적 없음. 누른 뒤에는 반대쪽 버튼으로 포커스를 옮긴다.
-  const [hidden, setHidden] = useState<boolean>();
   const here = items.find((i) => (i.to === "/" ? pathname === "/" : pathname.startsWith(i.to)));
   return (
     <div className="flex h-full">
@@ -46,12 +36,8 @@ export function Layout() {
         {ko.skipToMain}
       </button>
       <nav
-        hidden={hidden}
         aria-label={ko.sidebarLabel}
-        className={cn(
-          "w-14 shrink-0 flex-col overflow-y-auto border-r border-border bg-panel p-1",
-          !hidden && "flex",
-        )}
+        className="flex w-14 shrink-0 flex-col overflow-y-auto border-r border-border bg-panel p-1"
       >
         <div className="mb-1 border-b border-border pb-1">
           <div className="flex justify-center rounded-lg border border-border bg-bg p-0.5">
@@ -84,35 +70,9 @@ export function Layout() {
             ))}
           </div>
         ))}
-        <button
-          // key: 다시 보일 때 새로 만들어 autoFocus가 걸리게 한다.
-          key={String(hidden)}
-          type="button"
-          autoFocus={hidden === false}
-          onClick={() => setHidden(true)}
-          aria-label={ko.nav.collapse}
-          aria-expanded
-          title={ko.nav.collapse}
-          className="mt-auto flex h-8 shrink-0 items-center justify-center rounded-md text-muted hover:bg-raised hover:text-primary"
-        >
-          <PanelLeftClose className="size-4" aria-hidden />
-        </button>
       </nav>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border bg-panel px-4 sm:px-6">
-          {hidden && (
-            <button
-              type="button"
-              autoFocus
-              onClick={() => setHidden(false)}
-              aria-label={ko.nav.expand}
-              aria-expanded={false}
-              title={ko.nav.expand}
-              className="-ml-2 rounded-md p-1.5 text-muted hover:bg-raised hover:text-primary"
-            >
-              <PanelLeftOpen className="size-4" aria-hidden />
-            </button>
-          )}
           <span className="text-muted">{ko.appName}</span>
           <span aria-hidden className="text-muted">
             /

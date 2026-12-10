@@ -7,8 +7,6 @@ export const ko = {
     codex: "개념 도감",
     progress: "진행도",
     settings: "설정",
-    collapse: "메뉴 접기",
-    expand: "메뉴 펼치기",
   },
   navShort: { home: "홈", missions: "미션", codex: "도감", progress: "진행", settings: "설정" },
   common: {

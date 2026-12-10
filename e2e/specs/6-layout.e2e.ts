@@ -63,13 +63,6 @@ describe("반응형·한글 폭·화면 검수", () => {
     }
   });
 
-  it("레일은 숨겼다가 제목 바 버튼으로 다시 연다", async () => {
-    await $('button[aria-label="메뉴 접기"]').click();
-    await expect($('nav[aria-label="주 메뉴"]')).not.toBeDisplayed();
-    await $('button[aria-label="메뉴 펼치기"]').click();
-    await expect($('nav[aria-label="주 메뉴"]')).toBeDisplayed();
-  });
-
   it("Cmd +로 가장 크게 해도 깨지지 않는다", async () => {
     await resize(1024, 768);
     const zoom = (key: string) =>
