@@ -4,7 +4,7 @@ import { QueryState } from "@/components/QueryState";
 import { Tracks } from "@/components/Tracks";
 import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
-import { exportProgress, resetAll } from "@/lib/api";
+import { resetAll } from "@/lib/api";
 import { useMissions } from "@/lib/missions";
 
 export function Progress() {
@@ -16,7 +16,6 @@ export function Progress() {
     setStep(0);
     requestAnimationFrame(() => trigger.current?.focus());
   };
-  const exporting = useMutation({ mutationFn: exportProgress });
   const reset = useMutation({
     mutationFn: resetAll,
     onSuccess: () => {
@@ -36,21 +35,7 @@ export function Progress() {
       </div>
 
       <h2 className="mb-2 text-muted">{ko.progress.data}</h2>
-      <Button onClick={() => exporting.mutate()} disabled={exporting.isPending}>
-        {ko.progress.export}
-      </Button>
-      {exporting.data && (
-        <p role="status" className="mt-2 break-all select-text">
-          {ko.progress.exported} <code>{exporting.data}</code>
-        </p>
-      )}
-      {exporting.isError && (
-        <p role="alert" className="mt-2 text-danger">
-          {ko.progress.exportError}
-        </p>
-      )}
-
-      <div className="mt-4">
+      <div>
         {step === 0 ? (
           <Button ref={trigger} variant="ghost" onClick={() => setStep(1)}>
             {ko.progress.reset}
