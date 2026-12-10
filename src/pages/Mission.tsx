@@ -196,7 +196,7 @@ function MissionView({ missionId }: { missionId: string }) {
           className={cn(
             "flex min-h-0 min-w-0 shrink-0 flex-col border-b border-border bg-panel @min-[46rem]:border-r @min-[46rem]:border-b-0",
             open
-              ? "@min-[46rem]:max-h-none @min-[46rem]:w-[var(--panel-w,min(33.333%,36rem))] @min-[46rem]:max-w-[min(60%,48rem)] @min-[46rem]:min-w-[17rem]"
+              ? "@min-[46rem]:max-h-none @min-[46rem]:w-[var(--panel-w,min(40%,28.75rem))] @min-[46rem]:max-w-[min(60%,48rem)] @min-[46rem]:min-w-[17rem]"
               : "@min-[46rem]:w-12",
             // 위아래로 쌓일 때만: 해설이 나오면 안내 쪽을 더 넓힌다.
             open && (result ? "max-h-[65%]" : "max-h-[45%]"),
@@ -209,7 +209,16 @@ function MissionView({ missionId }: { missionId: string }) {
               className={cn("ml-2 size-10 shrink-0", !open && "@min-[46rem]:hidden")}
             />
             <div className={cn("min-w-0 flex-1", !open && "@min-[46rem]:sr-only")}>
-              {gate > 0 && <p className="truncate text-muted">{ko.mission.gate(gate)}</p>}
+              {(info?.placement || gate > 0) && (
+                <p
+                  className={cn(
+                    "truncate text-[0.6875rem] font-semibold text-accent-hover",
+                    info?.placement && "text-[0.8125rem] font-bold tracking-widest",
+                  )}
+                >
+                  {info?.placement ? ko.mission.boss : ko.mission.stage(gate)}
+                </p>
+              )}
               <h1 className="truncate text-[1rem] font-semibold">{info?.title}</h1>
             </div>
             {/* 목표 달성을 스크린리더에 알린다. 접힌 좁은 화면에서는 눈에도 보인다. */}
@@ -234,7 +243,10 @@ function MissionView({ missionId }: { missionId: string }) {
 
           <div
             ref={body}
-            className={cn("min-h-0 flex-1 overflow-y-auto px-4 pb-4", !open && "hidden")}
+            className={cn(
+              "min-h-0 flex-1 overflow-y-auto px-4 pb-4 break-keep wrap-break-word",
+              !open && "hidden",
+            )}
           >
             {/* 위아래로 쌓였고 폭이 되면 말풍선과 목표를 나란히 둬 목표가 가려지지 않게 한다. */}
             <div
@@ -243,26 +255,26 @@ function MissionView({ missionId }: { missionId: string }) {
                   "gap-3 @min-[30rem]:@max-[46rem]:grid @min-[30rem]:@max-[46rem]:grid-cols-2",
               )}
             >
-                <div
-                  aria-live="polite"
-                  className="min-w-0 self-start rounded-lg border border-border bg-raised px-3 py-2 text-[0.9375rem] leading-relaxed"
-                >
-                  {result ? (
-                    <p data-testid="hoodman-success">{result.line}</p>
-                  ) : (
-                    <>
-                      <Markdown>{mission.briefing.trim().replace(/\n/g, "  \n")}</Markdown>
-                      {reaction && (
-                        <p
-                          data-testid="hoodman-reaction"
-                          className="mt-2 border-t border-border pt-2 font-semibold text-warning"
-                        >
-                          {reaction}
-                        </p>
-                      )}
-                    </>
-                  )}
-                </div>
+              <div
+                aria-live="polite"
+                className="min-w-0 self-start rounded-lg border border-border bg-raised px-3 py-2 text-[0.9375rem] leading-relaxed"
+              >
+                {result ? (
+                  <p data-testid="hoodman-success">{result.line}</p>
+                ) : (
+                  <>
+                    <Markdown>{mission.briefing.trim().replace(/\n/g, "  \n")}</Markdown>
+                    {reaction && (
+                      <p
+                        data-testid="hoodman-reaction"
+                        className="mt-2 border-t border-border pt-2 font-semibold text-warning"
+                      >
+                        {reaction}
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
 
               {result && (
                 <section className="mt-3 rounded-md border border-success p-3">

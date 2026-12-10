@@ -37,6 +37,31 @@ const measure = () =>
 describe("반응형·한글 폭·화면 검수", () => {
   before(skipPluginWait);
 
+  it("사이드바 아이콘·라벨·로고가 레일 가로 정중앙에 있다", async () => {
+    for (const [width, height, name] of [
+      [1920, 1108, "home-1920"],
+      [1100, 748, "home-min"],
+    ] as const) {
+      await resize(width, height);
+      await go("홈");
+      const offsets = await browser.execute(() => {
+        const center = (el: Element) => {
+          const r = el.getBoundingClientRect();
+          return r.x + r.width / 2;
+        };
+        const nav = document.querySelector("nav")!;
+        return [...nav.querySelectorAll("img, svg, a, a span")].map(
+          (el) => center(el) - center(nav),
+        );
+      });
+      expect(offsets).toHaveLength(16);
+      for (const d of offsets) expect(Math.abs(d)).toBeLessThanOrEqual(1);
+      console.log(name, "sidebar offsets", JSON.stringify(offsets));
+      await shot(name);
+    }
+    await $("nav").saveScreenshot("screenshots/sidebar.png");
+  });
+
   it("미션 화면은 어떤 크기에서도 가로 스크롤이 없고 터미널이 보인다", async () => {
     await go("미션");
     await $('a[href="/missions/terminal-files"]').click();
@@ -45,9 +70,10 @@ describe("반응형·한글 폭·화면 검수", () => {
     await $("button=힌트 보기").click();
 
     for (const [width, height, name] of [
+      [1920, 1108, "mission-1920"], // 높이는 macOS 제목 표시줄 28 포함
       [1440, 900, "mission-1440"],
+      [1100, 748, "mission-min"], // 최소 창 1100×720
       [1024, 768, "mission-1024"],
-      [900, 668, "mission-min"], // 최소 창 900×640 + macOS 제목 표시줄 28
       [760, 720, "mission-760"],
       [640, 480, "mission-640"],
     ] as const) {
@@ -67,6 +93,7 @@ describe("반응형·한글 폭·화면 검수", () => {
     const width = () =>
       browser.execute(() => document.querySelector<HTMLElement>("main aside")!.offsetWidth);
     const before = await width();
+    expect(Math.abs(before - 460)).toBeLessThan(3);
     // 내장 WebDriver의 pointer 액션은 끌기를 만들지 못해 PointerEvent를 직접 보낸다.
     await browser.execute(() => {
       const handle = document.querySelector<HTMLElement>('[role="separator"]')!;
@@ -109,12 +136,12 @@ describe("반응형·한글 폭·화면 검수", () => {
 
   it("한글이 2칸 폭을 거의 채워 글자 사이가 벌어지지 않는다", async () => {
     await resize(1200, 800);
-    await run("help");
-    await expect(term()).toHaveText(expect.stringContaining("시뮬레이션"));
+    await run("help | head -n 1"); // 짧은 한글 출력. 긴 출력은 화면이 밀려 프롬프트 수가 안 늘고, 한글 입력은 막혀 있다.
+    await expect(term()).toHaveText(expect.stringContaining("실습"));
     // xterm DOM 렌더러는 한글 글리프가 2칸보다 좁으면 그만큼을 letter-spacing으로 채운다.
     const gap = await browser.execute(() => {
       const span = [...document.querySelectorAll(".xterm-rows span")].find((s) =>
-        s.textContent?.includes("시뮬레이션"),
+        s.textContent?.includes("실습"),
       );
       return parseFloat((span as HTMLElement).style.letterSpacing || "0");
     });

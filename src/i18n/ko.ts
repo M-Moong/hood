@@ -54,6 +54,8 @@ export const ko = {
     startError: "실습 환경을 시작하지 못했습니다.",
     panel: "미션 안내",
     resize: "미션 안내 폭 조절",
+    stage: (n: number) => `STAGE ${String(n).padStart(2, "0")}`,
+    boss: "BOSS STAGE",
     gate: (n: number) =>
       `${["첫", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"][n - 1] ?? n}번째 관문`,
     hidePanel: "안내 접기",

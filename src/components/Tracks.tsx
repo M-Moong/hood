@@ -54,9 +54,15 @@ export function Tracks({ data, compact }: { data: Overview; compact?: boolean })
                     <>
                       <Icon className={cn("size-4 shrink-0", tone[s])} aria-hidden />
                       <span className="min-w-0 flex-1">
-                        <span className="text-[0.9375rem]">
-                          {m.placement ? m.title : `${++n}. ${m.title}`}
+                        <span
+                          className={cn(
+                            "block text-[0.6875rem] font-semibold text-accent-hover",
+                            m.placement && "font-bold tracking-widest",
+                          )}
+                        >
+                          {m.placement ? ko.mission.boss : ko.mission.stage(++n)}
                         </span>
+                        <span className="text-[0.9375rem]">{m.title}</span>
                         <span className="ml-2 text-muted">{ko.common.minutes(m.minutes)}</span>
                         {m.placement && (
                           <span className="block text-muted">{ko.track.placementNote}</span>

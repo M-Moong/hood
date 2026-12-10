@@ -56,7 +56,7 @@ test("두 번째 실행부터는 이어하기가 다음 미션을 가리킨다",
 test("미션 목록: 잠긴 미션은 링크가 아니고 완료 방식이 보인다", async () => {
   vi.mocked(api.getMissions).mockResolvedValue(overview([]));
   open("/missions");
-  expect(await screen.findByRole("link", { name: /1\. 미션 a/ })).toBeInTheDocument();
+  expect(await screen.findByRole("link", { name: /STAGE 01 *미션 a/ })).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: /미션 b/ })).not.toBeInTheDocument();
   expect(screen.getByText("잠김")).toBeInTheDocument();
 });
