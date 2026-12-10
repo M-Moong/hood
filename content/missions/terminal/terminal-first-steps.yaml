@@ -1,0 +1,63 @@
+title: 첫 발
+order: 1
+minutes: 3
+briefing: |
+  후훗, 새 애송이가 왔군. 여기선 마우스 대신 글자로 말한다.
+  네가 누구인지부터 물어봐라. `whoami`라고 치고 Enter다.
+user: student
+cwd: /home/student
+groups:
+  - { name: student, gid: 1000 }
+users:
+  - { name: student, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/student, dir: true }
+  - path: /home/student/welcome.txt
+    content: |
+      여기까지 읽었다면 글은 읽을 줄 아는군.
+      명령을 치면 컴퓨터가 글자로 대답한다. 그게 터미널이다.
+      - HoodMan
+  - { path: /home/student/Downloads, dir: true }
+  - { path: /home/student/Documents, dir: true }
+goals:
+  - id: whoami
+    text: 지금 로그인한 사용자 이름 물어보기
+    check: { type: ran, command: whoami }
+    hint:
+      direction: "'나는 누구인가'를 영어로 붙여 쓰면 그게 명령이다."
+      command: "`whoami` 명령이다."
+      answer: ["whoami"]
+  - id: look-around
+    text: 지금 폴더에 무엇이 있는지 보기
+    check: { type: ran, command: ls }
+    hint:
+      direction: 목록(list)을 달라고 해라.
+      command: "`ls` 명령이다. L과 S, 두 글자."
+      answer: ["ls"]
+  - id: read-welcome
+    text: welcome.txt 내용 읽기
+    check: { type: ran, command: cat, arg: welcome.txt }
+    hint:
+      direction: 파일 내용을 화면에 쏟아내는 명령에 파일 이름을 붙여라.
+      command: "`cat 파일이름` 꼴이다."
+      answer: ["cat ~/welcome.txt"]
+mistakes:
+  - { command: sl, line: "`sl`? 손가락이 꼬였군. `ls`다." }
+  - { command: Whoami, line: "첫 글자를 크게 쓰면 다른 명령이 된다. 전부 소문자다." }
+  - { command: WhoAmI, line: "멋 부리지 마라. 명령은 대소문자를 가린다." }
+  - { command: cat, arg: welcome, line: "이름은 끝까지 써라. `.txt`까지가 이름이다." }
+nudge: 화면만 노려본다고 답이 나오나? 힌트 버튼은 장식이 아니다.
+success:
+  line: "…흥, 우연이겠지. 다음은 그렇게 쉽지 않다."
+  assisted: "후훗, 떠먹여 줘야 삼키는군. 다음엔 혼자 해 봐라."
+  explain:
+    - "`whoami`와 `ls`를 치면 셸이 그 명령을 해석해 결과를 글자로 돌려줬다."
+    - "프롬프트의 `student`는 사용자, `~`는 지금 있는 홈 폴더다."
+    - "`cat`은 뒤에 적은 파일의 내용을 그대로 출력하기 때문에 쪽지를 읽을 수 있었다."
+cards:
+  - id: shell-and-prompt
+    title: 터미널과 프롬프트
+    body: |
+      `student@hood:~$` 는 **누가 @ 어느 컴퓨터 : 어디에** 있는지 알려 준다.
+      `$` 뒤에 명령을 치고 Enter. 명령은 대소문자를 가린다.
+    more: terminal-intro

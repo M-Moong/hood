@@ -2,15 +2,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal as XTerm } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import { useEffect, useRef } from "react";
-import { ko } from "@/i18n/ko";
-import { cells, emptyEditor, feed } from "@/lib/lineEditor";
-import {
-  hoodmanBanner,
-  introInstant,
-  introSteps,
-  paintPrompt,
-  skipIntro,
-} from "@/lib/terminalIntro";
+import { cells, emptyEditor, feed, paintPrompt } from "@/lib/lineEditor";
 
 export interface TerminalReply {
   output: string;
@@ -23,6 +15,7 @@ interface Props {
   label: string;
   banner: string;
   prompt: string;
+  fontSize: number;
   /** 명령 한 줄을 처리해 화면에 쓸 출력을 돌려준다. */
   run: (line: string) => Promise<TerminalReply>;
   /** Esc를 눌렀을 때(키보드 사용자가 터미널 밖으로 나가는 길). */
@@ -31,13 +24,20 @@ interface Props {
 
 const toTerminal = (s: string) => s.replace(/\r?\n/g, "\r\n");
 
-/** xterm.js 가상 터미널. 입력 편집은 `lineEditor`가 하고, 명령 해석은 Rust 시뮬레이터가 한다. */
-export function Terminal({ label, banner, prompt, run, onExit }: Props) {
+/** xterm.js 가상 터미널. 장식 틀 없이 부모를 꽉 채운다. 입력 편집은 `lineEditor`, 명령 해석은 Rust 시뮬레이터. */
+export function Terminal({ label, banner, prompt, fontSize, run, onExit }: Props) {
   const host = useRef<HTMLDivElement>(null);
+  const view = useRef<{ term: XTerm; fit: FitAddon }>(null);
   const latest = useRef({ run, onExit });
   useEffect(() => {
     latest.current = { run, onExit };
   });
+
+  useEffect(() => {
+    if (!view.current) return;
+    view.current.term.options.fontSize = fontSize;
+    view.current.fit.fit();
+  }, [fontSize]);
 
   // 한 번 마운트하면 한 화면. 초기화는 부모가 key를 바꿔 새로 그린다.
   useEffect(() => {
@@ -47,7 +47,7 @@ export function Terminal({ label, banner, prompt, run, onExit }: Props) {
     const v = (name: string) => css.getPropertyValue(name).trim();
     const term = new XTerm({
       fontFamily: `HoodHangul, ${v("--font-mono") || "monospace"}`,
-      fontSize: 13,
+      fontSize,
       cursorBlink: true,
       screenReaderMode: true,
       theme: {
@@ -70,9 +70,9 @@ export function Terminal({ label, banner, prompt, run, onExit }: Props) {
     term.open(el);
     fit.fit();
     term.focus();
+    view.current = { term, fit };
     term.attachCustomKeyEventHandler((e) => {
       if (e.type === "keydown" && e.key === "Escape") {
-        skip();
         term.blur();
         latest.current.onExit();
         return false;
@@ -84,41 +84,9 @@ export function Terminal({ label, banner, prompt, run, onExit }: Props) {
     let busy = false;
     let editor = emptyEditor;
     let current = paintPrompt(prompt);
-    let intro = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const g = ko.practice.intro;
-    const art = hoodmanBanner(term.cols, g.greeting, g.short);
-    const hello = toTerminal(banner);
-    const end = () => {
-      intro = false;
-      term.write(current);
-    };
-    // 아무 키나 누르면 연출을 건너뛰고 완성된 화면으로 간다.
-    function skip() {
-      if (!intro) return;
-      clearTimeout(timer);
-      term.write(`\x1b[2J\x1b[3J\x1b[H\x1b[?25h${introInstant(art, hello)}`);
-      end();
-    }
-    if (skipIntro()) {
-      term.write(introInstant(art, hello));
-      end();
-    } else {
-      const steps = introSteps(g.boot, art, hello);
-      let i = 0;
-      const next = () => {
-        const step = steps[i++];
-        if (!step) return end();
-        timer = setTimeout(() => {
-          term.write(step.text);
-          next();
-        }, step.delay);
-      };
-      next();
-    }
+    term.write(`${toTerminal(banner)}\r\n${current}`);
 
     const data = term.onData(async (input) => {
-      if (intro) return skip();
       if (busy) return;
       const r = feed(editor, input, current);
       editor = r.editor;
@@ -149,16 +117,19 @@ export function Terminal({ label, banner, prompt, run, onExit }: Props) {
     resize.observe(el);
     return () => {
       disposed = true;
-      clearTimeout(timer);
+      view.current = null;
       resize.disconnect();
       data.dispose();
       term.dispose();
     };
-    // banner·prompt는 마운트 때 값만 쓴다(이후 프롬프트는 응답이 알려 준다).
+    // banner·prompt·fontSize는 마운트 때 값만 쓴다(글꼴 크기는 위 effect가 바꾼다).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // 여백은 바깥에 둔다. FitAddon이 안쪽 상자 높이로 줄 수를 세므로 마지막 줄이 잘리지 않는다.
   return (
-    <div ref={host} role="group" aria-label={label} className="h-full w-full overflow-hidden p-2" />
+    <div role="group" aria-label={label} className="h-full w-full bg-bg py-2 pr-1 pl-3">
+      <div ref={host} className="h-full w-full overflow-hidden" />
+    </div>
   );
 }

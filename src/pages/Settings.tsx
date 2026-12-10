@@ -44,7 +44,7 @@ export function Settings() {
 
   return (
     <section className="max-w-md">
-      <h1 className="mb-4 text-[1rem] font-semibold">{ko.nav.settings}</h1>
+      <h1 className="mb-4 text-[1.25rem] font-semibold">{ko.nav.settings}</h1>
       {group("fontSize", ko.settings.fontSize, ko.settings.fontSizes, ko.settings.fontSizeHint)}
       {save.isError && (
         <p role="alert" className="text-danger">

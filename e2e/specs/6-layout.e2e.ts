@@ -1,0 +1,96 @@
+import { $, browser, expect } from "@wdio/globals";
+import { Key } from "webdriverio";
+import { go, run, shot, skipPluginWait, term, terminalReady } from "../helpers";
+
+async function resize(width: number, height: number) {
+  await browser.setWindowSize(width, height);
+  await browser.waitUntil(
+    async () => Math.abs((await browser.execute(() => innerWidth)) - width) < 3,
+    { timeoutMsg: `창 너비 ${width}로 바뀌지 않음` },
+  );
+  // xterm이 새 크기에 맞춰 다시 그린다.
+  await browser.pause(300);
+}
+
+/** 가로 스크롤이 생긴 요소(xterm 내부는 제외)와 터미널 높이·글꼴. */
+const measure = () =>
+  browser.execute(() => {
+    const wide = [...document.querySelectorAll<HTMLElement>("body *")]
+      .filter((el) => !el.closest(".xterm, .sr-only"))
+      .filter((el) => {
+        const x = getComputedStyle(el).overflowX;
+        return (x === "auto" || x === "scroll") && el.scrollWidth > el.clientWidth + 1;
+      })
+      .map((el) => el.outerHTML.slice(0, 80));
+    const doc = document.documentElement;
+    if (doc.scrollWidth > doc.clientWidth + 1) wide.push("document");
+    const screen = document.querySelector<HTMLElement>(".xterm-screen")!;
+    const box = screen.getBoundingClientRect();
+    const rows = document.querySelector<HTMLElement>(".xterm-rows")!;
+    return {
+      wide,
+      height: box.height,
+      bottom: box.bottom - innerHeight,
+      font: parseFloat(getComputedStyle(rows).fontSize),
+    };
+  });
+
+describe("반응형·한글 폭·화면 검수", () => {
+  before(skipPluginWait);
+
+  it("미션 화면은 어떤 크기에서도 가로 스크롤이 없고 터미널이 보인다", async () => {
+    await go("미션");
+    await $('a[href="/missions/terminal-files"]').click();
+    await terminalReady();
+    await run("mkdir Documents/reports");
+    await $("button=힌트 보기").click();
+
+    for (const [width, height, name] of [
+      [1440, 900, "mission-1440"],
+      [1024, 768, "mission-1024"],
+      [760, 720, "mission-760"],
+      [640, 480, "mission-640"],
+    ] as const) {
+      await resize(width, height);
+      const m = await measure();
+      expect(m.wide).toEqual([]);
+      expect(m.height).toBeGreaterThan(150);
+      expect(m.bottom).toBeLessThan(1);
+      expect(m.font).toBeGreaterThanOrEqual(15);
+      if (height >= 600) await expect($("li*=memo.txt")).toBeDisplayedInViewport();
+      await shot(name);
+    }
+  });
+
+  it("Cmd +로 가장 크게 해도 깨지지 않는다", async () => {
+    await resize(1024, 768);
+    const zoom = (key: string) =>
+      browser.execute((k) => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: k, metaKey: true }));
+      }, key);
+    for (let i = 0; i < 3; i++) {
+      await zoom("+");
+      await browser.pause(200);
+    }
+    const m = await measure();
+    expect(m.wide).toEqual([]);
+    expect(m.height).toBeGreaterThan(150);
+    expect(m.font).toBeGreaterThanOrEqual(20);
+    await shot("mission-1024-zoom");
+    await zoom("0");
+  });
+
+  it("한글이 2칸 폭을 거의 채워 글자 사이가 벌어지지 않는다", async () => {
+    await resize(1200, 800);
+    await browser.keys([Key.Escape]);
+    await expect(term()).toHaveText(expect.stringContaining("연습"));
+    // xterm DOM 렌더러는 한글 글리프가 2칸보다 좁으면 그만큼을 letter-spacing으로 채운다.
+    const gap = await browser.execute(() => {
+      const span = [...document.querySelectorAll(".xterm-rows span")].find((s) =>
+        s.textContent?.includes("연습"),
+      );
+      return parseFloat((span as HTMLElement).style.letterSpacing || "0");
+    });
+    expect(gap).toBeLessThan(1.5);
+  });
+});

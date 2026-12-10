@@ -1,53 +1,56 @@
 import {
   BookOpen,
-  FlaskConical,
-  LayoutDashboard,
+  House,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  SquareTerminal,
   TrendingUp,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { ko } from "@/i18n/ko";
 import { useApplySettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
 type Item = { to: string; label: string; icon: LucideIcon };
-const groups: { label?: string; items: Item[] }[] = [
-  { items: [{ to: "/", label: ko.nav.dashboard, icon: LayoutDashboard }] },
-  {
-    label: ko.nav.groupLearn,
-    items: [
-      { to: "/learning", label: ko.nav.learning, icon: BookOpen },
-      { to: "/practice", label: ko.nav.practice, icon: FlaskConical },
-      { to: "/progress", label: ko.nav.progress, icon: TrendingUp },
-    ],
-  },
-  { items: [{ to: "/settings", label: ko.nav.settings, icon: Settings }] },
+const groups: Item[][] = [
+  [{ to: "/", label: ko.nav.home, icon: House }],
+  [
+    { to: "/missions", label: ko.nav.missions, icon: SquareTerminal },
+    { to: "/codex", label: ko.nav.codex, icon: BookOpen },
+    { to: "/progress", label: ko.nav.progress, icon: TrendingUp },
+  ],
+  [{ to: "/settings", label: ko.nav.settings, icon: Settings }],
 ];
-const items = groups.flatMap((g) => g.items);
+const items = groups.flat();
 
-/** 좁은 창(1024px 미만)에서는 사이드바를 아이콘만 남긴다. 버튼으로 직접 바꿀 수도 있다. */
-const narrow = "(max-width: 1023px)";
-
-function useCollapsed() {
-  const [collapsed, setCollapsed] = useState(() => window.matchMedia(narrow).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(narrow);
-    const on = () => setCollapsed(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
-  return [collapsed, setCollapsed] as const;
+/** 좁은 창에서는 사이드바를 아이콘만 남긴다. 미션 화면은 터미널이 넓도록 더 일찍 접는다. 버튼으로 직접 바꿀 수도 있다. */
+function useCollapsed(query: string) {
+  const subscribe = useCallback(
+    (on: () => void) => {
+      const mq = window.matchMedia(query);
+      mq.addEventListener("change", on);
+      return () => mq.removeEventListener("change", on);
+    },
+    [query],
+  );
+  const auto = useSyncExternalStore(subscribe, () => window.matchMedia(query).matches);
+  // 직접 바꾼 값은 화면 조건이 그대로인 동안만 유지한다.
+  const [manual, setManual] = useState<{ query: string; auto: boolean; value: boolean }>();
+  const collapsed = manual?.query === query && manual.auto === auto ? manual.value : auto;
+  return [collapsed, (value: boolean) => setManual({ query, auto, value })] as const;
 }
 
 export function Layout() {
   useApplySettings();
   const main = useRef<HTMLElement>(null);
-  const [collapsed, setCollapsed] = useCollapsed();
   const { pathname } = useLocation();
+  const inMission = pathname.startsWith("/missions/");
+  const [collapsed, setCollapsed] = useCollapsed(
+    inMission ? "(max-width: 1279px)" : "(max-width: 1023px)",
+  );
   const here = items.find((i) => (i.to === "/" ? pathname === "/" : pathname.startsWith(i.to)));
   const Toggle = collapsed ? PanelLeftOpen : PanelLeftClose;
   return (
@@ -87,12 +90,7 @@ export function Layout() {
             key={i}
             className={cn("flex flex-col gap-1", i > 0 && "mt-2 border-t border-border pt-2")}
           >
-            {g.label && !collapsed && (
-              <span className="px-2 pt-1 text-[0.6875rem] font-semibold tracking-wide text-muted">
-                {g.label}
-              </span>
-            )}
-            {g.items.map(({ to, label, icon: Icon }) => (
+            {g.map(({ to, label, icon: Icon }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -140,11 +138,18 @@ export function Layout() {
           id="main"
           ref={main}
           tabIndex={-1}
-          className="min-w-0 flex-1 overflow-auto p-4 outline-none sm:p-6"
+          className={cn(
+            "min-h-0 min-w-0 flex-1 outline-none",
+            !inMission && "overflow-auto p-4 sm:p-6",
+          )}
         >
-          <div className="mx-auto w-full max-w-[90rem]">
+          {inMission ? (
             <Outlet />
-          </div>
+          ) : (
+            <div className="mx-auto w-full max-w-[90rem]">
+              <Outlet />
+            </div>
+          )}
         </main>
       </div>
     </div>

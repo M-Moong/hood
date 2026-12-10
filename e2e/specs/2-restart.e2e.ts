@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { $, expect } from "@wdio/globals";
-import { appPid, go, percent, skipPluginWait } from "../helpers";
+import { appPid, go, shot, skipPluginWait, trackCount } from "../helpers";
 
 describe("같은 데이터 폴더로 다시 실행", () => {
   before(skipPluginWait);
@@ -11,16 +11,13 @@ describe("같은 데이터 폴더로 다시 실행", () => {
     expect(appPid()).not.toBe(before);
   });
 
-  it("진행률이 남아 있다", async () => {
-    expect(await percent()).toMatch(/^[1-9]\d*% \d+개 중 1개 완료$/);
-  });
-
-  it("Progress에서 전체 초기화(2단계 확인)하면 0%가 된다", async () => {
-    await go("Progress");
-    await $("button=전체 초기화").click();
-    await $("button=계속").click();
-    await $("button=모두 삭제").click();
-    await expect($("button=전체 초기화")).toBeDisplayed();
-    expect(await percent()).toMatch(/^0% \d+개 중 0개 완료$/);
+  it("홈의 이어하기가 다음 미션을 가리키고 진행이 남아 있다", async () => {
+    await go("홈");
+    await expect($("a=이어하기")).toHaveAttribute("href", "/missions/terminal-paths");
+    expect(await trackCount("터미널")).toBe("1/6");
+    await shot("home");
+    await go("개념 도감");
+    await expect($("h3=터미널과 프롬프트")).toBeDisplayed();
+    await shot("codex");
   });
 });

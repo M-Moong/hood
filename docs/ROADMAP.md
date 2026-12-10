@@ -21,6 +21,8 @@
 
 로그 마스킹: `core-telemetry`에 tracing 구독자·마스킹 레이어·`Redacted`를 구현하고 앱 로그를 tracing으로 옮겼다(Phase 3 일부). 로그 파일·내보내기는 남아 있고, `core-policy`는 호스트 접근 코드가 없어 MVP에서 구현하지 않는다(ARCHITECTURE §3).
 
+2026-12-10: Learning Center·Practice Lab을 미션 흐름으로 교체(ADR 0004), 1단계는 터미널 트랙. 다음: 로그 읽기 → 웹 기초 → SQL 인젝션 트랙.
+
 실습 엔진·Practice Lab 1차: Rust VFS·셸 명령 20개·환경 생명주기·한도, 실습 3개(터미널 기초, auth.log, Mock 로그인 SQL 인젝션)와 Practice Lab UI·진행도 기록·실습 E2E를 구현했다(Phase 5·6 일부). 웹 학습용 Mock HTTP 시뮬레이터, 외부 접속 0건 E2E 검증은 남아 있다.
 
 ## 승인 게이트 (BRIEF)

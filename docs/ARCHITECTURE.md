@@ -41,11 +41,11 @@ Cargo 워크스페이스 제안: `crates/core-*`(Tauri 비의존) + `src-tauri`(
 
 ## 4. 데이터 흐름
 
-1. **레슨 열람**: UI → `get_learning`/`open_lesson(lesson_id)` → content가 검증한 번들 모델 반환(ID 기반, 경로 입력 금지). 완료는 `complete_lesson`, 설정은 `get_settings`/`set_settings`, 데이터는 `export_progress`/`reset_all`.
-2. **실습 시작**: UI → `start_lab(scenario_id)` → lab_env가 환경 생성 → 세션 ID 반환.
-3. **상호작용**: UI(xterm/에디터) → `lab_input(session, text)` → lab_engine 시뮬레이터가 해석(실제 명령 실행 없음) → 출력은 event/channel로 스트림.
-4. **채점**: 엔진이 상태 검사 → 결과 DTO → progress에 기록.
-5. **종료/초기화**: `reset_lab`/`stop_lab` → 환경 폐기. 앱 종료·크래시 후 재시작 시 고아 환경 정리.
+1. **둘러보기**: UI → `get_missions` → 트랙·미션(개념 카드 포함)·완료 기록·첫 실행 여부. 설정은 `get_settings`/`set_settings`, 데이터는 `export_progress`/`reset_all`, 소개 표시는 `mark_intro_seen`.
+2. **미션 시작**: UI → `start_mission(mission_id)`(번들 id만) → lab_env가 깨끗한 환경 생성 → 세션 ID 반환.
+3. **상호작용**: UI(xterm) → `mission_input(session, line)` → lab_engine 시뮬레이터가 해석(실제 명령 실행 없음). 응답에 목표 달성, 흔한 실수 대사, 완료 결과가 담긴다. `mission_hint`는 아직 못 끝낸 첫 목표의 다음 단계를 준다.
+4. **채점**: 엔진이 상태 검사 → 완료하면 `mission_commands`가 progress에 기록(정답 힌트를 봤으면 `assisted`).
+5. **종료/초기화**: `reset_mission`/`stop_mission` → 환경 폐기.
 
 ## 5. 실습 환경 생명주기
 
@@ -92,7 +92,8 @@ SQLite 로컬 저장(앱 데이터 폴더, `PRAGMA user_version` 마이그레이
 - `core-lab-engine`: `Session`(메모리 VFS, 사용자·그룹·권한 rwx, 현재 폴더, 명령 기록, 목표 상태). 셸은 따옴표·`|`·`>`·`>>`·`~`만 지원하고 `;` `&&` `$` `*` `<` 등은 안내 문구로 거절한다. grep은 정규식 없이 글자 검색. 링크·`sudo`·편집기·네트워크 명령 없음. 호스트 프로세스·파일·네트워크 접근 코드가 없고, 소스 검사 테스트가 이를 지킨다.
 - 한도(`Limits`): 명령 1024바이트, 출력 64KiB, 파일 내용 합계 1MiB, 노드 1000개, 경로 깊이 32, 이름 255바이트, 파이프 8단계, 기록 200개. 넘으면 오류 안내만 하고 상태는 유지한다.
 - `core-lab-env`: 세션 id(`s<숫자>`) 검증, 동시 세션 1개(새로 시작하면 오래된 세션 종료), 30분 유휴 만료, 초기화 = 정의로 새 `Session` 생성. 상태는 `Ready`/`Running`이고 종료는 세션 제거다(정리할 호스트 자원이 없으므로 `Provisioning`·`Failed`·고아 정리는 두지 않았다).
-- IPC: `list_labs`, `start_lab`, `lab_input`, `lab_web`, `lab_hint`, `reset_lab`, `stop_lab`. 요청·응답 방식이며 event/channel 스트림은 쓰지 않는다(출력이 작아 불필요). 완료는 Rust가 판정하고 `lab_input` 안에서 SQLite(`lab_completions`)에 기록한다.
+- IPC: `get_missions`, `mark_intro_seen`, `start_mission`, `mission_input`, `mission_hint`, `reset_mission`, `stop_mission`. 요청·응답 방식이며 event/channel 스트림은 쓰지 않는다(출력이 작아 불필요). 완료는 Rust가 판정해 SQLite(`mission_completions`)에 기록한다.
+- 미션 정의(`content/missions/`)는 `core-content`의 `Mission`이고 환경·목표만 `LabDef`로 바꿔 `core-lab-env`에서 돌린다(ADR 0004).
 - 목표는 한 번 달성하면 유지된다. 확인 종류: `cwd`, `dir_exists`, `file_exists`, `missing`, `mode`, `file_text`, `ran`, `all`.
-- 웹 실습(ADR 0003): 정의에 `web`이 있으면 `LabSession::Web`(`sqli.rs`)이 돈다. 메모리 표 + 최소 SQL 해석기(`sql.rs`: SELECT/WHERE/AND/OR/리터럴/`--`/`?`)가 취약 모드(문자열 이어 붙임)와 안전 모드(값 바인딩)를 같은 방식으로 실행하고, 범위 밖 SQL은 한국어 안내로 거절한다. 목표는 `event` 확인(`login_failed`, `log_viewed`, `admin_injected`, `safe_blocked`)만 쓴다. 한도: 입력 칸 100자, SQL 토큰 200개, 결과 50행, 로그 50건. 실제 SQL 엔진·소켓·HTTP 서버 없음(소스 검사 테스트가 지킨다).
+- 웹 실습(ADR 0003, SQL 인젝션 트랙에서 다시 쓸 예정이며 지금은 IPC·화면이 없다): 정의에 `web`이 있으면 `LabSession::Web`(`sqli.rs`)이 돈다. 메모리 표 + 최소 SQL 해석기(`sql.rs`: SELECT/WHERE/AND/OR/리터럴/`--`/`?`)가 취약 모드(문자열 이어 붙임)와 안전 모드(값 바인딩)를 같은 방식으로 실행하고, 범위 밖 SQL은 한국어 안내로 거절한다. 목표는 `event` 확인(`login_failed`, `log_viewed`, `admin_injected`, `safe_blocked`)만 쓴다. 한도: 입력 칸 100자, SQL 토큰 200개, 결과 50행, 로그 50건. 실제 SQL 엔진·소켓·HTTP 서버 없음(소스 검사 테스트가 지킨다).
 - 알려진 차이: `ls`는 한 줄에 하나씩 출력하고 `total` 줄·실제 수정 시각이 없다. 이 차이는 콘텐츠 검수에서 확인한다.

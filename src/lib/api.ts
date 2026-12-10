@@ -4,111 +4,91 @@ export interface AppInfo {
   name: string;
   version: string;
 }
-export interface Lesson {
-  id: string;
-  title: string;
-  minutes: number;
-}
-export interface Course {
-  id: string;
-  title: string;
-  description: string;
-  lessons: Lesson[];
-}
-export interface Entry {
-  lessonId: string;
-  /** Unix epoch 밀리초 */
-  at: number;
-}
-export interface Learning {
-  courses: Course[];
-  completions: Entry[];
-  recent: Entry[];
-}
 export interface Settings {
   fontSize: "small" | "medium" | "large" | "xlarge" | "xxlarge";
 }
 
 export const getAppInfo = () => invoke<AppInfo>("app_info");
-export const getLearning = () => invoke<Learning>("get_learning");
-export const openLesson = (lessonId: string) => invoke<string>("open_lesson", { lessonId });
-export const completeLesson = (lessonId: string) => invoke<void>("complete_lesson", { lessonId });
 export const getSettings = () => invoke<Settings>("get_settings");
 export const setSettings = (settings: Settings) => invoke<void>("set_settings", { settings });
 export const exportProgress = () => invoke<string>("export_progress");
 export const resetAll = () => invoke<void>("reset_all");
 
-export interface LabSummary {
+export interface Card {
   id: string;
   title: string;
-  summary: string;
-  minutes: number;
-  goals: number;
-  completed: boolean;
-  /** 처음 완료한 시각(Unix epoch 밀리초). 미완료면 null */
-  completedAt: number | null;
+  body: string;
+  /** "더 보기" 본문(마크다운). */
+  more: string | null;
 }
-export interface LabStarted {
-  session: string;
-  labId: string;
+export interface Mission {
+  id: string;
   title: string;
-  intro: string;
+  minutes: number;
+  /** 확인 미션: 통과하면 트랙 전체를 건너뛴다. */
+  placement: boolean;
+  cards: Card[];
+}
+export interface Track {
+  id: string;
+  title: string;
+  description: string;
+  /** 확인 미션이 맨 앞. 비어 있으면 준비 중. */
+  missions: Mission[];
+}
+export interface Completion {
+  missionId: string;
+  /** Unix epoch 밀리초 */
+  at: number;
+  assisted: boolean;
+}
+export interface Overview {
+  tracks: Track[];
+  completions: Completion[];
+  introSeen: boolean;
+}
+export interface MissionStarted {
+  session: string;
+  missionId: string;
+  briefing: string;
   goals: { id: string; text: string }[];
   done: boolean[];
-  hintsTotal: number;
   prompt: string;
-  /** 있으면 터미널 대신 가짜 브라우저로 푸는 실습. */
-  web: WebStarted | null;
+  nudge: string;
 }
-export interface WebStarted {
-  /** 주소창에 보여 줄 글(입력 불가). */
-  address: string;
-  vulnerableCode: string;
-  safeCode: string;
-  /** 모두 끝낸 뒤 보여 줄 안내. */
-  outro: string;
-}
-export interface WebExchange {
-  request: string;
-  status: number;
-  response: string;
-  page: string;
-  ok: boolean;
-}
-export type WebAction =
-  | { type: "login"; username: string; password: string }
-  | { type: "mode"; safe: boolean }
-  | { type: "view_log" };
-export interface WebReply {
-  safe: boolean;
-  /** 로그인 요청에만 있다. */
-  exchange: WebExchange | null;
-  log: string[];
-  done: boolean[];
-  completed: boolean;
+export interface MissionResult {
+  assisted: boolean;
+  line: string;
+  explain: string[];
+  /** 끝냈는데 진행도를 저장하지 못했다. */
   saveFailed: boolean;
 }
-export interface LabReply {
+export interface MissionReply {
   output: string;
   clear: boolean;
   prompt: string;
   done: boolean[];
-  completed: boolean;
-  /** 완료했는데 진행도를 저장하지 못했다. */
-  saveFailed: boolean;
+  failed: boolean;
+  /** 흔한 실수일 때 HoodMan의 한마디. */
+  mistake: string | null;
+  /** 이번 입력으로 끝냈을 때만 있다. */
+  result: MissionResult | null;
 }
-export interface HintReply {
-  hint: string | null;
-  shown: number;
-  total: number;
+export interface Hint {
+  /** 목표 순번(0부터) */
+  goal: number;
+  /** 1 방향, 2 명령 이름, 3 정답 명령 */
+  level: number;
+  text: string;
 }
 
-export const listLabs = () => invoke<LabSummary[]>("list_labs");
-export const startLab = (labId: string) => invoke<LabStarted>("start_lab", { labId });
-export const labInput = (session: string, line: string) =>
-  invoke<LabReply>("lab_input", { session, line });
-export const labWeb = (session: string, action: WebAction) =>
-  invoke<WebReply>("lab_web", { session, action });
-export const labHint = (session: string) => invoke<HintReply>("lab_hint", { session });
-export const resetLab = (session: string) => invoke<LabStarted>("reset_lab", { session });
-export const stopLab = (session: string) => invoke<void>("stop_lab", { session });
+export const getMissions = () => invoke<Overview>("get_missions");
+export const markIntroSeen = () => invoke<void>("mark_intro_seen");
+export const startMission = (missionId: string) =>
+  invoke<MissionStarted>("start_mission", { missionId });
+export const missionInput = (session: string, line: string) =>
+  invoke<MissionReply>("mission_input", { session, line });
+export const missionHint = (session: string) => invoke<Hint | null>("mission_hint", { session });
+export const resetMission = (session: string) =>
+  invoke<MissionStarted>("reset_mission", { session });
+export const stopMission = (session: string) => invoke<void>("stop_mission", { session });

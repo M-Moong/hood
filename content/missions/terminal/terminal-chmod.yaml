@@ -1,0 +1,71 @@
+title: 잠가라
+order: 6
+minutes: 5
+briefing: |
+  내 비밀 메모를 아무나 읽을 수 있게 두다니, 누구 짓이냐.
+  메모는 잠그고, 계획서는 남이 못 고치게, 스크립트는 주인이 실행할 수 있게 해라.
+user: student
+cwd: /home/student
+groups:
+  - { name: student, gid: 1000 }
+users:
+  - { name: student, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/student, dir: true }
+  - path: /home/student/secret.txt
+    content: |
+      HoodMan의 약점: 칭찬
+  - path: /home/student/plan.txt
+    mode: "666"
+    content: |
+      세계 정복 계획 (초안)
+  - path: /home/student/hello.sh
+    content: |
+      echo hello
+goals:
+  - id: lock-secret
+    text: secret.txt는 주인만 읽고 쓰기 (600)
+    check: { type: mode, path: /home/student/secret.txt, mode: "600" }
+    hint:
+      direction: 읽기 4, 쓰기 2를 더해 소유자·그룹·그 외 순서로 세 자리를 만들어라.
+      command: "`chmod 숫자 파일` 꼴이다."
+      answer: ["chmod 600 ~/secret.txt"]
+  - id: protect-plan
+    text: plan.txt는 남들이 읽기만 하게 (644)
+    check: { type: mode, path: /home/student/plan.txt, mode: "644" }
+    hint:
+      direction: 주인은 읽고 쓰고, 나머지는 읽기만.
+      command: "`chmod`로 숫자를 주거나 `go-w`로 쓰기를 빼라."
+      answer: ["chmod 644 ~/plan.txt"]
+  - id: run-script
+    text: hello.sh에 주인 실행 권한만 더하기
+    check: { type: mode, path: /home/student/hello.sh, mode: "744" }
+    hint:
+      direction: 숫자 말고 '누구에게 + 무엇을' 방식이 편하다.
+      command: "`chmod u+x 파일`이다. u는 소유자, x는 실행."
+      answer: ["chmod u+x ~/hello.sh"]
+mistakes:
+  - { command: chmod, arg: "777", line: "777?! 대문을 떼어 놓고 보안이라 우기는 꼴이군." }
+  - { command: chmod, arg: "400", line: "너 자신도 못 고치게 잠갔군. 주인에겐 쓰기도 줘야지." }
+  - { command: chmod, arg: +x, line: "아무에게나 실행 권한을 뿌렸군. 주인만이다, `u+x`." }
+  - { command: chmod, arg: "755", line: "남에게까지 실행 권한을 퍼 줬군. 주인만이라고 했다." }
+nudge: 자물쇠 앞에서 얼어붙었나? 힌트가 열쇠다, 애송이.
+success:
+  line: "…흥. 내 약점은 못 본 걸로 해라. 터미널은 졸업이다."
+  assisted: "자물쇠를 대신 채워 준 셈이군. 숫자 읽는 법은 꼭 익혀라."
+  explain:
+    - "`600`은 소유자에게 4+2, 그룹과 그 외에게 0이라 남은 접근할 수 없게 됐다."
+    - "`644`는 그룹과 그 외의 쓰기(2)를 빼서 읽기만 남겼다."
+    - "`u+x`는 다른 권한은 건드리지 않고 소유자의 실행 권한만 더했다."
+cards:
+  - id: chmod-numbers
+    title: chmod 숫자와 기호
+    body: |
+      `r=4`, `w=2`, `x=1`을 더해 소유자·그룹·그 외 순서. `600`, `644`, `755`.
+      기호로는 `u+x`, `go-w` 처럼 필요한 것만 바꾼다.
+    more: permissions-change
+  - id: least-privilege
+    title: 최소 권한 원칙
+    body: |
+      필요한 사람에게 필요한 권한만 준다. `chmod 777`은 **누구나** 읽고 고치고
+      실행하게 만든다. 급하다고 쓰지 말 것.

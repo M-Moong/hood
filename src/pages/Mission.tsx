@@ -1,0 +1,474 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Check, Circle, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, useParams } from "react-router";
+import { ConceptCard } from "@/components/ConceptCard";
+import { Markdown } from "@/components/Markdown";
+import { Terminal, type TerminalReply } from "@/components/Terminal";
+import { Button } from "@/components/ui/button";
+import { ko } from "@/i18n/ko";
+import {
+  missionHint,
+  missionInput,
+  resetMission,
+  startMission,
+  stopMission,
+  type Hint,
+  type MissionResult,
+  type MissionStarted,
+} from "@/lib/api";
+import { findMission, nextMission, useMissions } from "@/lib/missions";
+import { terminalFontSize, useSettings } from "@/lib/settings";
+import { cn } from "@/lib/utils";
+
+/** 같은 목표에서 오류 난 명령이 이만큼 쌓이면 힌트를 권한다. */
+const NUDGE_ERRORS = 3;
+/** 이 시간 동안 새로 달성한 목표가 없으면 힌트를 권한다. */
+const NUDGE_IDLE_MS = 60_000;
+
+const stop = (session: string) => void Promise.resolve(stopMission(session)).catch(() => {});
+
+export function Mission() {
+  const { missionId = "" } = useParams();
+  // key: 미션이 바뀌면 이전 세션 상태를 모두 버린다.
+  return <MissionView key={missionId} missionId={missionId} />;
+}
+
+function MissionView({ missionId }: { missionId: string }) {
+  const client = useQueryClient();
+  const overview = useMissions().data;
+  const settings = useSettings().data;
+  const [attempt, setAttempt] = useState(0);
+  const [mission, setMission] = useState<MissionStarted | null>(null);
+  const [startFailed, setStartFailed] = useState(false);
+  const [done, setDone] = useState<boolean[]>([]);
+  const [hints, setHints] = useState<Hint[]>([]);
+  /** 브리핑 아래에 덧붙는 HoodMan의 최근 반응. */
+  const [reaction, setReaction] = useState<string | null>(null);
+  const [nudged, setNudged] = useState(false);
+  const [result, setResult] = useState<MissionResult | null>(null);
+  const [generation, setGeneration] = useState(0);
+  const [lost, setLost] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [open, setOpen] = useState(true);
+  const errors = useRef(0);
+  const goalsHeading = useRef<HTMLHeadingElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const resetTrigger = useRef<HTMLButtonElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+
+  const fresh = (s: MissionStarted) => {
+    setMission(s);
+    setDone(s.done);
+    setHints([]);
+    setReaction(null);
+    setNudged(false);
+    setResult(null);
+    setLost(false);
+    setConfirming(false);
+    errors.current = 0;
+  };
+
+  // 화면에 있는 동안만 세션을 둔다. 떠나면 종료한다(StrictMode의 두 번 실행에도 안전).
+  useEffect(() => {
+    let cancelled = false;
+    let session: string | undefined;
+    startMission(missionId).then(
+      (s) => {
+        if (cancelled) return stop(s.session);
+        session = s.session;
+        fresh(s);
+      },
+      () => {
+        if (!cancelled) setStartFailed(true);
+      },
+    );
+    return () => {
+      cancelled = true;
+      if (session) stop(session);
+    };
+  }, [missionId, attempt]);
+
+  const doneCount = done.filter(Boolean).length;
+  const completed = result !== null;
+  useEffect(() => {
+    if (!mission || completed) return;
+    const timer = setTimeout(() => {
+      setReaction(mission.nudge);
+      setNudged(true);
+    }, NUDGE_IDLE_MS);
+    return () => clearTimeout(timer);
+  }, [mission, doneCount, completed]);
+
+  const hint = useMutation({
+    mutationFn: () => missionHint(mission!.session),
+    onSuccess: (h) => {
+      if (h) setHints((prev) => [...prev, h]);
+    },
+  });
+  const reset = useMutation({
+    mutationFn: () => resetMission(mission!.session),
+    onSuccess: (s) => {
+      fresh(s);
+      setGeneration((g) => g + 1);
+    },
+  });
+  const cancelReset = () => {
+    setConfirming(false);
+    // 확인 칸이 사라지면 포커스가 잃히므로 처음 누른 버튼으로 돌려보낸다.
+    requestAnimationFrame(() => resetTrigger.current?.focus());
+  };
+
+  if (startFailed) {
+    return (
+      <div className="flex items-center gap-3 p-4">
+        <p role="alert" className="text-danger">
+          {ko.mission.startError}
+        </p>
+        <Button
+          onClick={() => {
+            setStartFailed(false);
+            setAttempt((a) => a + 1);
+          }}
+        >
+          {ko.common.retry}
+        </Button>
+      </div>
+    );
+  }
+  if (!mission) return <p className="p-4 text-muted">{ko.mission.starting}</p>;
+
+  const info = overview && findMission(overview, missionId);
+  const next = overview && nextMission(overview)?.mission;
+  const current = done.findIndex((d) => !d);
+  const shown = hints.filter((h) => h.goal === current);
+
+  const run = async (line: string): Promise<TerminalReply> => {
+    try {
+      const r = await missionInput(mission.session, line);
+      const progressed = r.done.some((d, i) => d && !done[i]);
+      setDone(r.done);
+      if (progressed) {
+        errors.current = 0;
+        setNudged(false);
+        setReaction(null);
+      } else if (r.failed) {
+        errors.current += 1;
+      }
+      if (r.mistake) setReaction(r.mistake);
+      else if (r.failed && errors.current >= NUDGE_ERRORS && !nudged) {
+        setReaction(mission.nudge);
+        setNudged(true);
+      }
+      if (r.result) {
+        setResult(r.result);
+        setReaction(null);
+        setOpen(true);
+        body.current?.scrollTo?.({ top: 0 });
+        void client.invalidateQueries({ queryKey: ["missions"] });
+      }
+      return r;
+    } catch {
+      setLost(true);
+      return { output: `${ko.mission.inputError}\n`, clear: false };
+    }
+  };
+
+  const Toggle = open ? PanelLeftClose : PanelLeftOpen;
+  const toggleLabel = open ? ko.mission.hidePanel : ko.mission.showPanel;
+
+  return (
+    <div className="@container h-full">
+      {/* 넓으면 왼쪽 안내 + 오른쪽 터미널, 좁으면 위아래. 컨테이너 기준이라 화면 크기 확대에도 맞는다. */}
+      <div className="flex h-full flex-col overflow-y-auto @min-[46rem]:flex-row @min-[46rem]:overflow-hidden">
+        <aside
+          aria-label={ko.mission.panel}
+          className={cn(
+            "flex min-h-0 min-w-0 shrink-0 flex-col border-b border-border bg-panel @min-[46rem]:border-r @min-[46rem]:border-b-0",
+            open
+              ? "@min-[46rem]:max-h-none @min-[46rem]:w-1/3 @min-[46rem]:max-w-[30rem] @min-[46rem]:min-w-[17rem]"
+              : "@min-[46rem]:w-12",
+            // 위아래로 쌓일 때만: 해설이 나오면 안내 쪽을 더 넓힌다.
+            open && (result ? "max-h-[65%]" : "max-h-[45%]"),
+          )}
+        >
+          <div className="flex shrink-0 items-center gap-2 px-2 py-1.5">
+            <h1
+              className={cn(
+                "min-w-0 flex-1 truncate pl-2 text-[1rem] font-semibold",
+                !open && "@min-[46rem]:sr-only",
+              )}
+            >
+              {info?.title}
+            </h1>
+            {/* 목표 달성을 스크린리더에 알린다. 접힌 좁은 화면에서는 눈에도 보인다. */}
+            <span
+              role="status"
+              className={open ? "sr-only" : "shrink-0 text-secondary @min-[46rem]:sr-only"}
+            >
+              {ko.mission.goalsCount(doneCount, done.length)}
+            </span>
+            <Button
+              ref={toggle}
+              variant="ghost"
+              size="icon"
+              aria-label={toggleLabel}
+              title={toggleLabel}
+              aria-expanded={open}
+              onClick={() => setOpen(!open)}
+            >
+              <Toggle className="size-4" aria-hidden />
+            </Button>
+          </div>
+
+          <div
+            ref={body}
+            className={cn("min-h-0 flex-1 overflow-y-auto px-4 pb-4", !open && "hidden")}
+          >
+            {/* 위아래로 쌓였고 폭이 되면 말풍선과 목표를 나란히 둬 목표가 가려지지 않게 한다. */}
+            <div
+              className={cn(
+                !result &&
+                  "gap-3 @min-[30rem]:@max-[46rem]:grid @min-[30rem]:@max-[46rem]:grid-cols-2",
+              )}
+            >
+              <div className="flex items-start gap-3">
+                <img src="/hoodman-icon.svg" alt="HoodMan" className="size-12 shrink-0" />
+                <div
+                  aria-live="polite"
+                  className="min-w-0 flex-1 rounded-lg border border-border bg-raised px-3 py-2 text-[0.9375rem] leading-relaxed"
+                >
+                  {result ? (
+                    <p data-testid="hoodman-success">{result.line}</p>
+                  ) : (
+                    <>
+                      <Markdown>{mission.briefing.trim().replace(/\n/g, "  \n")}</Markdown>
+                      {reaction && (
+                        <p
+                          data-testid="hoodman-reaction"
+                          className="mt-2 border-t border-border pt-2 font-semibold text-warning"
+                        >
+                          {reaction}
+                        </p>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {result && (
+                <section className="mt-3 rounded-md border border-success p-3">
+                  <h2 className="mb-2 text-[1rem] font-semibold text-success">
+                    {ko.track.status[result.assisted ? "assisted" : "solo"]}
+                  </h2>
+                  <div className="mb-3 flex flex-wrap gap-2">
+                    {next ? (
+                      <Button asChild>
+                        <Link to={`/missions/${next.id}`}>{ko.mission.next}</Link>
+                      </Button>
+                    ) : (
+                      <Button asChild>
+                        <Link to="/missions">{ko.mission.toList}</Link>
+                      </Button>
+                    )}
+                    <Button variant="outline" onClick={() => reset.mutate()}>
+                      {ko.mission.again}
+                    </Button>
+                  </div>
+                  {result.saveFailed && (
+                    <p role="alert" className="mb-2 text-danger">
+                      {ko.mission.saveError}
+                    </p>
+                  )}
+                  <h3 className="font-semibold">{ko.mission.explain}</h3>
+                  <ol className="list-decimal pl-5 text-[0.9375rem]">
+                    {result.explain.map((line) => (
+                      <li key={line}>
+                        <Markdown>{line}</Markdown>
+                      </li>
+                    ))}
+                  </ol>
+                  {info && (
+                    <>
+                      <h3 className="mt-3 mb-2 font-semibold">{ko.mission.newCards}</h3>
+                      <div className="grid gap-2">
+                        {info.cards.map((c) => (
+                          <ConceptCard key={c.id} card={c} />
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </section>
+              )}
+
+              <div>
+                <h2
+                  ref={goalsHeading}
+                  tabIndex={-1}
+                  className={cn(
+                    "mt-4 mb-1 font-semibold",
+                    !result && "@min-[30rem]:@max-[46rem]:mt-0",
+                  )}
+                >
+                  {ko.mission.goalsCount(doneCount, done.length)}
+                </h2>
+                <ul className="text-[0.9375rem]">
+                  {mission.goals.map((g, i) => (
+                    <li
+                      key={g.id}
+                      className={cn(
+                        "flex items-start gap-2 rounded-md px-2 py-1",
+                        i === current && "bg-raised",
+                      )}
+                    >
+                      {done[i] ? (
+                        <Check className="mt-1 size-4 shrink-0 text-success" aria-hidden />
+                      ) : (
+                        <Circle className="mt-1 size-4 shrink-0 text-muted" aria-hidden />
+                      )}
+                      <span className={done[i] ? "text-muted line-through" : undefined}>
+                        {g.text}
+                        <span className="sr-only">
+                          {" "}
+                          ({done[i] ? ko.mission.achieved : ko.mission.notAchieved})
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            {!completed && (
+              <>
+                <ol aria-live="polite" aria-label={ko.mission.hint} className="mt-3 grid gap-2">
+                  {shown.map((h) => (
+                    <li key={h.level} className="rounded-md border border-warning px-3 py-2">
+                      <span className="mr-2 font-semibold text-warning">
+                        {ko.mission.hintLevels[h.level - 1]}
+                      </span>
+                      {h.level === 3 ? (
+                        <pre className="mt-1 font-mono text-[0.9375rem] break-all whitespace-pre-wrap select-text">
+                          {h.text}
+                        </pre>
+                      ) : (
+                        <Markdown>{h.text}</Markdown>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+                <Button
+                  className="mt-2"
+                  variant={nudged && shown.length === 0 ? "default" : "outline"}
+                  onClick={(e) => {
+                    hint.mutate();
+                    // 마우스로 눌렀으면 바로 이어 입력할 수 있게 터미널로 돌아간다(키보드는 제자리).
+                    if (e.detail > 0)
+                      document.querySelector<HTMLElement>(".xterm-helper-textarea")?.focus();
+                  }}
+                  disabled={hint.isPending || shown.length >= 3}
+                >
+                  {shown.length >= 3
+                    ? ko.mission.noMoreHints
+                    : ko.mission.hintButtons[shown.length]}
+                </Button>
+                {shown.length === 2 && <p className="mt-1 text-muted">{ko.mission.answerNote}</p>}
+                {hint.isError && (
+                  <p role="alert" className="mt-1 text-danger">
+                    {ko.mission.hintError}
+                  </p>
+                )}
+
+                {info && (
+                  <details className="mt-3">
+                    <summary className="cursor-pointer font-semibold">{ko.mission.cards}</summary>
+                    <div className="mt-2 grid gap-2">
+                      {info.cards.map((c) => (
+                        <ConceptCard key={c.id} card={c} />
+                      ))}
+                    </div>
+                  </details>
+                )}
+
+                {info?.placement && (
+                  <p className="mt-3 text-muted">
+                    {ko.mission.placementFree}{" "}
+                    {next && (
+                      <Link to={`/missions/${next.id}`} className="underline hover:text-primary">
+                        {ko.mission.placementQuit}
+                      </Link>
+                    )}
+                  </p>
+                )}
+
+                <div className="mt-4">
+                  {confirming ? (
+                    <div
+                      role="group"
+                      aria-label={ko.mission.reset}
+                      className="rounded-md border border-danger p-3"
+                      onKeyDown={(e) => e.key === "Escape" && cancelReset()}
+                    >
+                      <p className="mb-2">{ko.mission.resetConfirm}</p>
+                      <div className="flex gap-2">
+                        {/* 취소에 포커스: Enter 연타로 초기화되지 않게 한다. */}
+                        <Button variant="ghost" autoFocus onClick={cancelReset}>
+                          {ko.mission.cancel}
+                        </Button>
+                        <Button onClick={() => reset.mutate()} disabled={reset.isPending}>
+                          {ko.mission.resetDo}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <Button ref={resetTrigger} variant="ghost" onClick={() => setConfirming(true)}>
+                      {ko.mission.reset}
+                    </Button>
+                  )}
+                </div>
+              </>
+            )}
+            {reset.isError && (
+              <p role="alert" className="mt-2 text-danger">
+                {ko.mission.resetError}
+              </p>
+            )}
+            <p className="mt-3 text-muted">{ko.mission.safety}</p>
+          </div>
+        </aside>
+
+        <section
+          aria-label={ko.mission.terminal}
+          className="flex min-h-[14rem] min-w-0 flex-1 flex-col @min-[46rem]:min-h-0"
+        >
+          {lost && (
+            <div className="flex items-center gap-3 border-b border-danger bg-panel p-2">
+              <p role="alert" className="text-danger">
+                {ko.mission.connectionLost}
+              </p>
+              <Button
+                onClick={() => {
+                  setMission(null);
+                  setAttempt((a) => a + 1);
+                }}
+              >
+                {ko.mission.restart}
+              </Button>
+            </div>
+          )}
+          <div className="min-h-0 flex-1">
+            <Terminal
+              key={`${mission.session}-${generation}`}
+              label={ko.mission.terminal}
+              banner={ko.mission.banner}
+              prompt={mission.prompt}
+              fontSize={terminalFontSize(settings?.fontSize)}
+              run={run}
+              onExit={() => (open ? goalsHeading.current : toggle.current)?.focus()}
+            />
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

@@ -1,17 +1,15 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { QueryState } from "@/components/QueryState";
+import { Tracks } from "@/components/Tracks";
 import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
 import { exportProgress, resetAll } from "@/lib/api";
-import { useLabs } from "@/lib/labs";
-import { summarize, useLearning } from "@/lib/learning";
+import { useMissions } from "@/lib/missions";
 
 export function Progress() {
   const client = useQueryClient();
-  const learning = useLearning();
-  const labs = useLabs();
-  const { data } = learning;
+  const { data, isError, refetch } = useMissions();
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const trigger = useRef<HTMLButtonElement>(null);
   const cancel = () => {
@@ -27,52 +25,15 @@ export function Progress() {
     },
   });
 
-  if (!data || !labs.data) {
-    return (
-      <QueryState
-        isError={learning.isError || labs.isError}
-        retry={() => {
-          void learning.refetch();
-          void labs.refetch();
-        }}
-      />
-    );
-  }
-  const { lessons } = summarize(data);
-  // 레슨과 실습 완료를 한 목록에 최신순으로 보여 준다. 콘텐츠에서 사라진 실습 기록은 숨긴다.
-  const history = [
-    ...data.completions.map((c) => ({
-      key: `lesson:${c.lessonId}`,
-      kind: ko.progress.kindLesson,
-      title: lessons.find((l) => l.id === c.lessonId)?.title ?? c.lessonId,
-      at: c.at,
-    })),
-    ...labs.data.flatMap((l) =>
-      l.completedAt === null
-        ? []
-        : [{ key: `lab:${l.id}`, kind: ko.progress.kindLab, title: l.title, at: l.completedAt }],
-    ),
-  ].sort((a, b) => b.at - a.at);
+  if (!data) return <QueryState isError={isError} retry={refetch} />;
 
   return (
     <section className="max-w-2xl">
-      <h1 className="mb-4 text-[1rem] font-semibold">{ko.nav.progress}</h1>
+      <h1 className="mb-4 text-[1.25rem] font-semibold">{ko.nav.progress}</h1>
 
-      <h2 className="mb-2 text-muted">{ko.progress.history}</h2>
-      {history.length === 0 && <p>{ko.progress.empty}</p>}
-      <ul className="mb-6">
-        {history.map((h) => (
-          <li key={h.key} className="flex justify-between gap-3 border-b border-border py-1.5">
-            <span>
-              <span className="mr-2 text-muted">{h.kind}</span>
-              {h.title}
-            </span>
-            <time className="text-muted" dateTime={new Date(h.at).toISOString()}>
-              {new Date(h.at).toLocaleString("ko-KR")}
-            </time>
-          </li>
-        ))}
-      </ul>
+      <div className="mb-6">
+        <Tracks data={data} />
+      </div>
 
       <h2 className="mb-2 text-muted">{ko.progress.data}</h2>
       <Button onClick={() => exporting.mutate()} disabled={exporting.isPending}>

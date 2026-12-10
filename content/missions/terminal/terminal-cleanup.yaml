@@ -1,0 +1,89 @@
+title: 지우기 전에
+order: 4
+minutes: 5
+briefing: |
+  쓰레기를 치워라. 단, 지운 건 두 번 다시 돌아오지 않는다.
+  겁이 있다면 중요한 장부(Documents/ledger.txt)부터 ledger.bak으로 복사해 둬라.
+user: student
+cwd: /home/student
+groups:
+  - { name: student, gid: 1000 }
+users:
+  - { name: student, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/student, dir: true }
+  - { path: /home/student/Documents, dir: true }
+  - path: /home/student/Documents/ledger.txt
+    content: |
+      영혼 장부
+      애송이 1호: 외상
+  - { path: /home/student/Downloads, dir: true }
+  - path: /home/student/Downloads/junk.tmp
+    content: |
+      쓰레기
+  - { path: /home/student/Downloads/cache, dir: true }
+  - path: /home/student/Downloads/cache/page1.tmp
+    content: |
+      임시 파일
+  - path: /home/student/Downloads/cache/page2.tmp
+    content: |
+      임시 파일
+goals:
+  - id: backup-ledger
+    text: Documents/ledger.txt를 ledger.bak으로 복사하기
+    check:
+      type: all
+      checks:
+        - { type: file_exists, path: /home/student/Documents/ledger.txt }
+        - { type: file_exists, path: /home/student/Documents/ledger.bak }
+    hint:
+      direction: 원본은 그대로 두고 똑같은 걸 하나 더 만들어라.
+      command: "`cp 원본 사본` 꼴이다."
+      answer: ["cp ~/Documents/ledger.txt ~/Documents/ledger.bak"]
+  - id: remove-junk
+    text: Downloads의 junk.tmp 지우기
+    check: { type: missing, path: /home/student/Downloads/junk.tmp }
+    hint:
+      direction: 지우기 전에 `ls`로 대상을 확인하는 습관을 들여라.
+      command: "`rm 파일` 이다."
+      answer: ["rm ~/Downloads/junk.tmp"]
+  - id: remove-cache
+    text: Downloads의 cache 폴더를 통째로 지우기
+    check: { type: missing, path: /home/student/Downloads/cache }
+    hint:
+      direction: 폴더는 속까지 전부 지우라고 따로 말해야 한다.
+      command: "`rm`에 옵션 `-r`을 붙여라."
+      answer: ["rm -r ~/Downloads/cache"]
+mistakes:
+  - {
+      command: rm,
+      arg: cache,
+      line: "폴더를 그냥 지울 수 있을 것 같았나? 속까지 지우려면 `-r`이다.",
+    }
+  - {
+      command: rm,
+      arg: Downloads/cache,
+      line: "폴더를 그냥 지울 수 있을 것 같았나? 속까지 지우려면 `-r`이다.",
+    }
+  - {
+      command: rm,
+      arg: ~/Downloads/cache,
+      line: "폴더를 그냥 지울 수 있을 것 같았나? 속까지 지우려면 `-r`이다.",
+    }
+  - { command: rm, arg: /, line: "…배짱은 좋군. 진짜 컴퓨터였다면 넌 끝장이었다." }
+  - { command: mv, line: "`mv`는 원본이 사라진다. 남겨 두려면 `cp`다." }
+nudge: 지우는 게 겁나나? 후훗. 힌트를 봐도 비웃기만 할 테니 열어라.
+success:
+  line: "장부를 날리지 않았군. 아쉽다, 구경거리가 생길 뻔했는데."
+  assisted: "손을 잡아 줘야 지우는 겁쟁이군. 그래도 장부는 살았다."
+  explain:
+    - "`cp`는 원본을 두고 사본을 만들어서 장부가 두 개가 됐다."
+    - "`rm`은 휴지통 없이 바로 지우기 때문에 대상 확인이 먼저다."
+    - "폴더는 안에 파일이 있으므로 `rm -r`로 속까지 지우라고 해야 했다."
+cards:
+  - id: rm-no-undo
+    title: rm에는 휴지통이 없다
+    body: |
+      `rm`으로 지운 파일은 되살릴 수 없다. 먼저 `ls`로 확인하고,
+      `rm -r`(폴더 통째로)은 특히 조심한다.
+    more: files-basics

@@ -1,6 +1,6 @@
 import { $, browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
-import { skipPluginWait } from "../helpers";
+import { go, skipPluginWait, terminalReady } from "../helpers";
 
 const focused = () => browser.execute(() => document.activeElement?.textContent?.trim() ?? "");
 
@@ -16,20 +16,18 @@ async function tabTo(text: string) {
 describe("키보드만으로 조작", () => {
   before(skipPluginWait);
 
-  it("건너뛰기 링크·실습 터미널 탈출·확인 칸 Esc가 동작한다", async () => {
+  it("건너뛰기 링크·터미널 탈출·확인 칸 Esc가 동작한다", async () => {
     await $("body").click();
     await tabTo("본문으로 건너뛰기");
     await browser.keys([Key.Enter]);
     await browser.waitUntil(
       async () => (await browser.execute(() => document.activeElement?.id)) === "main",
-      {
-        timeoutMsg: `Enter 뒤 본문에 포커스가 오지 않음: ${await browser.execute(() => document.activeElement?.outerHTML.slice(0, 120))}`,
-      },
+      { timeoutMsg: "Enter 뒤 본문에 포커스가 오지 않음" },
     );
 
-    await $('nav[aria-label="주 메뉴"]').$("a=Practice Lab").click();
-    await $("a*=터미널 기초").click();
-    await $(".xterm-rows").waitForExist({ timeout: 10_000 });
+    await go("미션");
+    await $('a[href="/missions/terminal-first-steps"]').click();
+    await terminalReady();
 
     // 터미널에 포커스가 있는 상태에서 Esc로 나온다.
     await browser.keys([Key.Escape]);

@@ -25,10 +25,13 @@
 - 세 번째 실습 "Mock 로그인 SQL 인젝션"(`mock-login-sqli`): 가짜 로그인 서버·메모리 DB·최소 SQL 해석기(`core-lab-engine`)를 Rust로 직접 구현(실제 SQL 엔진·웹 서버 없음). 정상 로그인 실패 확인 → 서버 쿼리 로그 읽기 → 인젝션으로 admin 로그인 → 안전한 코드(파라미터 바인딩)에서 같은 입력이 막히는 것 확인. 범위 밖 SQL은 한국어 안내로 거절, 입력·결과·로그 크기 제한. `lab_web` IPC, 가짜 브라우저 화면(주소창 표시만, 로그인 폼, 요청/응답, 서버 쿼리 로그, 취약/안전 코드 토글), E2E 시나리오. 결정은 ADR 0003.
 
 ### Changed
+- **Learning Center와 Practice Lab을 "미션" 하나로 합침**(ADR 0004). 메뉴는 홈·미션·개념 도감·진행도·설정. 터미널 트랙(확인 미션 1 + 미션 6)과 HoodMan 진행(브리핑, 3단계 힌트, 실수 반응, 해설, 개념 카드). 터미널은 장식 틀 없이 화면을 채움.
+- 진행 기록 스키마를 새로 만듦: **예전 레슨·실습 완료와 최근 학습 기록은 업데이트하면 삭제**된다(설정은 유지).
 - 앱 버전은 루트 `Cargo.toml` 한 곳에서만 관리(`package.json`·`tauri.conf.json`에서 제거). `pnpm lint`는 `pnpm check`로 대체.
 - Progress 완료 이력에 실습(이름·완료 시각)을 레슨과 함께 표시하고, Dashboard 전체 진행률에 실습을 포함. `list_labs`가 `completedAt`을 돌려줌.
 - 쓰지 않게 된 빈 화면 컴포넌트(`EmptyPage`)와 문구 제거.
 - WebDriver 플러그인은 Cargo feature `e2e`와 `tauri.e2e.conf.json`으로 테스트 빌드에만 포함. 기본·배포 빌드에는 없다.
 
 ### Removed
+- Learning Center·Practice Lab·Dashboard 화면과 전용 IPC, 터미널 창 장식·시작 연출. 로그 읽기·웹 기초·SQL 인젝션 내용은 다음 단계 전까지 앱에서 볼 수 없다.
 - 밝은 테마와 Settings의 테마 항목(오너 결정: MVP 제외, 다크 전용). 저장된 `theme` 값은 무시한다.

@@ -1,5 +1,8 @@
 import { execSync } from "node:child_process";
+import { mkdirSync } from "node:fs";
+import path from "node:path";
 import { $, browser, expect } from "@wdio/globals";
+import { Key } from "webdriverio";
 import { app } from "./app";
 
 // @wdio/tauri-service은 명령마다 창 상태를 tauri-plugin-wdio에서 조회하고, 플러그인이 없으면
@@ -14,15 +17,62 @@ export const skipPluginWait = () =>
     w.__wdio_original_core__ = w.__TAURI__.core;
   });
 
-export async function go(label: string) {
-  await $(`nav[aria-label="주 메뉴"]`).$(`a=${label}`).click();
+const menu = {
+  홈: "/",
+  미션: "/missions",
+  "개념 도감": "/codex",
+  진행도: "/progress",
+  설정: "/settings",
+} as const;
+
+/** 사이드바는 접혀 있을 수 있어 글자 대신 주소로 고른다. */
+export async function go(label: keyof typeof menu) {
+  await $(`nav[aria-label="주 메뉴"] a[href="${menu[label]}"]`).click();
   await expect($("h1")).toHaveText(label);
 }
 
-/** Dashboard의 전체 진행률 문장("14% 7개 중 1개 완료"). 레슨과 실습을 함께 센다. */
-export async function percent() {
-  await go("Dashboard");
-  return $("p.font-semibold").getText();
+export const term = () => $(".xterm-rows");
+const prompts = async () => ((await term().getText()).match(/student@/g) ?? []).length;
+
+export async function terminalReady() {
+  await term().waitForExist({ timeout: 10_000 });
+  await browser.waitUntil(async () => (await prompts()) > 0);
+}
+
+/**
+ * 명령 한 줄을 입력하고 프롬프트가 다시 나올 때까지 기다린다(처리 중 입력은 버려진다).
+ * WebDriver의 키 입력은 macOS 웹뷰에서 공백·대문자가 xterm에 닿지 않아, 글자는 붙여넣기로 넣고 Enter만 키로 보낸다.
+ */
+export async function run(line: string) {
+  const before = await prompts();
+  await browser.execute((text) => {
+    const dt = new DataTransfer();
+    dt.setData("text/plain", text);
+    const paste = new ClipboardEvent("paste", {
+      clipboardData: dt,
+      bubbles: true,
+      cancelable: true,
+    });
+    // 힌트 버튼 등을 누른 뒤에는 Enter가 터미널로 가도록 먼저 포커스를 준다.
+    const input = document.querySelector<HTMLTextAreaElement>(".xterm-helper-textarea")!;
+    input.focus();
+    input.dispatchEvent(paste);
+  }, line);
+  await browser.keys([Key.Enter]);
+  await browser.waitUntil(async () => (await prompts()) > before, {
+    timeoutMsg: `"${line}" 뒤에 프롬프트가 나오지 않음`,
+  });
+}
+
+/** 트랙 구역의 "n/m" 표시. */
+export const trackCount = (title: string) =>
+  $(`section[aria-label="${title}"] h2 + span`).getText();
+
+// 검수용 화면은 저장소 루트 screenshots/에 남긴다(git 제외).
+export async function shot(name: string) {
+  const dir = path.resolve(import.meta.dirname, "../screenshots");
+  mkdirSync(dir, { recursive: true });
+  await browser.saveScreenshot(path.join(dir, `${name}.png`));
 }
 
 /** 이 테스트의 앱 프로세스만 찾는다(경로 일치). 사용자가 따로 띄운 Hood와 섞이지 않는다. */

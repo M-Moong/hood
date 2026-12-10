@@ -74,6 +74,8 @@ pub struct Reply {
     pub lab_id: String,
     pub output: String,
     pub clear: bool,
+    /// 실패한 명령이 있었다.
+    pub failed: bool,
     pub prompt: String,
     pub goals: Vec<bool>,
     /// 모든 목표를 달성했다.
@@ -224,6 +226,7 @@ impl LabEnv {
             lab_id,
             output: out.text,
             clear: out.clear,
+            failed: out.failed,
             prompt,
             goals,
             completed,

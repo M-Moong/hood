@@ -225,8 +225,8 @@ mod tests {
                 include_str!("../../../src-tauri/src/commands.rs"),
             ),
             (
-                "lab_commands.rs",
-                include_str!("../../../src-tauri/src/lab_commands.rs"),
+                "mission_commands.rs",
+                include_str!("../../../src-tauri/src/mission_commands.rs"),
             ),
             ("lib.rs", include_str!("../../../src-tauri/src/lib.rs")),
         ] {

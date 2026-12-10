@@ -161,3 +161,9 @@ export function feed(e: Editor, data: string, prompt: string, maxBytes = 1024): 
   const output = rest ? `\x1b[${cells(add)}@${add}` : add;
   return done(inLine(next, at), output);
 }
+
+/** 프롬프트 `user@host:path$ `를 색으로 구분한다. 모르는 모양이면 그대로 둔다. */
+export function paintPrompt(prompt: string): string {
+  const m = /^([^@\s]+@[^:\s]+):(\S*?)([$#] )$/.exec(prompt);
+  return m ? `\x1b[1;32m${m[1]}\x1b[0m:\x1b[34m${m[2]}\x1b[0m${m[3]}` : prompt;
+}

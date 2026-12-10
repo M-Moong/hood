@@ -1,0 +1,67 @@
+title: 누가 손댈 수 있나
+order: 5
+minutes: 5
+briefing: |
+  share 폴더에 아무나 고칠 수 있는 파일이 하나 굴러다닌다. 한심하긴.
+  그 파일 이름을 홈의 answer.txt에, master.key의 주인 이름을 owner.txt에 적어 와라.
+user: student
+cwd: /home/student
+groups:
+  - { name: student, gid: 1000 }
+users:
+  - { name: student, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/student, dir: true }
+  - { path: /home/student/share, dir: true }
+  - path: /home/student/share/menu.txt
+    content: |
+      오늘의 메뉴: 영혼 수프
+  - path: /home/student/share/plan.txt
+    mode: "666"
+    content: |
+      세계 정복 계획 (초안)
+  - path: /home/student/share/diary.txt
+    mode: "600"
+    content: |
+      오늘도 애송이를 가르쳤다.
+  - path: /home/student/share/master.key
+    mode: "600"
+    owner: root
+    content: |
+      FAKE-MASTER-KEY
+goals:
+  - id: find-open-file
+    text: 누구나 고칠 수 있는 파일 이름을 ~/answer.txt에 적기
+    check: { type: file_text, path: /home/student/answer.txt, equals: plan.txt }
+    hint:
+      direction: 자세한 목록의 첫 10글자를 봐라. 맨 뒤 세 글자가 '그 외 모두'의 권한이다.
+      command: "`ls -l`로 보고 `echo 이름 > ~/answer.txt`로 적어라."
+      answer: ["ls -l ~/share", "echo plan.txt > ~/answer.txt"]
+  - id: find-owner
+    text: master.key의 주인 이름을 ~/owner.txt에 적기
+    check: { type: file_text, path: /home/student/owner.txt, equals: root }
+    hint:
+      direction: 자세한 목록에서 파일마다 주인 이름이 적힌 칸이 있다.
+      command: "`ls -l`의 세 번째 칸이 주인이다."
+      answer: ["ls -l ~/share", "echo root > ~/owner.txt"]
+mistakes:
+  - { command: cat, arg: share/master.key, line: "Permission denied. 당연하지, 네 것이 아니니까." }
+  - { command: cat, arg: master.key, line: "Permission denied. 당연하지, 네 것이 아니니까." }
+  - { command: echo, arg: share/plan.txt, line: "이름만 적으라고 했다. 주소까지 읊을 필요 없다." }
+  - { command: echo, arg: diary.txt, line: "`rw-------`는 주인만이다. '그 외' 칸을 봐라." }
+  - { command: echo, arg: menu.txt, line: "`r--`는 읽기만이다. 고치려면 `w`가 있어야지." }
+nudge: 글자 열 개를 못 읽어서 쩔쩔매는군. 힌트를 원하나?
+success:
+  line: "호오, 암호문 같던 글자를 읽어냈군. 조금은 사람 구실을 하겠어."
+  assisted: "답안지를 베껴 냈군. 열 글자 읽는 법은 카드로 외워 둬라."
+  explain:
+    - "`ls -l`의 첫 글자는 종류, 다음 아홉 글자는 소유자·그룹·그 외의 권한이다."
+    - "`plan.txt`는 `-rw-rw-rw-`라서 그 외 사용자에게도 `w`(쓰기)가 있었다."
+    - "`master.key`는 주인이 `root`이고 `600`이라 student는 읽을 수 없다."
+cards:
+  - id: permission-letters
+    title: 권한 10글자 읽기
+    body: |
+      `-rw-r-----` = 종류 `-` · 소유자 `rw-` · 그룹 `r--` · 그 외 `---`.
+      `r` 읽기, `w` 쓰기, `x` 실행.
+    more: permissions-read

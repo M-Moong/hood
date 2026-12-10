@@ -10,6 +10,8 @@ pub struct Output {
     pub text: String,
     /// 화면을 지워야 한다(`clear`).
     pub clear: bool,
+    /// 줄 안의 명령 중 하나라도 실패했거나 해석하지 못했다.
+    pub failed: bool,
 }
 
 pub struct Session {
@@ -96,6 +98,7 @@ impl Session {
         let msg = |t: String| Output {
             text: t,
             clear: false,
+            failed: true,
         };
         if line.len() > self.limits.max_line {
             return msg(format!(
@@ -137,6 +140,7 @@ impl Session {
                     Output {
                         text: format!("{m}\n"),
                         clear: false,
+                        failed: true,
                     },
                     false,
                 );
@@ -147,10 +151,16 @@ impl Session {
                 "파이프(|)는 {}개까지만 이을 수 있어요.\n",
                 self.limits.max_stages
             );
-            return (Output { text, clear: false }, false);
+            let out = Output {
+                text,
+                clear: false,
+                failed: true,
+            };
+            return (out, false);
         }
         let (mut errs, mut clear, mut cut, mut data) =
             (String::new(), false, false, None::<String>);
+        let mut failed = false;
         for stage in &stages {
             let (name, args) = stage
                 .words
@@ -159,6 +169,7 @@ impl Session {
             let r = self.exec(name, args, data.as_deref());
             errs.push_str(&r.err);
             clear |= r.clear;
+            failed |= r.code != 0;
             if r.code == 0 {
                 let args = args.join(" ").to_lowercase();
                 self.ran.push((name.clone(), args));
@@ -170,13 +181,21 @@ impl Session {
             if let Some(rd) = &stage.redirect {
                 if let Err(e) = self.redirect(rd, &out) {
                     errs.push_str(&e);
+                    failed = true;
                 }
                 out.clear();
             }
             data = Some(out);
         }
         let text = errs + &data.unwrap_or_default();
-        (Output { text, clear }, cut)
+        (
+            Output {
+                text,
+                clear,
+                failed,
+            },
+            cut,
+        )
     }
 
     fn redirect(&mut self, rd: &Redirect, text: &str) -> Result<(), String> {

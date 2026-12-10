@@ -1,0 +1,13 @@
+# 트랙 순서 = 목록 순서. 미션 폴더(missions/<id>/)가 없는 트랙은 "준비 중"으로 보인다.
+- id: terminal
+  title: 터미널
+  description: 내가 어디 있는지 알고, 파일을 다루고, 권한을 읽고 잠급니다.
+- id: logs
+  title: 로그 읽기
+  description: 남은 기록에서 누가 무엇을 했는지 찾아냅니다.
+- id: web
+  title: 웹 기초
+  description: 브라우저와 서버가 무엇을 주고받는지 봅니다.
+- id: sqli
+  title: SQL 인젝션
+  description: 입력이 명령으로 바뀌는 순간과 막는 법을 배웁니다.

@@ -1,8 +1,11 @@
 //! 콘텐츠 로드·검증(파일→모델). Tauri에 의존하지 않는다 (docs/ARCHITECTURE.md §3).
 //!
 //! 형식: `content/<course-id>/course.yaml` + `content/<course-id>/*.md`(YAML front matter).
+//! 미션은 `content/missions/`(`missions.rs`). 레슨 본문은 개념 카드의 "더 보기"로 쓴다.
+mod missions;
 pub use core_lab_engine::LabDef;
 use core_lab_engine::{LabSession, Limits};
+pub use missions::{Card, Hint, Mission, MissionGoal, Success, Track, bundled_tracks, load_tracks};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 
@@ -116,10 +119,10 @@ fn yaml<T: serde::de::DeserializeOwned>(file: &str, text: &str) -> Result<T, Con
 }
 
 pub fn load(files: &[(&str, &str)]) -> Result<Vec<Course>, ContentError> {
-    // `labs/`는 실습 정의이므로 과정 로더가 다루지 않는다(`load_labs`).
+    // `labs/`(`load_labs`)와 `missions/`(`load_tracks`)는 과정 로더가 다루지 않는다.
     let files: Vec<_> = files
         .iter()
-        .filter(|(file, _)| !file.starts_with("labs/"))
+        .filter(|(file, _)| !file.starts_with("labs/") && !file.starts_with("missions/"))
         .collect();
     let mut courses = BTreeMap::new();
     for &&(file, text) in &files {

@@ -95,10 +95,16 @@ body {
   border-radius: 3px;
 }
 
-/* 레슨 본문: 읽기 폭은 article(70ch)이 정한다. 제목 단계 h2 > h3, 코드는 더 어두운 바탕(--bg)으로 구분. */
+/* 개념 카드 본문·"더 보기": 제목 단계 h2 > h3, 코드는 더 어두운 바탕(--bg)으로 구분. */
 .markdown {
   font-size: 0.9375rem;
-  line-height: 1.85;
+  line-height: 1.7;
+  > :first-child {
+    margin-top: 0;
+  }
+  > :last-child {
+    margin-bottom: 0;
+  }
   h2 {
     margin: 2.25em 0 0.6em;
     padding-bottom: 0.35em;
@@ -149,7 +155,9 @@ body {
     padding: 0.1em 0.4em;
   }
   pre {
-    overflow-x: auto;
+    /* 좁은 패널에서도 가로 스크롤이 생기지 않게 줄을 바꾼다. */
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     background: var(--bg);
     border: 1px solid var(--border);
     border-radius: 6px;

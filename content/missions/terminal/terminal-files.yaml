@@ -1,0 +1,67 @@
+title: 정리 정돈
+order: 3
+minutes: 5
+briefing: |
+  Downloads 꼴이 말이 아니군. 네 책상도 이 모양이냐?
+  Documents 안에 reports 폴더를 만들고 보고서를 옮겨라. 마지막엔 보고도 남기고.
+user: student
+cwd: /home/student
+groups:
+  - { name: student, gid: 1000 }
+users:
+  - { name: student, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/student, dir: true }
+  - { path: /home/student/Documents, dir: true }
+  - { path: /home/student/Downloads, dir: true }
+  - path: /home/student/Downloads/report.txt
+    content: |
+      분기 보고서
+      매출: 1,200
+      비용: 800
+goals:
+  - id: make-reports
+    text: Documents 안에 reports 폴더 만들기
+    check: { type: dir_exists, path: /home/student/Documents/reports }
+    hint:
+      direction: 폴더를 새로 만들어야 한다. 어디에 만드는지가 중요하다.
+      command: "`mkdir` 명령이다. make directory."
+      answer: ["mkdir -p ~/Documents/reports"]
+  - id: move-report
+    text: Downloads의 report.txt를 reports로 옮기기
+    check:
+      type: all
+      checks:
+        - { type: file_exists, path: /home/student/Documents/reports/report.txt }
+        - { type: missing, path: /home/student/Downloads/report.txt }
+    hint:
+      direction: 옮기는 명령은 "무엇을"과 "어디로" 순서로 적는다.
+      command: "`mv 파일 폴더/` 꼴이다."
+      answer: ["mv ~/Downloads/report.txt ~/Documents/reports/"]
+  - id: write-memo
+    text: reports 안의 memo.txt에 done 이라고 적기
+    check: { type: file_text, path: /home/student/Documents/reports/memo.txt, equals: done }
+    hint:
+      direction: 화면에 나올 글자를 파일로 돌려 담아라.
+      command: "`echo 글자 > 파일` 꼴이다."
+      answer: ["echo done > ~/Documents/reports/memo.txt"]
+mistakes:
+  - { command: mkdir, arg: reports, line: "거긴 Documents가 아니다. 어디 서 있는지 보고 만들어라." }
+  - { command: mkdir, arg: documents/reports, line: "documents는 없다. D는 대문자다." }
+  - { command: cd, arg: documents, line: "documents? 대문자 D다. 눈은 두 개 아니었나." }
+  - { command: cp, line: "복사는 옮긴 게 아니다. 원본이 그대로 뒹굴고 있지 않나." }
+nudge: 청소 하나에 이렇게 오래 걸려서야. 힌트가 필요한가?
+success:
+  line: "흥, 청소는 할 줄 아는군. 마왕성 청소부로는 써 주마."
+  assisted: "남이 불러 준 대로 치웠군. 방은 깨끗해졌으니 됐다."
+  explain:
+    - "`mkdir`이 Documents 안에 새 폴더를 만들어서 파일이 갈 자리가 생겼다."
+    - "`mv`는 복사가 아니라 이동이라 Downloads의 원본은 사라졌다."
+    - "`>`는 `echo`가 화면에 낼 글자를 파일에 대신 써 넣었다."
+cards:
+  - id: make-and-move
+    title: 만들고 옮기기
+    body: |
+      `mkdir` 폴더 만들기 · `touch` 빈 파일 · `mv` 옮기기/이름 바꾸기 · `cp` 복사.
+      `>`는 덮어쓰기, `>>`는 이어 쓰기.
+    more: files-basics

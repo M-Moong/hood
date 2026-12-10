@@ -1,4 +1,11 @@
-import { cells, emptyEditor, feed, type Editor } from "./lineEditor";
+import { cells, emptyEditor, feed, paintPrompt, type Editor } from "./lineEditor";
+
+test("프롬프트는 모양을 알 때만 색을 입힌다", () => {
+  const painted = paintPrompt("student@hood:~$ ");
+  expect(painted).toContain("\x1b[1;32mstudent@hood");
+  expect(painted).toMatch(/\$ $/);
+  expect(paintPrompt("> ")).toBe("> ");
+});
 
 const P = "$ ";
 
