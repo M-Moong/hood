@@ -129,6 +129,7 @@ export const ko = {
     lostFile: "후훗, 원본을 날렸군. 다시하기를 눌러라, 애송이.",
     hintError: "힌트를 불러오지 못했습니다.",
     cards: "개념 카드",
+    cardsCount: (n: number) => `${n}장`,
     explain: "방금 한 일과 왜 됐는지",
     newCards: "개념 도감에 추가됨",
     next: "다음 미션",

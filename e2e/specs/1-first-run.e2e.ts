@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { $, expect } from "@wdio/globals";
+import { $, browser, expect } from "@wdio/globals";
 import {
   appPid,
   closeResult,
@@ -30,6 +30,24 @@ describe("첫 실행", () => {
     await $("button=첫 미션 시작").click();
     await expect($("h1")).toHaveText("나는 누구인가");
     await terminalReady();
+
+    const toggle = $("button*=개념 카드");
+    const card = $("h3=터미널과 프롬프트");
+    const more = $("button=더 보기");
+    await toggle.scrollIntoView();
+    await expect(card).not.toBeDisplayed();
+    await shot("concept-card-a-closed");
+    await toggle.click();
+    await expect(card).toBeDisplayed();
+    await more.click();
+    await expect(more).toHaveAttribute("aria-expanded", "true");
+    await more.click();
+    await browser.pause(300); // 전환(200ms)이 끝난 화면을 남긴다.
+    await toggle.scrollIntoView();
+    await shot("concept-card-a-open");
+    await toggle.click();
+    await expect(card).not.toBeDisplayed();
+
     await run("sl");
     await expect($('[data-testid="hoodman-reaction"]')).toHaveText(
       expect.stringContaining("손가락이 꼬였군"),
