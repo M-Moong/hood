@@ -104,7 +104,7 @@ describe("보스 HOODINAL", () => {
     await shot("boss-clear");
     await go("미션");
     expect(await trackCount("터미널")).toBe("7/7");
-    await expect($(BOSS)).toHaveText(expect.stringContaining("혼자 완료"));
+    await expect($(BOSS)).toHaveText(expect.stringContaining("완료"));
   });
 
   it("남은 스테이지가 없으면 결과 창에는 닫기만 있다", async () => {

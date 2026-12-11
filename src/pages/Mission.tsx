@@ -516,8 +516,8 @@ function MissionView({ missionId }: { missionId: string }) {
                 )}
                 {!boss && (
                   <>
-                    {shown.length === 2 && (
-                      <p className="mt-1 text-muted">{ko.mission.answerNote}</p>
+                    {!result && hints.length === 0 && (
+                      <p className="mt-1 text-muted">{ko.mission.hintNote}</p>
                     )}
                     {hint.isError && (
                       <p role="alert" className="mt-1 text-danger">

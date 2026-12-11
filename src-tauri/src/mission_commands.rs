@@ -472,7 +472,7 @@ fn input(
         persist(app, run);
     }
     let result = r.newly_completed.then(|| {
-        let assisted = run.hints.contains(&ANSWER);
+        let assisted = run.hints.iter().any(|&l| l > 0);
         let save_failed = app
             .store()
             .complete_mission(&m.id, assisted)
@@ -697,9 +697,6 @@ mod tests {
     fn solving_alone_records_solo_once() {
         let (app, ms) = state();
         let s = start(&app, &ms, FIRST).unwrap();
-        // 방향·명령 힌트는 "혼자 완료"를 깨지 않는다.
-        assert_eq!(hint(&app, &ms, &s.session).unwrap().unwrap().level, 1);
-        assert_eq!(hint(&app, &ms, &s.session).unwrap().unwrap().level, 2);
         let r = solve(&app, &ms, &s.session).result.unwrap();
         assert!(!r.assisted && !r.save_failed);
         assert_eq!(r.explain.len(), 3);
@@ -710,21 +707,27 @@ mod tests {
     }
 
     #[test]
-    fn seeing_an_answer_marks_assisted_until_solved_alone() {
+    fn any_hint_marks_assisted_until_solved_without_one() {
         let (app, ms) = state();
         let s = start(&app, &ms, FIRST).unwrap();
-        for level in 1..=3 {
-            let h = hint(&app, &ms, &s.session).unwrap().unwrap();
-            assert_eq!((h.goal, h.level), (0, level));
-        }
-        assert!(hint(&app, &ms, &s.session).unwrap().is_none());
+        assert_eq!(hint(&app, &ms, &s.session).unwrap().unwrap().level, 1);
         assert!(solve(&app, &ms, &s.session).result.unwrap().assisted);
         assert!(overview(&app, &ms).unwrap().completions[0].assisted);
 
-        // 처음부터 다시: 힌트도 처음으로.
+        // 처음부터 다시: 힌트도 처음으로. 힌트 없이 깨면 "완료"로 오른다.
         let again = reset(&app, &ms, &s.session).unwrap();
         assert!(again.done.iter().all(|d| !d));
         assert!(!solve(&app, &ms, &again.session).result.unwrap().assisted);
+        assert!(!overview(&app, &ms).unwrap().completions[0].assisted);
+
+        // 그 뒤 힌트를 써서 다시 깨도 "완료"는 남는다.
+        let third = reset(&app, &ms, &again.session).unwrap();
+        for level in 1..=3 {
+            let h = hint(&app, &ms, &third.session).unwrap().unwrap();
+            assert_eq!((h.goal, h.level), (0, level));
+        }
+        assert!(hint(&app, &ms, &third.session).unwrap().is_none());
+        assert!(solve(&app, &ms, &third.session).result.unwrap().assisted);
         assert!(!overview(&app, &ms).unwrap().completions[0].assisted);
     }
 

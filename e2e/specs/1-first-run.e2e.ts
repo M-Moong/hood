@@ -26,7 +26,7 @@ describe("첫 실행", () => {
     await shot("home-first-run");
   });
 
-  it("바로 첫 미션을 시작해 혼자 성공한다", async () => {
+  it("바로 첫 미션을 시작해 힌트 없이 성공한다", async () => {
     await $("button=첫 미션 시작").click();
     await expect($("h1")).toHaveText("나는 누구인가");
     await terminalReady();
@@ -53,9 +53,13 @@ describe("첫 실행", () => {
       expect.stringContaining("손가락이 꼬였군"),
     );
     for (const cmd of ["whoami", "ls", "cat welcome.txt"]) await run(cmd);
-    await expect($("h2=혼자 완료")).toBeDisplayed();
+    await expect($("h2=완료")).toBeDisplayed();
     await closeResult();
     await shot("mission-success");
+    await $("h2=완료").scrollIntoView();
+    await shot("grade-done-card");
+    await go("진행도");
+    await shot("grade-done-progress");
   });
 
   it("개념 도감에 카드가 추가된다", async () => {

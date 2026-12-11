@@ -122,6 +122,7 @@ test("60초 동안 진행이 없으면 힌트를 권한다", async () => {
 
 test("힌트는 3단계까지 열리고, 완료하면 해설과 새 카드를 보여 준다", async () => {
   await open();
+  expect(screen.getByText(ko.mission.hintNote)).toBeInTheDocument();
   const levels = ["방향 글", "명령 글", "ls -a"];
   for (const [i, text] of levels.entries()) {
     vi.mocked(api.missionHint).mockResolvedValueOnce({ goal: 0, level: i + 1, text });
@@ -129,6 +130,7 @@ test("힌트는 3단계까지 열리고, 완료하면 해설과 새 카드를 �
     expect(screen.getByText(text)).toBeInTheDocument();
   }
   expect(screen.getByRole("button", { name: "힌트 보기" })).toBeDisabled();
+  expect(screen.queryByText(ko.mission.hintNote)).toBeNull();
 
   await send(
     reply({
@@ -143,7 +145,7 @@ test("힌트는 3단계까지 열리고, 완료하면 해설과 새 카드를 �
       },
     }),
   );
-  expect(screen.getByRole("heading", { name: "도움받아 완료" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "훈수 받음" })).toBeInTheDocument();
   expect(ko.mission.clearLines).toContain(screen.getByTestId("hoodman-success").textContent);
   expect(screen.getByRole("heading", { name: "카드 a" })).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "다음 미션" })).toBeNull();
