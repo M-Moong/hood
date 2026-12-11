@@ -14,7 +14,7 @@ const bossIcons: Record<string, string> = { terminal: "/hoodinal.svg" };
 const OPENING_MS = 600;
 
 /** 직전 스테이지를 다 깬 뒤 처음 보는 동안만 true. 완료 시각을 적어 두어 전체 초기화 뒤에는 다시 보여 준다. */
-function useDoorOpening(track: Track, boss: Mission, status: Status, completions: Completion[]) {
+function useDoorOpening({ track, boss, status, completions, delay = 0 }: Props) {
   const key = `hood.door.${boss.id}`;
   const ids = new Set(track.missions.map((m) => m.id));
   const stamp = String(
@@ -26,9 +26,10 @@ function useDoorOpening(track: Track, boss: Mission, status: Status, completions
   useEffect(() => {
     if (!opening) return;
     localStorage.setItem(key, stamp);
-    const timer = setTimeout(() => setOpening(false), OPENING_MS);
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const timer = setTimeout(() => setOpening(false), still ? 0 : OPENING_MS + delay);
     return () => clearTimeout(timer);
-  }, [opening, key, stamp]);
+  }, [opening, key, stamp, delay]);
   return opening;
 }
 
@@ -51,14 +52,17 @@ const Leaf = () => (
 /** 뾰족 아치 양문(선화). 문짝은 겹친 SVG라서 안쪽으로 돌려 열 수 있다. `fill`은 문 뒤를 가리는 바탕. */
 function Door({
   opening,
+  delay,
   className,
   fill,
 }: {
   opening?: boolean;
+  delay?: number;
   className?: string;
   fill?: string;
 }) {
   const leaf = (turn: string) => cn(layer, opening && ["door-leaf", turn]);
+  const wait = { animationDelay: `${delay ?? 0}ms` };
   return (
     <span
       className={cn("relative block aspect-[64/72] shrink-0 perspective-[300px]", className)}
@@ -67,10 +71,18 @@ function Door({
       <svg viewBox="0 0 64 72" className={layer}>
         <path d={FRAME} className={fill} />
       </svg>
-      <svg viewBox="0 0 64 72" className={cn(leaf("[--turn:78deg]"), "origin-[9%_50%]")}>
+      <svg
+        viewBox="0 0 64 72"
+        style={wait}
+        className={cn(leaf("[--turn:78deg]"), "origin-[9%_50%]")}
+      >
         <Leaf />
       </svg>
-      <svg viewBox="0 0 64 72" className={cn(leaf("[--turn:-78deg]"), "origin-[91%_50%]")}>
+      <svg
+        viewBox="0 0 64 72"
+        style={wait}
+        className={cn(leaf("[--turn:-78deg]"), "origin-[91%_50%]")}
+      >
         <g transform="matrix(-1 0 0 1 64 0)">
           <Leaf />
         </g>
@@ -149,10 +161,13 @@ interface Props {
   boss: Mission;
   status: Status;
   completions: Completion[];
+  /** 문이 열리기 전에 기다리는 시간(ms). */
+  delay?: number;
 }
 
-export function BossBlock({ track, boss, status, completions }: Props) {
-  const opening = useDoorOpening(track, boss, status, completions);
+export function BossBlock(props: Props) {
+  const { track, boss, status, completions, delay } = props;
+  const opening = useDoorOpening(props);
   const name = ko.chapter.boss[track.id];
   const beaten = status === "solo" || status === "assisted";
   const slam = useFirstStamp(boss, completions);
@@ -172,7 +187,7 @@ export function BossBlock({ track, boss, status, completions }: Props) {
         {/* 아치 꼭대기 10px이 위 테두리 밖으로 나온다(테두리 2px 포함 12px 올림). */}
         <span className="relative -mt-[12px] flex w-full justify-center">
           <Pillars />
-          <Door opening={opening} className="h-[72px]" fill={shutFill} />
+          <Door opening={opening} delay={delay} className="h-[72px]" fill={shutFill} />
           <Pillars className="-scale-x-100" />
           <span className={mist} />
         </span>
@@ -274,8 +289,9 @@ function RubberStamp(props: { className?: string; "aria-hidden"?: boolean }) {
 }
 
 /** 경로 끝의 보스 마름모와 그 아래 글자. */
-export function BossNode({ track, boss, status, completions }: Props) {
-  const opening = useDoorOpening(track, boss, status, completions);
+export function BossNode(props: Props) {
+  const { track, boss, status, completions, delay } = props;
+  const opening = useDoorOpening(props);
   const name = ko.chapter.boss[track.id];
   const beaten = status === "solo" || status === "assisted";
   const shut = status === "locked" || opening;
@@ -295,7 +311,7 @@ export function BossNode({ track, boss, status, completions }: Props) {
           )}
         />
         {shut ? (
-          <Door opening={opening} className="w-8 text-muted" />
+          <Door opening={opening} delay={delay} className="w-8 text-muted" />
         ) : (
           // 마름모 위 꼭짓점 밖으로 30%쯤 나온다.
           <Icon

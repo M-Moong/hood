@@ -95,6 +95,48 @@ body {
   }
 }
 
+/* 방금 깬 스테이지: 아이콘·문구가 크게 나타나 내려앉고(길이는 Chapters.tsx의 STAMP_MS), 이어서 다음 줄의 자물쇠가 풀린다. */
+.mark-slam {
+  animation: mark-slam 0.3s ease-in both;
+}
+@keyframes mark-slam {
+  0% {
+    opacity: 0;
+    scale: 1.6;
+  }
+  70% {
+    opacity: 1;
+    scale: 1;
+  }
+  85% {
+    scale: 1.08 0.92;
+  }
+}
+/* 평소(그리고 reduced-motion)에는 자물쇠가 안 보이고 최종 상태만 남는다. */
+.unlock-from {
+  opacity: 0;
+  animation: unlock-out 0.25s ease-in 0.3s both;
+}
+@keyframes unlock-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    translate: 0 -4px;
+    rotate: -20deg;
+  }
+}
+.unlock-to {
+  animation: unlock-in 0.25s ease-out 0.3s both;
+}
+@keyframes unlock-in {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+
 /* 격파를 처음 볼 때: 크게 내려와 0.35초에 찍히고, 눌렸다 반동한다. 그 순간 카드가 흔들리고 잉크가 번진다. */
 .stamp-slam {
   animation: stamp-slam 0.5s both;

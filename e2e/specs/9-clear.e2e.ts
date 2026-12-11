@@ -1,6 +1,6 @@
 import { $, $$, browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
-import { go, run, send, shot, skipPluginWait, term, terminalReady } from "../helpers";
+import { closeResult, go, run, send, shot, skipPluginWait, term, terminalReady } from "../helpers";
 
 describe("스테이지 클리어", () => {
   before(skipPluginWait);
@@ -75,5 +75,32 @@ describe("스테이지 클리어", () => {
     await expect($("button=다음 스테이지")).toBeFocused();
     await browser.keys([Key.Enter]);
     await expect($("h1")).toHaveText("숨긴 쪽지 찾기");
+  });
+
+  it("진행 화면에서 방금 깬 줄에 도장이 찍히고 다음 줄이 풀린다. 다시 오면 없다", async () => {
+    await terminalReady();
+    for (const cmd of ["cd ~/Downloads", "cat .whisper"]) await run(cmd);
+    await send("cd /tmp");
+    await closeResult();
+    await go("진행도");
+    await expect($$(".mark-slam")).toBeElementsArrayOfSize(2); // 아이콘과 문구
+    await expect($$(".unlock-to")).toBeElementsArrayOfSize(2); // 아이콘과 문구
+    // 중간 프레임: 도장이 내려오는 중이고 다음 줄은 아직 잠겨 있다.
+    await browser.execute(() =>
+      document.getAnimations().forEach((a) => {
+        a.pause();
+        a.currentTime = 150;
+      }),
+    );
+    await shot("stamp-mid");
+    await browser.execute(() => document.getAnimations().forEach((a) => a.finish()));
+    await browser.pause(300);
+    await shot("stamp-final");
+    // 한 번 보여 줬으면 비워진다.
+    await go("홈");
+    await go("진행도");
+    await expect($('section[aria-label="터미널"]')).toBeDisplayed();
+    await expect($$(".mark-slam")).toBeElementsArrayOfSize(0);
+    await expect($$(".unlock-to")).toBeElementsArrayOfSize(0);
   });
 });
