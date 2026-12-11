@@ -134,7 +134,6 @@ export const ko = {
     cardsCount: (n: number) => `${n}장`,
     explain: "방금 한 일과 왜 됐는지",
     newCards: "개념 도감에 추가됨",
-    next: "다음 미션",
     toList: "미션 목록",
     toProgress: "진행도로",
     again: "다시 도전",
