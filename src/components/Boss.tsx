@@ -48,8 +48,16 @@ const Leaf = () => (
   </>
 );
 
-/** 뾰족 아치 양문(선화). 문짝은 겹친 SVG라서 안쪽으로 돌려 열 수 있다. */
-function Door({ opening, className }: { opening?: boolean; className?: string }) {
+/** 뾰족 아치 양문(선화). 문짝은 겹친 SVG라서 안쪽으로 돌려 열 수 있다. `fill`은 문 뒤를 가리는 바탕. */
+function Door({
+  opening,
+  className,
+  fill,
+}: {
+  opening?: boolean;
+  className?: string;
+  fill?: string;
+}) {
   const leaf = (turn: string) => cn(layer, opening && ["door-leaf", turn]);
   return (
     <span
@@ -57,7 +65,7 @@ function Door({ opening, className }: { opening?: boolean; className?: string })
       aria-hidden
     >
       <svg viewBox="0 0 64 72" className={layer}>
-        <path d={FRAME} />
+        <path d={FRAME} className={fill} />
       </svg>
       <svg viewBox="0 0 64 72" className={cn(leaf("[--turn:78deg]"), "origin-[9%_50%]")}>
         <Leaf />
@@ -71,76 +79,38 @@ function Door({ opening, className }: { opening?: boolean; className?: string })
   );
 }
 
-/** 문 양옆 장식 안. A 돌기둥과 벽감, B 선 장식과 횃불 거치대, C 안개와 기둥 그림자. */
-const SCENERY = "A" as "A" | "B" | "C";
+/** 잠긴 상자의 바탕. 문 아치가 위 테두리를 가리므로 불투명해야 한다. */
+const shutBg = "bg-[color-mix(in_srgb,var(--bg)_60%,var(--panel))]";
+const shutFill = "fill-[color-mix(in_srgb,var(--bg)_60%,var(--panel))]";
 
-// 왼쪽 반(오른쪽 끝이 문). 폭 160으로 그려 블록 폭만큼 잘라 보인다.
-const scenery = {
-  A: (
-    <>
-      {/* 문 옆 기둥 */}
-      <path d="M146.5 66.5V18.5M154.5 66.5V18.5M143.5 18.5H157.5M144.5 15.5H156.5M144.5 66.5H156.5M142.5 69.5H158.5" />
-      <path d="M150.5 62V23" opacity="0.3" />
-      <g opacity="0.55">
-        {/* 한 단 뒤 기둥과 아치 벽감 */}
-        <path d="M133.5 68V27.5M138.5 68V27.5M131.5 27.5H140.5M131.5 68.5H140.5" />
-        <path d="M102.5 64.5V40C102.5 31 108 26 113.5 23C119 26 124.5 31 124.5 40V64.5ZM99.5 67.5H127.5" />
-      </g>
-      <g opacity="0.3">
-        <path d="M106.5 64V41C106.5 34 110 30 113.5 28C117 30 120.5 34 120.5 41V64" />
-        <path d="M86.5 71V34.5M92.5 71V34.5M84.5 34.5H94.5M62.5 71V42.5M66.5 71V42.5M60.5 42.5H68.5" />
-      </g>
-      <path d="M0 71.5H160" opacity="0.55" />
-    </>
-  ),
-  B: (
-    <>
-      {/* 걸린 횃불 거치대 */}
-      <path d="M135.5 26C131 31 131.5 35 135.5 37C139.5 35 140 31 135.5 26ZM135.5 31C134 33 134.5 35 135.5 37" />
-      <path d="M129.5 39.5H141.5L138.5 45.5H132.5ZM135.5 45.5V59M132.5 59.5H138.5M135.5 59.5V63" />
-      <path d="M135.5 56C143 55 145 50 145.5 45M142.5 45.5H148.5" opacity="0.55" />
-      {/* 바깥으로 퍼지는 장식선 */}
-      <g opacity="0.55">
-        <path d="M157.5 12V68M154.5 22V60" />
-        <path d="M154 36.5H146M124 36.5H30M124 44.5H62" />
-        <path d="M154 22C140 22 136 12.5 118 12.5H70M154 60C140 60 136 68.5 118 68.5H70" />
-      </g>
-      <g opacity="0.3">
-        <path d="M118 12.5C110 12.5 108 20.5 114 21.5C118 22 119 18 116 17M118 68.5C110 68.5 108 60.5 114 59.5C118 59 119 63 116 64" />
-        <path d="M112 36.5L116 32.5L120 36.5L116 40.5Z" />
-      </g>
-    </>
-  ),
-  C: (
-    <g className="fill-current stroke-none">
-      {/* 기둥 그림자: 가까울수록 진하고, 문 쪽 모서리에만 가는 빛 */}
+/**
+ * 문 왼쪽의 흐린 기둥 그림자(오른쪽 끝이 문). 폭 160으로 그려 블록 폭만큼 잘라 보이고, 바깥 끝은 사라진다.
+ * 오른쪽은 뒤집어 쓴다.
+ */
+const Pillars = ({ className }: { className?: string }) => (
+  <svg
+    viewBox="0 0 160 72"
+    preserveAspectRatio="xMaxYMid slice"
+    className={cn(
+      "h-[72px] w-0 min-w-0 flex-1 fill-current [mask-image:linear-gradient(to_right,transparent,black_65%)]",
+      className,
+    )}
+    aria-hidden
+  >
+    {/* 가까울수록 진하고, 문 쪽 모서리에만 가는 빛. 위 테두리를 넘지 않게 낮춘다. */}
+    <g transform="translate(0 10.8) scale(1 0.85)">
       <path d="M136 72V14H134V10H152V14H150V72Z" opacity="0.16" />
       <path d="M108 72V25H106V22H120V25H118V72Z" opacity="0.1" />
       <path d="M84 72V34H82V31H93V34H91V72Z" opacity="0.07" />
       <path d="M62 72V41H70V72Z" opacity="0.05" />
       <path d="M149 14H150V72H149ZM117 25H118V72H117Z" opacity="0.35" />
     </g>
-  ),
-};
-
-const Scenery = ({ className }: { className?: string }) => (
-  <svg
-    viewBox="0 0 160 72"
-    preserveAspectRatio="xMaxYMid slice"
-    className={cn(
-      "h-[72px] w-0 min-w-0 flex-1 [mask-image:linear-gradient(to_right,transparent,black_65%)]",
-      lines,
-      className,
-    )}
-    aria-hidden
-  >
-    {scenery[SCENERY]}
   </svg>
 );
 
-/** C안의 바닥 안개. */
+/** 바닥 안개. */
 const mist =
-  "pointer-events-none absolute inset-x-0 -bottom-2 h-12 bg-[radial-gradient(38%_50%_at_24%_65%,color-mix(in_srgb,currentColor_30%,transparent),transparent),radial-gradient(38%_50%_at_76%_65%,color-mix(in_srgb,currentColor_30%,transparent),transparent),radial-gradient(50%_40%_at_50%_75%,color-mix(in_srgb,currentColor_16%,transparent),transparent)]";
+  "pointer-events-none absolute inset-x-0 -bottom-2 h-12 bg-[radial-gradient(38%_45%_at_24%_55%,color-mix(in_srgb,currentColor_30%,transparent),transparent),radial-gradient(38%_45%_at_76%_55%,color-mix(in_srgb,currentColor_30%,transparent),transparent),radial-gradient(50%_35%_at_50%_65%,color-mix(in_srgb,currentColor_16%,transparent),transparent)]";
 
 function Icon({ id, className }: { id: string; className: string }) {
   const src = bossIcons[id];
@@ -189,13 +159,17 @@ export function BossBlock({ track, boss, status, completions }: Props) {
         role="group"
         aria-label={[ko.mission.boss, !opening && ko.track.status.locked].filter(Boolean).join(" ")}
         aria-disabled
-        className="mt-4 flex shrink-0 cursor-default flex-col items-center overflow-hidden rounded-md border-2 border-border bg-bg/60 pt-1 text-muted select-none"
+        className={cn(
+          "mt-7 flex shrink-0 cursor-default flex-col items-center rounded-md border-2 border-border pb-1 text-muted select-none",
+          shutBg,
+        )}
       >
-        <span className="relative flex w-full justify-center">
-          <Scenery />
-          <Door opening={opening} className="h-[72px]" />
-          <Scenery className="-scale-x-100" />
-          {SCENERY === "C" && <span className={mist} />}
+        {/* 아치 꼭대기 10px이 위 테두리 밖으로 나온다(테두리 2px 포함 12px 올림). */}
+        <span className="relative -mt-[12px] flex w-full justify-center">
+          <Pillars />
+          <Door opening={opening} className="h-[72px]" fill={shutFill} />
+          <Pillars className="-scale-x-100" />
+          <span className={mist} />
         </span>
         <Label />
       </div>
