@@ -19,14 +19,14 @@ function Fold({ open, children }: { open: boolean; children: ReactNode }) {
   );
 }
 
-/** 미션 패널의 개념 카드 접기 행. 닫히면 폭 2/3, 열면 본문 가독성을 위해 전체 폭. */
+/** 미션 패널의 개념 카드 접기 행. */
 export function CardToggle({ cards }: { cards: Card[] }) {
   const [open, setOpen] = useState(false);
   return (
     <div
       className={cn(
-        "mt-2 rounded-md border transition-[width,border-color] duration-200",
-        open ? "w-full border-control" : "w-2/3 border-border",
+        "mt-2 rounded-md border transition-colors duration-200",
+        open ? "border-control" : "border-border",
       )}
     >
       <button

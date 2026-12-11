@@ -37,7 +37,6 @@ describe("첫 실행", () => {
     await toggle.scrollIntoView();
     await expect(card).not.toBeDisplayed();
     await shot("concept-card-a-closed");
-    const closedWidth = await toggle.getSize("width");
     await toggle.click();
     await expect(card).toBeDisplayed();
     await more.click();
@@ -46,8 +45,6 @@ describe("첫 실행", () => {
     await browser.pause(300); // 전환(200ms)이 끝난 화면을 남긴다.
     await toggle.scrollIntoView();
     await shot("concept-card-a-open");
-    // 닫힌 행은 열린 행(패널 본문 전체)의 2/3.
-    await expect(closedWidth / (await toggle.getSize("width"))).toBeCloseTo(2 / 3, 1);
     await toggle.click();
     await expect(card).not.toBeDisplayed();
 
