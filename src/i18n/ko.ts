@@ -122,7 +122,6 @@ export const ko = {
     resultCardsAdded: (titles: string) => `개념 도감에 등록됨: ${titles}`,
     close: "닫기",
     nextStage: "다음 스테이지",
-    toProgress: "진행 화면으로",
     hint: "힌트",
     hintLevels: ["방향", "명령", "정답"],
     hintButton: "힌트 보기",

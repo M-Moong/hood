@@ -1,4 +1,4 @@
-import { $, browser, expect } from "@wdio/globals";
+import { $, $$, browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
 import { go, run, send, shot, skipPluginWait, terminalReady, trackCount } from "../helpers";
 
@@ -105,5 +105,20 @@ describe("보스 HOODINAL", () => {
     await go("미션");
     expect(await trackCount("터미널")).toBe("7/7");
     await expect($(BOSS)).toHaveText(expect.stringContaining("혼자 완료"));
+  });
+
+  it("남은 스테이지가 없으면 결과 창에는 닫기만 있다", async () => {
+    await $('a[href="/missions/terminal-first-steps"]').click();
+    await terminalReady();
+    for (const cmd of STAGES[0]!.slice(0, -1)) await run(cmd);
+    await send(STAGES[0]!.at(-1)!);
+    await $("dialog").waitForExist({ timeout: 10_000 });
+    await expect($("button=닫기")).toBeFocused();
+    expect(await $$("dialog button").length).toBe(1);
+    // 버튼 색·포커스 전환이 끝난 뒤 찍는다.
+    await browser.pause(400);
+    await shot("clear-footer-last");
+    await $("button=닫기").click();
+    await expect($("dialog")).not.toExist();
   });
 });

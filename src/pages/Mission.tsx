@@ -649,16 +649,13 @@ function MissionView({ missionId }: { missionId: string }) {
                 )
               )}
               {/* 첫 버튼이 포커스를 받아 Enter의 기본이 된다. */}
-              <div className="flex flex-row-reverse gap-2">
+              <div className="flex flex-row-reverse gap-2 pt-2">
                 {next && (
                   <Button onClick={() => void navigate(`/missions/${next.id}`)}>
                     {ko.mission.nextStage}
                   </Button>
                 )}
-                <Button variant="outline" onClick={() => void navigate("/progress")}>
-                  {ko.mission.toProgress}
-                </Button>
-                <Button variant="ghost" className="mr-auto" onClick={closeSummary}>
+                <Button variant="ghost" onClick={closeSummary}>
                   {ko.mission.close}
                 </Button>
               </div>

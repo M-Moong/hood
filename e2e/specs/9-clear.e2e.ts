@@ -42,6 +42,15 @@ describe("스테이지 클리어", () => {
     const chips = await $$("dialog code").map((c) => c.getText());
     expect(chips).toEqual(["whoami", "ls", "cat"]);
     await shot("clear-dialog");
+    // 버튼 줄: [닫기][다음 스테이지]만, 오른쪽 정렬, 같은 높이.
+    const footer = await browser.execute(() =>
+      [...document.querySelectorAll("dialog button")]
+        .map((b) => ({ text: b.textContent, box: b.getBoundingClientRect() }))
+        .sort((a, b) => a.box.x - b.box.x)
+        .map(({ text, box }) => ({ text, height: box.height, right: box.right })),
+    );
+    expect(footer.map((b) => b.text)).toEqual(["닫기", "다음 스테이지"]);
+    expect(footer[0]!.height).toBe(footer[1]!.height);
 
     await browser.keys([Key.Escape]);
     await browser.keys([Key.Escape]);
