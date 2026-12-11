@@ -21,14 +21,19 @@ pnpm e2e            # 화면을 바꿨으면 추가로
 
 `pnpm-workspace.yaml`의 `allowBuilds`는 esbuild만 빌드 스크립트를 허용한다. `edgedriver`·`geckodriver`(브라우저 드라이버 다운로드)는 Tauri 내장 WebDriver를 쓰므로 거부한다. 새 의존성의 빌드 스크립트가 `ERR_PNPM_IGNORED_BUILDS`로 막히면 필요 여부를 확인한 뒤 이 목록에 추가한다.
 
-## 배포용 빌드 (서명 없는 macOS .dmg)
+## 배포용 빌드 (코드 서명 없는 macOS .dmg)
+
+업데이트 파일 서명 키가 있어야 빌드가 끝난다. 개인키와 비밀번호는 저장소 밖 `~/.tauri/hood.key`, `~/.tauri/hood.key.password`에 두고 백업한다(잃으면 설치된 앱에 업데이트를 보낼 수 없다).
 
 ```sh
-CI=true pnpm tauri build   # 서명·공증 없음
+export TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.tauri/hood.key)"
+export TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$(cat ~/.tauri/hood.key.password)"
+CI=true pnpm tauri build   # Apple 서명·공증 없음
 pnpm check:no-e2e          # release 산출물에도 wdio가 없는지 확인
 ```
 
 - 산출물: `target/release/bundle/dmg/Hood_<버전>_aarch64.dmg`, `target/release/bundle/macos/Hood.app` (`target/`은 git 제외). 이름·identifier는 `src-tauri/tauri.conf.json`(`Hood`, `app.hood.desktop`), 버전은 루트 `Cargo.toml`.
+- 업데이트 파일: `target/release/bundle/macos/Hood.app.tar.gz`, `.sig`.
 - `CI=true`는 .dmg 꾸밈(Finder AppleScript)을 건너뛴다. 없으면 환경에 따라 `bundle_dmg.sh`가 Finder 오류나 "리소스 사용 중"으로 실패한다. 실패 후 남은 마운트는 `hdiutil detach /dev/diskN -force`로 내린다.
 - 서명하지 않은 앱은 처음 한 번 Gatekeeper 경고가 뜬다. .dmg를 열어 Hood를 Applications로 옮긴 뒤 다음 중 하나로 연다.
   - Finder에서 Hood.app 우클릭 > 열기 > 열기.
@@ -42,7 +47,9 @@ pnpm check:no-e2e          # release 산출물에도 wdio가 없는지 확인
 - 릴리스 절차:
   1. `dev`에서 `pnpm release <x.y.z>`. 버전 수정, `[Unreleased]`를 `## [x.y.z] — 날짜`로 변경, `Cargo.lock` 갱신, `chore: release vX.Y.Z` 커밋. 태그·push는 하지 않는다. 작업 트리가 깨끗해야 한다.
   2. `dev`를 `main`에 합쳐 push한다.
-  3. CI(`.github/workflows/release.yml`)가 감사·검사·빌드를 모두 통과하면 태그 `vX.Y.Z`와 GitHub Release(macOS aarch64 .dmg, Windows x64 설치 파일)를 만든다. 서명하지 않는다.
+  3. CI(`.github/workflows/release.yml`)가 감사·검사·빌드를 모두 통과하면 태그 `vX.Y.Z`와 GitHub Release(macOS aarch64 .dmg, Windows x64 설치 파일, 업데이트 파일, `latest.json`)를 만든다. Apple·Windows 코드 서명은 하지 않는다.
+- GitHub Secrets: `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`(위 두 파일의 내용).
+- 설치된 앱은 시작할 때와 6시간마다 `releases/latest/download/latest.json`을 확인한다. 로그인 없이 받으므로 저장소(Release)가 공개여야 동작한다.
 - Actions에서 수동 실행하면 빌드만 하고 설치 파일을 run에 첨부한다.
 - `pnpm audit`가 막으면 예외 여부는 오너가 정한다.
 
@@ -87,5 +94,5 @@ pnpm check:no-e2e   # 기본 빌드에 WebDriver 플러그인·권한이 없는�
 
 - `src/` React 프런트엔드, `src-tauri/` Tauri 어댑터, `crates/core-*` Tauri 비의존 코어 뼈대 (docs/ARCHITECTURE.md).
 - 아이콘 재생성: `pnpm tauri icon assets/hoodman-icon.svg` (모바일 아이콘 폴더는 삭제).
-- Tauri capability는 `src-tauri/capabilities/default.json`: 플러그인 권한 없음. 확대는 오너 승인 필요. (E2E 전용 권한은 `src-tauri/tauri.e2e.conf.json`에만 둔다.)
+- Tauri capability는 `src-tauri/capabilities/default.json`: 플러그인 권한 없음(updater는 Rust에서만 호출해 권한이 필요 없다). 확대는 오너 승인 필요. (E2E 전용 권한은 `src-tauri/tauri.e2e.conf.json`에만 둔다.)
 - 테마: 다크 전용. 밝은 테마는 MVP에서 제외했다(오너 결정). 예전 설정에 남은 `theme` 값은 읽을 때 버린다.

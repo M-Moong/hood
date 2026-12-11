@@ -14,6 +14,9 @@ export const getSettings = () => invoke<Settings>("get_settings");
 export const setSettings = (settings: Settings) => invoke<void>("set_settings", { settings });
 export const exportProgress = () => invoke<string>("export_progress");
 export const resetAll = () => invoke<void>("reset_all");
+/** 새 버전이 있으면 그 버전, 없으면 null. */
+export const checkUpdate = () => invoke<string | null>("check_update");
+export const installUpdate = () => invoke<void>("install_update");
 
 export interface Card {
   id: string;

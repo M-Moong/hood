@@ -8,6 +8,7 @@ vi.mock("@/lib/api");
 
 function open() {
   vi.mocked(api.getSettings).mockResolvedValue({ fontSize: "medium", progressView: "cards" });
+  vi.mocked(api.checkUpdate).mockResolvedValue(null);
   render(
     <QueryClientProvider client={new QueryClient()}>
       <Settings />
@@ -15,10 +16,10 @@ function open() {
   );
 }
 
-test("설정은 화면 크기와 내 데이터뿐이다. 테마 항목은 없다(다크 전용)", async () => {
+test("설정은 화면 크기·내 데이터·업데이트뿐이다. 테마 항목은 없다(다크 전용)", async () => {
   open();
   expect(await screen.findByRole("group", { name: "화면 크기" })).toBeInTheDocument();
-  expect(screen.getAllByRole("group")).toHaveLength(2);
+  expect(screen.getAllByRole("group")).toHaveLength(3);
   expect(screen.queryByText("테마")).not.toBeInTheDocument();
 });
 
@@ -46,4 +47,10 @@ test("전체 초기화는 두 번 확인한 뒤에만 지운다", async () => {
   fireEvent.click(screen.getByRole("button", { name: "모두 삭제" }));
   expect(await screen.findByRole("button", { name: "전체 초기화" })).toBeInTheDocument();
   expect(api.resetAll).toHaveBeenCalledOnce();
+});
+
+test("업데이트를 직접 확인하면 결과를 알려 준다", async () => {
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "업데이트 확인" }));
+  expect(await screen.findByText("최신 버전이에요.")).toBeInTheDocument();
 });

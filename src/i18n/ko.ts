@@ -168,6 +168,18 @@ export const ko = {
     exported: "저장한 파일:",
     exportError: "내보내지 못했습니다.",
   },
+  update: {
+    legend: "업데이트",
+    check: "업데이트 확인",
+    checking: "확인 중…",
+    latest: "최신 버전이에요.",
+    checkFailed: "확인하지 못했어요. 인터넷 연결을 확인해 주세요.",
+    available: (version: string) => `새 버전이 나왔어요: v${version}`,
+    install: "설치하고 다시 시작",
+    busy: "설치하는 중…",
+    failed: "업데이트하지 못했어요. 다시 눌러 주세요.",
+    later: "나중에",
+  },
   sidebarLabel: "주 메뉴",
   skipToMain: "본문으로 건너뛰기",
 } as const;

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
 import { exportProgress, resetAll, setSettings, type Settings as Values } from "@/lib/api";
 import { useSettings } from "@/lib/settings";
+import { useInstallUpdate, useUpdate } from "@/lib/update";
 
 function ResetAll() {
   const client = useQueryClient();
@@ -59,6 +60,53 @@ function ResetAll() {
         </div>
       )}
     </div>
+  );
+}
+
+function Updates() {
+  const { data: version, isError, isFetching, refetch } = useUpdate();
+  const { install, busy, failed } = useInstallUpdate();
+  // 시작 때의 자동 확인 실패는 알리지 않고, 직접 확인한 결과만 말한다.
+  const [asked, setAsked] = useState(false);
+  const status = version
+    ? ko.update.available(version)
+    : asked && !isFetching
+      ? isError
+        ? ko.update.checkFailed
+        : ko.update.latest
+      : null;
+
+  return (
+    <fieldset className="mb-4 rounded-md border border-border bg-panel p-4">
+      <legend className="px-1 text-muted">{ko.update.legend}</legend>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          disabled={isFetching || busy}
+          onClick={() => {
+            setAsked(true);
+            void refetch();
+          }}
+        >
+          {isFetching ? ko.update.checking : ko.update.check}
+        </Button>
+        {version && (
+          <Button disabled={busy} onClick={install}>
+            {busy ? ko.update.busy : ko.update.install}
+          </Button>
+        )}
+      </div>
+      {status && (
+        <p role="status" className="mt-2">
+          {status}
+        </p>
+      )}
+      {failed && (
+        <p role="alert" className="mt-2 text-danger">
+          {ko.update.failed}
+        </p>
+      )}
+    </fieldset>
   );
 }
 
@@ -127,6 +175,7 @@ export function Settings() {
         )}
         <ResetAll />
       </fieldset>
+      <Updates />
     </section>
   );
 }

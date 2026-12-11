@@ -2,6 +2,7 @@ mod commands;
 mod mission_commands;
 #[cfg(all(feature = "e2e", target_os = "macos"))]
 mod native;
+mod update;
 
 use tauri::Manager;
 
@@ -11,6 +12,8 @@ pub fn run() {
     #[cfg(feature = "e2e")]
     let builder = builder.plugin(tauri_plugin_wdio_webdriver::init());
     builder
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(update::Pending::default())
         .setup(|app| {
             #[cfg(not(feature = "e2e"))]
             let data_dir = app.path().app_data_dir()?;
@@ -51,6 +54,8 @@ pub fn run() {
             mission_commands::reset_mission,
             mission_commands::stop_mission,
             mission_commands::check_mission,
+            update::check_update,
+            update::install_update,
         ])
         .run(tauri::generate_context!())
         .expect("Tauri 앱 실행 실패");

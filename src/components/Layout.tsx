@@ -3,6 +3,7 @@ import { BookOpen, House, Settings, SquareTerminal } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useRef } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { UpdateToast } from "@/components/UpdateToast";
 import { ko } from "@/i18n/ko";
 import { getAppInfo } from "@/lib/api";
 import { findMission, stageNumber, useMissions } from "@/lib/missions";
@@ -109,6 +110,8 @@ export function Layout() {
           )}
         </main>
       </div>
+      {/* 설정 화면에는 같은 내용이 있어 겹쳐 띄우지 않는다. */}
+      <UpdateToast hidden={pathname === "/settings"} />
     </div>
   );
 }
