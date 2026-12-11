@@ -5,7 +5,7 @@ import { vi } from "vitest";
 import * as api from "@/lib/api";
 import { useJustCleared } from "@/lib/justCleared";
 import { overview } from "@/test/fixtures";
-import { Progress } from "./Progress";
+import { Missions } from "./Missions";
 
 vi.mock("@/lib/api");
 
@@ -16,7 +16,7 @@ function open(done: [string, boolean?][] = []) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
-        <Progress />
+        <Missions />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -70,4 +70,15 @@ test("방금 깬 스테이지는 도장, 다음 스테이지는 자물쇠 풀림
   cleanup();
   open([["a"]]);
   expect((await screen.findByText("완료")).closest(".mark-slam")).toBeNull();
+});
+
+test("잠긴 미션과 보스는 링크가 아니고, 보스 해금 조건은 툴팁이다", async () => {
+  localStorage.clear();
+  open();
+  expect(await screen.findByRole("link", { name: /STAGE 01 *미션 a/ })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /미션 b/ })).not.toBeInTheDocument();
+  expect(screen.getByRole("group", { name: /BOSS STAGE/ })).toHaveAttribute(
+    "title",
+    "STAGE를 모두 깨면 열려요.",
+  );
 });

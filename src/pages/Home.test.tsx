@@ -6,7 +6,6 @@ import * as api from "@/lib/api";
 import { overview } from "@/test/fixtures";
 import { Codex } from "./Codex";
 import { Home } from "./Home";
-import { Missions } from "./Missions";
 
 vi.mock("@/lib/api");
 
@@ -14,7 +13,6 @@ function open(path: string) {
   const router = createMemoryRouter(
     [
       { path: "/", element: <Home /> },
-      { path: "/missions", element: <Missions /> },
       { path: "/missions/:id", element: <p>미션 화면</p> },
       { path: "/codex", element: <Codex /> },
     ],
@@ -49,14 +47,6 @@ test("두 번째 실행부터는 이어하기가 다음 미션을 가리킨다",
     "/missions/b",
   );
   expect(screen.getByText("준비 중")).toBeInTheDocument();
-});
-
-test("미션 목록: 잠긴 미션은 링크가 아니고 완료 방식이 보인다", async () => {
-  vi.mocked(api.getMissions).mockResolvedValue(overview([]));
-  open("/missions");
-  expect(await screen.findByRole("link", { name: /STAGE 01 *미션 a/ })).toBeInTheDocument();
-  expect(screen.queryByRole("link", { name: /미션 b/ })).not.toBeInTheDocument();
-  expect(screen.getAllByText("잠김")).toHaveLength(2);
 });
 
 test("개념 도감은 직접 끝낸 미션의 카드만 보여 주고 레슨 본문을 더 보기에 둔다", async () => {

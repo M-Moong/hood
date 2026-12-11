@@ -56,6 +56,7 @@ describe("보스 HOODINAL", () => {
     for (const [i, commands] of STAGES.entries()) {
       await expect($(`p=STAGE 0${i + 1}`)).toBeDisplayed();
       await terminalReady();
+      if (i === 1) await shot("nav-merged-play");
       for (const cmd of commands) await run(cmd);
       await $("button=다음 스테이지").click();
     }
@@ -102,11 +103,13 @@ describe("보스 HOODINAL", () => {
     await $("button=채점").click();
     await expect($("h2=혼자 격파")).toBeDisplayed();
     await expect($$("li .lucide-check")).toBeElementsArrayOfSize(7);
-    await expect($("a=진행도로")).toBeDisplayed();
+    await expect($("main aside").$("a=미션")).toBeDisplayed();
     await shot("boss-clear");
     await go("미션");
     expect(await trackCount("터미널")).toBe("7/7");
-    await expect($(BOSS)).toHaveText(expect.stringContaining("격파"));
+    expect(await $$(`${BOSS} svg text`).length).toBeGreaterThan(0);
+    await browser.pause(500); // 도장이 찍힌 뒤의 지도를 남긴다.
+    await shot("nav-merged-map");
   });
 
   it("남은 스테이지가 없으면 결과 창에는 닫기만 있다", async () => {

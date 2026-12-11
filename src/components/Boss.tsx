@@ -185,6 +185,7 @@ export function BossBlock(props: Props) {
       aria-label={opening ? undefined : `${ko.mission.boss} ${ko.track.status.locked}`}
       aria-disabled={!opening || undefined}
       aria-hidden={opening || undefined}
+      title={opening ? undefined : ko.track.placementNote}
       style={opening ? revealDelay(delay) : undefined}
       className={cn(
         "flex cursor-default flex-col items-center border-2 border-border text-muted select-none",
@@ -354,6 +355,7 @@ export function BossNode(props: Props) {
       style={opening ? revealDelay(delay) : undefined}
       aria-disabled={!opening || undefined}
       aria-hidden={opening || undefined}
+      title={opening ? undefined : ko.track.placementNote}
     >
       {body(true)}
     </div>

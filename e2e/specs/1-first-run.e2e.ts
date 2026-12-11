@@ -58,7 +58,7 @@ describe("첫 실행", () => {
     await shot("mission-success");
     await $("h2=완료").scrollIntoView();
     await shot("grade-done-card");
-    await go("진행도");
+    await go("미션");
     await shot("grade-done-progress");
   });
 

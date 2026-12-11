@@ -20,7 +20,7 @@ export function Home() {
       ) : (
         <div className="grid gap-4">
           <Resume data={data} />
-          <Tracks data={data} compact />
+          <Tracks data={data} />
         </div>
       )}
     </section>
@@ -84,7 +84,7 @@ function Resume({ data }: { data: Overview }) {
         <div className="min-w-0 flex-1">
           <p className="mb-3 text-[1rem]">{ko.home.allDone}</p>
           <Button asChild variant="outline">
-            <Link to="/missions">{ko.mission.toList}</Link>
+            <Link to="/missions">{ko.nav.missions}</Link>
           </Button>
         </div>
       )}

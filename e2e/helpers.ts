@@ -21,7 +21,6 @@ const menu = {
   홈: "/",
   미션: "/missions",
   "개념 도감": "/codex",
-  진행도: "/progress",
   설정: "/settings",
 } as const;
 

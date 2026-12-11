@@ -25,7 +25,6 @@ describe("힌트 3단계", () => {
     await expect($('a[href="/missions/terminal-paths"]')).toHaveText(
       expect.stringContaining("훈수 받음"),
     );
-    await go("진행도");
     await shot("grade-hunsu-progress");
   });
 });
