@@ -44,7 +44,7 @@ Cargo 워크스페이스 제안: `crates/core-*`(Tauri 비의존) + `src-tauri`(
 1. **둘러보기**: UI → `get_missions` → 트랙·미션(개념 카드 포함)·완료 기록·첫 실행 여부. 설정은 `get_settings`/`set_settings`, 데이터는 `export_progress`/`reset_all`, 소개 표시는 `mark_intro_seen`.
 2. **미션 시작**: UI → `start_mission(mission_id)`(번들 id만) → lab_env가 깨끗한 환경 생성 → 세션 ID 반환.
 3. **상호작용**: UI(xterm) → `mission_input(session, line)` → lab_engine 시뮬레이터가 해석(실제 명령 실행 없음). 응답에 목표 달성, 흔한 실수 대사, 완료 결과가 담긴다. `mission_hint`는 아직 못 끝낸 첫 목표의 다음 단계를 준다.
-4. **채점**: 엔진이 상태 검사 → 완료하면 `mission_commands`가 progress에 기록(정답 힌트를 봤으면 `assisted`).
+4. **채점**: 엔진이 상태 검사 → 완료하면 `mission_commands`가 progress에 기록(힌트를 하나라도 열었으면 `assisted`).
 5. **종료/초기화**: `reset_mission`/`stop_mission` → 환경 폐기.
 
 ## 5. 실습 환경 생명주기

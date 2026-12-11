@@ -62,6 +62,9 @@ pub struct MissionGoal {
     check: Check,
     /// 보스는 없다.
     pub hint: Option<Hint>,
+    /// 이 목표를 깨는 데 꼭 필요한 `files` 경로. 보스는 없다.
+    #[serde(default)]
+    required_files: Vec<String>,
 }
 
 /// 힌트 3단계: 방향 → 명령 이름 → 정답 명령.
@@ -141,6 +144,17 @@ impl Mission {
         })
     }
 
+    /// 목표에 꼭 필요한 파일의 (경로, 처음 내용).
+    pub fn required<'a>(
+        &'a self,
+        goal: &'a MissionGoal,
+    ) -> impl Iterator<Item = (&'a str, &'a str)> {
+        goal.required_files.iter().filter_map(|path| {
+            let file = self.files.iter().find(|f| f.path == *path)?;
+            Some((file.path.as_str(), file.content.as_str()))
+        })
+    }
+
     /// 입력한 줄이 미리 정해 둔 흔한 실수면 그 대사.
     pub fn mistake(&self, line: &str) -> Option<&str> {
         // `Downloads/`와 `Downloads`는 같게 보되 `/`는 그대로 둔다.
@@ -173,6 +187,14 @@ impl Mission {
             return Err(err(file, format!("목표는 {goals:?}개여야 합니다")));
         }
         for g in &self.goals {
+            if self.required(g).count() != g.required_files.len()
+                || (self.placement && !g.required_files.is_empty())
+            {
+                return Err(err(
+                    file,
+                    "required_files는 일반 미션의 files에 있는 경로여야 합니다",
+                ));
+            }
             match &g.hint {
                 Some(h) if !self.placement => {
                     check_text(file, "hint.direction", &h.direction)?;

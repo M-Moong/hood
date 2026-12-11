@@ -101,7 +101,7 @@ impl Store {
         Ok(Self { conn })
     }
 
-    /// 처음 완료한 시각을 유지한다. 한 번이라도 혼자 끝냈으면 "혼자 완료"로 남는다.
+    /// 처음 완료한 시각을 유지한다. 한 번이라도 힌트 없이 끝냈으면 "완료"로 남는다.
     pub fn complete_mission(&self, mission_id: &str, assisted: bool) -> Result<()> {
         self.conn.execute(
             "INSERT INTO mission_completions VALUES (?1, ?2, ?3)

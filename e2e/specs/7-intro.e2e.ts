@@ -41,7 +41,7 @@ describe("시작 연출과 이어하기", () => {
     await run("ls");
     await expect(term()).toHaveText(expect.stringContaining("keepme"));
 
-    await $("button=처음부터 다시").click();
+    await $("button=다시하기").click();
     await $("button=초기화").click();
     await waitFor("connecting");
     await browser.keys([Key.Enter]);

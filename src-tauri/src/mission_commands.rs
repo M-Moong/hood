@@ -7,6 +7,7 @@ use core_progress::Completion;
 use serde::{Deserialize, Serialize};
 use std::hash::{BuildHasher, RandomState};
 use std::sync::{Mutex, MutexGuard};
+use std::time::{Duration, Instant};
 use tauri::State;
 
 /// 정답 명령까지 연 힌트 단계.
@@ -21,6 +22,10 @@ const MAX_SAVED_LINES: usize = 1000;
 struct Saved {
     lines: Vec<String>,
     hints: Vec<u8>,
+    /// 지금까지 걸린 시간.
+    // shortcut: 입력할 때만 저장해 마지막 입력 뒤 나가기까지는 안 센다. 정확해야 하면 세션 종료 때도 저장한다.
+    #[serde(default)]
+    ms: u64,
 }
 
 /// 진행 중인 미션 하나(환경은 동시에 하나뿐이다).
@@ -32,8 +37,19 @@ struct Run {
     hints: Vec<u8>,
     /// 지금까지 실행한 입력 줄.
     lines: Vec<String>,
+    /// 성공한 명령 이름(처음 쓴 순서, 중복 없음).
+    used: Vec<String>,
     /// 보스를 격파했다: 이후 입력은 채점도 저장도 하지 않는다.
     cleared: bool,
+    /// 걸린 시간 = 저장해 둔 `spent` + `since`부터.
+    spent: Duration,
+    since: Instant,
+}
+
+impl Run {
+    fn elapsed(&self) -> Duration {
+        self.spent + self.since.elapsed()
+    }
 }
 
 struct Inner {
@@ -85,6 +101,32 @@ fn code(e: EnvError) -> String {
         tracing::error!(error = %inner, "미션 정의 오류");
     }
     e.code().to_string()
+}
+
+/// 방금 실행한 줄의 명령 이름을 `used`에 보탠다.
+fn note_used(env: &mut LabEnv, session: &str, used: &mut Vec<String>) -> Result<(), String> {
+    for name in env.shell(session).map_err(code)?.ran() {
+        if !used.iter().any(|u| u == name) {
+            used.push(name.to_string());
+        }
+    }
+    Ok(())
+}
+
+/// 아직 못 깬 목표에 필요한 파일을 잃었는가.
+fn lost_source(
+    env: &mut LabEnv,
+    session: &str,
+    m: &Mission,
+    done: &[bool],
+) -> Result<bool, String> {
+    let shell = env.shell(session).map_err(code)?;
+    Ok(m.goals
+        .iter()
+        .zip(done)
+        .filter(|(_, done)| !**done)
+        .flat_map(|(goal, _)| m.required(goal))
+        .any(|(path, text)| shell.lost(path, text)))
 }
 
 fn run_of<'a>(run: &'a mut Option<Run>, session: &str) -> Result<&'a mut Run, String> {
@@ -140,6 +182,8 @@ pub struct MissionStarted {
     resumed: bool,
     log: Vec<LogEntry>,
     hints: Vec<HintView>,
+    /// 남은 목표에 필요한 파일을 잃은 상태.
+    missing: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -154,6 +198,9 @@ pub struct LogEntry {
 #[serde(rename_all = "camelCase")]
 pub struct MissionResult {
     assisted: bool,
+    secs: u64,
+    /// 이 스테이지에서 실제로 쓴 명령.
+    commands: Vec<String>,
     line: String,
     explain: Vec<String>,
     /// 끝냈는데 진행도를 저장하지 못했다.
@@ -169,6 +216,8 @@ pub struct MissionReply {
     failed: bool,
     /// 흔한 실수일 때 HoodMan의 한마디.
     mistake: Option<String>,
+    /// 남은 목표에 필요한 파일을 잃은 상태.
+    missing: bool,
     /// 이번 입력으로 미션을 끝냈을 때만 있다.
     result: Option<MissionResult>,
     /// 보스: 이번 입력으로 되돌릴 수 없는 실수를 했다.
@@ -243,6 +292,7 @@ fn persist(app: &AppState, run: &Run) {
     let saved = Saved {
         lines: run.lines.clone(),
         hints: run.hints.clone(),
+        ms: run.elapsed().as_millis() as u64,
     };
     let ok = run.lines.len() <= MAX_SAVED_LINES
         && serde_json::to_string(&saved)
@@ -262,7 +312,10 @@ fn begin(missions: &MissionState, inner: &mut Inner, v: View) -> Result<MissionS
         done: v.goals.clone(),
         hints: vec![0; m.goals.len()],
         lines: Vec::new(),
+        used: Vec::new(),
         cleared: false,
+        spent: Duration::ZERO,
+        since: Instant::now(),
     });
     Ok(MissionStarted {
         session: v.session,
@@ -283,6 +336,7 @@ fn begin(missions: &MissionState, inner: &mut Inner, v: View) -> Result<MissionS
         resumed: false,
         log: Vec::new(),
         hints: Vec::new(),
+        missing: false,
     })
 }
 
@@ -310,11 +364,13 @@ fn start(
     let mut prompt = started.prompt.clone();
     let mut done = started.done.clone();
     let mut log = Vec::new();
+    let mut used = Vec::new();
     for line in &saved.lines {
         let Ok(r) = inner.env.input(&session, line) else {
             break;
         };
         done = r.goals;
+        note_used(&mut inner.env, &session, &mut used)?;
         log.push(LogEntry {
             prompt: std::mem::replace(&mut prompt, r.prompt),
             line: line.clone(),
@@ -339,13 +395,16 @@ fn start(
     let run = run_of(&mut inner.run, &session)?;
     run.done = done.clone();
     run.hints = saved.hints.clone();
+    run.used = used;
     run.lines = saved.lines;
+    run.spent = Duration::from_millis(saved.ms);
     started.hints = saved
         .hints
         .iter()
         .enumerate()
         .flat_map(|(goal, &top)| (1..=top).filter_map(move |level| hint_view(m, goal, level)))
         .collect();
+    started.missing = lost_source(&mut inner.env, &session, m, &done)?;
     started.done = done;
     started.prompt = prompt;
     started.resumed = true;
@@ -371,7 +430,9 @@ fn input(
 ) -> Result<MissionReply, String> {
     let mut inner = missions.lock();
     let r = inner.env.input(session, line).map_err(code)?;
-    let run = run_of(&mut inner.run, session)?;
+    let Inner { env, run } = &mut *inner;
+    let run = run_of(run, session)?;
+    note_used(env, session, &mut run.used)?;
     let m = missions.mission(&run.mission)?;
     if m.placement {
         let mut game_over = false;
@@ -394,13 +455,16 @@ fn input(
             done: vec![false; m.goals.len()],
             failed: r.failed,
             mistake: None,
+            missing: false,
             result: None,
             game_over,
         });
     }
     let progressed = r.goals.iter().zip(&run.done).any(|(now, was)| *now && !was);
     run.done = r.goals.clone();
+    let missing = lost_source(env, session, m, &r.goals)?;
     run.lines.push(line.to_string());
+    let secs = run.elapsed().as_secs();
     if run.done.iter().all(|&d| d) {
         // 끝낸 미션은 다음에 처음부터.
         let _ = app.store().delete_run(&run.mission);
@@ -408,7 +472,7 @@ fn input(
         persist(app, run);
     }
     let result = r.newly_completed.then(|| {
-        let assisted = run.hints.contains(&ANSWER);
+        let assisted = run.hints.iter().any(|&l| l > 0);
         let save_failed = app
             .store()
             .complete_mission(&m.id, assisted)
@@ -421,6 +485,8 @@ fn input(
         };
         MissionResult {
             assisted,
+            secs,
+            commands: run.used.clone(),
             line: line.clone(),
             explain: m.success.explain.clone(),
             save_failed,
@@ -436,6 +502,7 @@ fn input(
             .then(|| m.mistake(line))
             .flatten()
             .map(str::to_string),
+        missing,
         result,
         game_over: false,
     })
@@ -486,6 +553,8 @@ fn check(app: &AppState, missions: &MissionState, session: &str) -> Result<Check
         return Ok(Checked::Cleared {
             result: MissionResult {
                 assisted: false,
+                secs: run.elapsed().as_secs(),
+                commands: run.used.clone(),
                 line: m.success.line.clone(),
                 explain: m.success.explain.clone(),
                 save_failed,
@@ -628,9 +697,6 @@ mod tests {
     fn solving_alone_records_solo_once() {
         let (app, ms) = state();
         let s = start(&app, &ms, FIRST).unwrap();
-        // 방향·명령 힌트는 "혼자 완료"를 깨지 않는다.
-        assert_eq!(hint(&app, &ms, &s.session).unwrap().unwrap().level, 1);
-        assert_eq!(hint(&app, &ms, &s.session).unwrap().unwrap().level, 2);
         let r = solve(&app, &ms, &s.session).result.unwrap();
         assert!(!r.assisted && !r.save_failed);
         assert_eq!(r.explain.len(), 3);
@@ -641,21 +707,27 @@ mod tests {
     }
 
     #[test]
-    fn seeing_an_answer_marks_assisted_until_solved_alone() {
+    fn any_hint_marks_assisted_until_solved_without_one() {
         let (app, ms) = state();
         let s = start(&app, &ms, FIRST).unwrap();
-        for level in 1..=3 {
-            let h = hint(&app, &ms, &s.session).unwrap().unwrap();
-            assert_eq!((h.goal, h.level), (0, level));
-        }
-        assert!(hint(&app, &ms, &s.session).unwrap().is_none());
+        assert_eq!(hint(&app, &ms, &s.session).unwrap().unwrap().level, 1);
         assert!(solve(&app, &ms, &s.session).result.unwrap().assisted);
         assert!(overview(&app, &ms).unwrap().completions[0].assisted);
 
-        // 처음부터 다시: 힌트도 처음으로.
+        // 처음부터 다시: 힌트도 처음으로. 힌트 없이 깨면 "완료"로 오른다.
         let again = reset(&app, &ms, &s.session).unwrap();
         assert!(again.done.iter().all(|d| !d));
         assert!(!solve(&app, &ms, &again.session).result.unwrap().assisted);
+        assert!(!overview(&app, &ms).unwrap().completions[0].assisted);
+
+        // 그 뒤 힌트를 써서 다시 깨도 "완료"는 남는다.
+        let third = reset(&app, &ms, &again.session).unwrap();
+        for level in 1..=3 {
+            let h = hint(&app, &ms, &third.session).unwrap().unwrap();
+            assert_eq!((h.goal, h.level), (0, level));
+        }
+        assert!(hint(&app, &ms, &third.session).unwrap().is_none());
+        assert!(solve(&app, &ms, &third.session).result.unwrap().assisted);
         assert!(!overview(&app, &ms).unwrap().completions[0].assisted);
     }
 
@@ -706,12 +778,33 @@ mod tests {
     }
 
     #[test]
+    fn losing_a_needed_file_is_flagged_until_it_returns() {
+        let (app, ms) = state();
+        // 해금은 화면 규칙이라 여기서는 바로 연다.
+        let s = start(&app, &ms, "terminal-files").unwrap();
+        let run = |line: &str| input(&app, &ms, &s.session, line).unwrap().missing;
+        // 다른 곳으로 옮긴 것은 잃은 게 아니다.
+        assert!(!run("mv Downloads/report.txt Documents/r.txt"));
+        assert!(run("rm Documents/r.txt"));
+        assert!(start(&app, &ms, "terminal-files").unwrap().missing);
+
+        let s = start(&app, &ms, "terminal-files").unwrap();
+        let run = |line: &str| input(&app, &ms, &s.session, line).unwrap().missing;
+        assert!(!run("touch Downloads/report.txt"));
+        // 그 파일이 필요한 목표를 깬 뒤에는 지워도 상관없다.
+        assert!(!run("mkdir Documents/reports"));
+        assert!(!run("mv Downloads/report.txt Documents/reports/"));
+        assert!(!run("rm Documents/reports/report.txt"));
+    }
+
+    #[test]
     fn resume_replays_state_and_reset_forgets() {
         let (app, ms) = state();
         let s = start(&app, &ms, FIRST).unwrap();
         assert!(!s.resumed);
         input(&app, &ms, &s.session, "whoami").unwrap();
         input(&app, &ms, &s.session, "touch made").unwrap();
+        input(&app, &ms, &s.session, "sl").unwrap();
         for _ in 0..3 {
             hint(&app, &ms, &s.session).unwrap();
         }
@@ -719,7 +812,7 @@ mod tests {
         let again = start(&app, &ms, FIRST).unwrap();
         assert!(again.resumed);
         assert_eq!(again.done, [true, false, false]);
-        assert_eq!(again.log.len(), 2);
+        assert_eq!(again.log.len(), 3);
         assert_eq!(again.log[0].line, "whoami");
         assert_eq!(again.hints.len(), 3);
         assert!(
@@ -730,7 +823,9 @@ mod tests {
         );
         // 이어 받아도 정답을 본 기록은 남는다.
         let r = input(&app, &ms, &again.session, "cat welcome.txt").unwrap();
-        assert!(r.result.unwrap().assisted);
+        let result = r.result.unwrap();
+        assert!(result.assisted);
+        assert_eq!(result.commands, ["whoami", "touch", "ls", "cat"]);
         // 끝낸 미션은 처음부터.
         let done = start(&app, &ms, FIRST).unwrap();
         assert!(!done.resumed);

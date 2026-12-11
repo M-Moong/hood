@@ -1,5 +1,6 @@
 //! 실습 세션: 가상 파일시스템·현재 사용자·기록·목표 상태. 세션끼리는 아무것도 공유하지 않는다.
 use crate::Limits;
+use crate::cmds::write_errline;
 use crate::def::{Accounts, Check, LabDef, LabError, parse_mode};
 use crate::parse::{self, Redirect};
 use crate::vfs::{self, Comps, Cred, Data, Vfs};
@@ -88,6 +89,11 @@ impl Session {
         self.fs.any_file(|t| t.contains(text))
     }
 
+    /// `path`에 파일이 없고 `text`도 어느 파일에도 남지 않았다(옮긴 것은 잃은 게 아니다).
+    pub fn lost(&self, path: &str, text: &str) -> bool {
+        !self.eval(&Check::FileExists { path: path.into() }) && !self.holds_text(text)
+    }
+
     /// 다음 힌트를 공개하고 돌려준다. 모두 공개했으면 `None`.
     pub fn next_hint(&mut self) -> Option<&str> {
         let h = self.hints.get(self.hints_shown)?;
@@ -101,6 +107,11 @@ impl Session {
 
     pub fn hints_total(&self) -> usize {
         self.hints.len()
+    }
+
+    /// 마지막 줄에서 성공한 명령 이름.
+    pub fn ran(&self) -> impl Iterator<Item = &str> {
+        self.ran.iter().map(|(name, _)| name.as_str())
     }
 
     /// 명령 한 줄을 실행한다. 어떤 입력이든 패닉하지 않고 안내 문장을 돌려준다.
@@ -212,7 +223,7 @@ impl Session {
         let (cred, gid) = (self.acc.cred(self.uid), self.acc.primary_gid(self.uid));
         vfs::normalize(&self.cwd, &rd.target, self.limits.max_depth)
             .and_then(|p| self.fs.write(&p, text, rd.append, &cred, gid))
-            .map_err(|e| format!("bash: {}: {}\n  → {}\n", rd.target, e.en(), e.ko()))
+            .map_err(|e| write_errline("bash", &rd.target, &rd.target, &e))
     }
 
     fn update_goals(&mut self) {

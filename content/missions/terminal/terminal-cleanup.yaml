@@ -31,6 +31,7 @@ files:
 goals:
   - id: backup-ledger
     text: Documents/ledger.txt를 ledger.bak으로 복사하기
+    required_files: [/home/student/Documents/ledger.txt]
     check:
       type: all
       checks:

@@ -16,7 +16,7 @@ test("처음에는 첫 미션만 열려 있고 보스는 잠겨 있다", () => {
   });
 });
 
-test("순서대로 해금하고 혼자·도움받아를 구분한다", () => {
+test("순서대로 해금하고 완료·훈수 받음을 구분한다", () => {
   expect(state([["a", true]])).toMatchObject({
     status: { a: "assisted", b: "open", p: "locked" },
     done: 1,

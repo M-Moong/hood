@@ -2,15 +2,17 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { vi } from "vitest";
+import { ko } from "@/i18n/ko";
 import * as api from "@/lib/api";
+import { useJustCleared } from "@/lib/justCleared";
 import { overview } from "@/test/fixtures";
 import { Mission } from "./Mission";
 
 vi.mock("@/lib/api");
 // xterm은 jsdom에서 그릴 수 없다. 한 줄을 보내는 버튼으로 바꾼다.
 vi.mock("@/components/Terminal", () => ({
-  Terminal: ({ run }: { run: (line: string) => Promise<unknown> }) => (
-    <button onClick={() => void run("cmd")}>입력</button>
+  Terminal: ({ run }: { run: (line: string) => Promise<{ cleared?: { done: () => void } }> }) => (
+    <button onClick={() => void run("cmd").then((r) => r.cleared?.done())}>입력</button>
   ),
 }));
 
@@ -26,6 +28,7 @@ const reply = (extra: Partial<api.MissionReply> = {}): api.MissionReply => ({
   done: [false, false],
   failed: false,
   mistake: null,
+  missing: false,
   result: null,
   gameOver: false,
   ...extra,
@@ -69,6 +72,7 @@ const started: api.MissionStarted = {
   resumed: false,
   log: [],
   hints: [],
+  missing: false,
 };
 
 beforeEach(() => {
@@ -96,6 +100,17 @@ test("흔한 실수에만 반응하고, 오류 3번째에 힌트를 권한다", 
   expect(reaction()).toBeNull();
 });
 
+test("필요한 파일을 잃으면 한 번 말하고 되찾으면 거둔다", async () => {
+  await open();
+  await send(reply({ missing: true }));
+  expect(reaction()).toHaveTextContent("원본을 날렸군");
+  await send(reply({ missing: true, mistake: "오타다" }));
+  await send(reply({ missing: true, failed: true }));
+  expect(reaction()).toHaveTextContent("오타다");
+  await send(reply());
+  expect(reaction()).toBeNull();
+});
+
 test("60초 동안 진행이 없으면 힌트를 권한다", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   await open();
@@ -107,25 +122,44 @@ test("60초 동안 진행이 없으면 힌트를 권한다", async () => {
 
 test("힌트는 3단계까지 열리고, 완료하면 해설과 새 카드를 보여 준다", async () => {
   await open();
+  expect(screen.getByText(ko.mission.hintNote)).toBeInTheDocument();
   const levels = ["방향 글", "명령 글", "ls -a"];
   for (const [i, text] of levels.entries()) {
     vi.mocked(api.missionHint).mockResolvedValueOnce({ goal: 0, level: i + 1, text });
-    const label = ["힌트 보기", "힌트 더 보기", "정답 보기"][i]!;
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: label })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "힌트 보기" })));
     expect(screen.getByText(text)).toBeInTheDocument();
   }
-  expect(screen.getByRole("button", { name: "힌트를 모두 열었어요" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "힌트 보기" })).toBeDisabled();
+  expect(screen.queryByText(ko.mission.hintNote)).toBeNull();
 
   await send(
     reply({
       done: [true, true],
-      result: { assisted: true, line: "흥.", explain: ["하나", "둘", "셋"], saveFailed: false },
+      result: {
+        assisted: true,
+        secs: 75,
+        commands: ["ls", "cat"],
+        line: "흥.",
+        explain: ["하나", "둘", "셋"],
+        saveFailed: false,
+      },
     }),
   );
-  expect(screen.getByRole("heading", { name: "도움받아 완료" })).toBeInTheDocument();
-  expect(screen.getByTestId("hoodman-success")).toHaveTextContent("흥.");
+  expect(screen.getByRole("heading", { name: "훈수 받음" })).toBeInTheDocument();
+  expect(ko.mission.clearLines).toContain(screen.getByTestId("hoodman-success").textContent);
   expect(screen.getByRole("heading", { name: "카드 a" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "다음 미션" })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "다음 미션" })).toBeNull();
+
+  const dialog = screen.getByRole("dialog", { name: "STAGE 01 CLEAR" });
+  expect(dialog).toHaveTextContent("1분 15초");
+  expect(dialog).toHaveTextContent("3개");
+  expect(dialog).toHaveTextContent("개념 도감에 등록됨: 카드 a");
+  expect([...dialog.querySelectorAll("code")].map((c) => c.textContent)).toEqual(["ls", "cat"]);
+  expect(useJustCleared.getState().id).toBe("a");
+  fireEvent.keyDown(dialog, { key: "Escape" });
+  expect(dialog).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 test("안내 패널을 접고 펼친다", async () => {
@@ -169,7 +203,14 @@ test("보스: 힌트 없이 확인으로만 채점한다. 실패하면 멘트, �
 
   vi.mocked(api.checkMission).mockResolvedValueOnce({
     type: "cleared",
-    result: { assisted: false, line: "흥.", explain: ["하나", "둘", "셋"], saveFailed: false },
+    result: {
+      assisted: false,
+      secs: 1,
+      commands: [],
+      line: "흥.",
+      explain: ["하나", "둘", "셋"],
+      saveFailed: false,
+    },
   });
   await click("확인");
   await click("채점");

@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, Circle, Info, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Check, Circle, Lightbulb, PanelLeftClose, PanelLeftOpen, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Link, useParams } from "react-router";
-import { ConceptCard } from "@/components/ConceptCard";
+import { Link, useNavigate, useParams } from "react-router";
+import { CardToggle, ConceptCard } from "@/components/ConceptCard";
 import { Markdown } from "@/components/Markdown";
 import { PanelResizer, usePanelWidth } from "@/components/PanelResizer";
 import { Terminal, type TerminalReply } from "@/components/Terminal";
@@ -19,8 +19,10 @@ import {
   type MissionResult,
   type MissionStarted,
 } from "@/lib/api";
+import { useJustCleared } from "@/lib/justCleared";
 import { findMission, nextMission, useMissions } from "@/lib/missions";
 import { terminalFontSize, useSettings } from "@/lib/settings";
+import { HollowCheck } from "@/components/HollowCheck";
 import { cn } from "@/lib/utils";
 
 /** 같은 목표에서 오류 난 명령이 이만큼 쌓이면 힌트를 권한다. */
@@ -48,6 +50,8 @@ function MissionView({ missionId }: { missionId: string }) {
   /** 브리핑 아래에 덧붙는 HoodMan의 최근 반응. */
   const [reaction, setReaction] = useState<string | null>(null);
   const [nudged, setNudged] = useState(false);
+  /** 남은 목표에 필요한 파일을 잃었다: 다시하기를 권한다. */
+  const [missing, setMissing] = useState(false);
   const [result, setResult] = useState<MissionResult | null>(null);
   const [generation, setGeneration] = useState(0);
   const [lost, setLost] = useState(false);
@@ -55,6 +59,8 @@ function MissionView({ missionId }: { missionId: string }) {
   const [confirming, setConfirming] = useState(false);
   const [asking, setAsking] = useState(false);
   const [open, setOpen] = useState(true);
+  const [summary, setSummary] = useState(false);
+  const navigate = useNavigate();
   const [width, setWidth] = usePanelWidth();
   const panel = useRef<HTMLElement>(null);
   const errors = useRef(0);
@@ -67,13 +73,15 @@ function MissionView({ missionId }: { missionId: string }) {
     setMission(s);
     setDone(s.done);
     setHints(s.hints);
-    setReaction(null);
+    setReaction(s.missing ? ko.mission.lostFile : null);
+    setMissing(s.missing);
     setNudged(false);
     setResult(null);
     setLost(false);
     setOver(false);
     setConfirming(false);
     setAsking(false);
+    setSummary(false);
     errors.current = 0;
   };
 
@@ -100,13 +108,13 @@ function MissionView({ missionId }: { missionId: string }) {
   const doneCount = done.filter(Boolean).length;
   const completed = result !== null;
   useEffect(() => {
-    if (!mission || completed || mission.placement) return;
+    if (!mission || completed || missing || mission.placement) return;
     const timer = setTimeout(() => {
       setReaction(mission.nudge);
       setNudged(true);
     }, NUDGE_IDLE_MS);
     return () => clearTimeout(timer);
-  }, [mission, doneCount, completed]);
+  }, [mission, doneCount, completed, missing]);
 
   const hint = useMutation({
     mutationFn: () => missionHint(mission!.session),
@@ -144,11 +152,18 @@ function MissionView({ missionId }: { missionId: string }) {
     requestAnimationFrame(() => resetTrigger.current?.focus());
   };
 
-  const keepGoing = () => {
-    setAsking(false);
+  const focusTerminal = () =>
     requestAnimationFrame(() =>
       document.querySelector<HTMLElement>(".xterm-helper-textarea")?.focus(),
     );
+  const keepGoing = () => {
+    setAsking(false);
+    focusTerminal();
+  };
+  // 결과 창은 버튼으로만 닫는다.
+  const closeSummary = () => {
+    setSummary(false);
+    focusTerminal();
   };
 
   if (startFailed) {
@@ -200,8 +215,15 @@ function MissionView({ missionId }: { missionId: string }) {
       } else if (r.failed) {
         errors.current += 1;
       }
-      if (r.mistake) setReaction(r.mistake);
-      else if (!boss && r.failed && errors.current >= NUDGE_ERRORS && !nudged) {
+      setMissing(r.missing);
+      // 파일을 잃은 순간에만 한 번 말한다. 되찾으면 그 말을 거둔다.
+      if (r.missing && !missing) {
+        setReaction(ko.mission.lostFile);
+        setOpen(true);
+      } else if (!r.missing && missing) {
+        setReaction(r.mistake);
+      } else if (r.mistake) setReaction(r.mistake);
+      else if (!boss && !r.missing && r.failed && errors.current >= NUDGE_ERRORS && !nudged) {
         setReaction(mission.nudge);
         setNudged(true);
       }
@@ -213,7 +235,13 @@ function MissionView({ missionId }: { missionId: string }) {
         body.current?.scrollTo?.({ top: 0 });
         void client.invalidateQueries({ queryKey: ["missions"] });
       }
-      return r;
+      if (!r.result || boss) return r;
+      useJustCleared.setState({ id: missionId });
+      const lines = ko.mission.clearLines;
+      const quip = lines[Math.floor(Math.random() * lines.length)]!;
+      // 왼쪽 HoodMan 칸과 터미널이 같은 한마디를 한다.
+      setResult({ ...r.result, line: quip });
+      return { ...r, cleared: { quip, done: () => setSummary(true) } };
     } catch {
       setLost(true);
       return { output: `${ko.mission.inputError}\n`, clear: false };
@@ -315,24 +343,28 @@ function MissionView({ missionId }: { missionId: string }) {
               </div>
 
               {result && (
-                <section className="mt-3 rounded-md border border-success p-3">
-                  <h2 className="mb-2 text-[1rem] font-semibold text-success">
+                <section
+                  className={cn(
+                    "mt-3 rounded-md border p-3",
+                    result.assisted ? "border-sage" : "border-success",
+                  )}
+                >
+                  <h2
+                    className={cn(
+                      "mb-2 text-[1rem] font-semibold",
+                      result.assisted ? "text-sage" : "text-success",
+                    )}
+                  >
+                    {result.assisted && <HollowCheck className="mr-1 inline size-4" />}
                     {boss
                       ? ko.mission.bossCleared
                       : ko.track.status[result.assisted ? "assisted" : "solo"]}
                   </h2>
                   <div className="mb-3 flex flex-wrap gap-2">
-                    {boss ? (
+                    {/* 일반 스테이지는 결과 창이 다음으로 보낸다. */}
+                    {boss && (
                       <Button asChild>
                         <Link to="/progress">{ko.mission.toProgress}</Link>
-                      </Button>
-                    ) : next ? (
-                      <Button asChild>
-                        <Link to={`/missions/${next.id}`}>{ko.mission.next}</Link>
-                      </Button>
-                    ) : (
-                      <Button asChild>
-                        <Link to="/missions">{ko.mission.toList}</Link>
                       </Button>
                     )}
                     <Button variant="outline" onClick={() => reset.mutate()}>
@@ -426,26 +458,27 @@ function MissionView({ missionId }: { missionId: string }) {
                     )}
                   </>
                 ) : (
-                  <>
-                    <ol aria-live="polite" aria-label={ko.mission.hint} className="mt-3 grid gap-2">
-                      {shown.map((h) => (
-                        <li key={h.level} className="rounded-md border border-warning px-3 py-2">
-                          <span className="mr-2 font-semibold text-warning">
-                            {ko.mission.hintLevels[h.level - 1]}
-                          </span>
-                          {h.level === 3 ? (
-                            <pre className="mt-1 font-mono text-[0.9375rem] break-all whitespace-pre-wrap select-text">
-                              {h.text}
-                            </pre>
-                          ) : (
-                            <Markdown>{h.text}</Markdown>
-                          )}
-                        </li>
-                      ))}
-                    </ol>
+                  <ol aria-live="polite" aria-label={ko.mission.hint} className="mt-3 grid gap-2">
+                    {shown.map((h) => (
+                      <li key={h.level} className="rounded-md border border-warning px-3 py-2">
+                        <span className="mr-2 font-semibold text-warning">
+                          {ko.mission.hintLevels[h.level - 1]}
+                        </span>
+                        {h.level === 3 ? (
+                          <pre className="mt-1 font-mono text-[0.9375rem] break-all whitespace-pre-wrap select-text">
+                            {h.text}
+                          </pre>
+                        ) : (
+                          <Markdown>{h.text}</Markdown>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                <div className="mt-3 flex gap-2 whitespace-nowrap">
+                  {!boss && (
                     <Button
-                      className="mt-2"
-                      variant={nudged && shown.length === 0 ? "default" : "outline"}
+                      variant={nudged && !missing && shown.length === 0 ? "default" : "outline"}
                       onClick={(e) => {
                         hint.mutate();
                         // 마우스로 눌렀으면 바로 이어 입력할 수 있게 터미널로 돌아간다(키보드는 제자리).
@@ -454,12 +487,46 @@ function MissionView({ missionId }: { missionId: string }) {
                       }}
                       disabled={hint.isPending || shown.length >= 3}
                     >
-                      {shown.length >= 3
-                        ? ko.mission.noMoreHints
-                        : ko.mission.hintButtons[shown.length]}
+                      <Lightbulb className="size-4" aria-hidden />
+                      {ko.mission.hintButton}
                     </Button>
-                    {shown.length === 2 && (
-                      <p className="mt-1 text-muted">{ko.mission.answerNote}</p>
+                  )}
+                  {!confirming && (
+                    <Button
+                      ref={resetTrigger}
+                      variant={missing ? "default" : "outline"}
+                      onClick={() => setConfirming(true)}
+                    >
+                      <RotateCcw className="size-4" aria-hidden />
+                      {ko.mission.reset}
+                    </Button>
+                  )}
+                </div>
+                {confirming && (
+                  <div
+                    role="group"
+                    aria-label={ko.mission.reset}
+                    className="mt-2 rounded-md border border-danger p-3"
+                    onKeyDown={(e) => e.key === "Escape" && cancelReset()}
+                  >
+                    <p className="mb-2">
+                      {boss ? ko.mission.bossResetConfirm : ko.mission.resetConfirm}
+                    </p>
+                    <div className="flex gap-2">
+                      {/* 취소에 포커스: Enter 연타로 초기화되지 않게 한다. */}
+                      <Button variant="ghost" autoFocus onClick={cancelReset}>
+                        {ko.mission.cancel}
+                      </Button>
+                      <Button onClick={() => reset.mutate()} disabled={reset.isPending}>
+                        {ko.mission.resetDo}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                {!boss && (
+                  <>
+                    {!result && hints.length === 0 && (
+                      <p className="mt-1 text-muted">{ko.mission.hintNote}</p>
                     )}
                     {hint.isError && (
                       <p role="alert" className="mt-1 text-danger">
@@ -467,48 +534,9 @@ function MissionView({ missionId }: { missionId: string }) {
                       </p>
                     )}
 
-                    {info && (
-                      <details className="mt-3">
-                        <summary className="cursor-pointer font-semibold">
-                          {ko.mission.cards}
-                        </summary>
-                        <div className="mt-2 grid gap-2">
-                          {info.cards.map((c) => (
-                            <ConceptCard key={c.id} card={c} />
-                          ))}
-                        </div>
-                      </details>
-                    )}
+                    {info && <CardToggle cards={info.cards} />}
                   </>
                 )}
-
-                <div className="mt-4">
-                  {confirming ? (
-                    <div
-                      role="group"
-                      aria-label={ko.mission.reset}
-                      className="rounded-md border border-danger p-3"
-                      onKeyDown={(e) => e.key === "Escape" && cancelReset()}
-                    >
-                      <p className="mb-2">
-                        {boss ? ko.mission.bossResetConfirm : ko.mission.resetConfirm}
-                      </p>
-                      <div className="flex gap-2">
-                        {/* 취소에 포커스: Enter 연타로 초기화되지 않게 한다. */}
-                        <Button variant="ghost" autoFocus onClick={cancelReset}>
-                          {ko.mission.cancel}
-                        </Button>
-                        <Button onClick={() => reset.mutate()} disabled={reset.isPending}>
-                          {ko.mission.resetDo}
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <Button ref={resetTrigger} variant="ghost" onClick={() => setConfirming(true)}>
-                      {ko.mission.reset}
-                    </Button>
-                  )}
-                </div>
               </>
             )}
             {reset.isError && (
@@ -517,14 +545,15 @@ function MissionView({ missionId }: { missionId: string }) {
               </p>
             )}
           </div>
-
-          {/* 본문과 함께 스크롤되지 않는 참고글. */}
-          {open && (
-            <p className="flex shrink-0 items-start gap-1.5 border-t border-border px-4 py-1.5 text-[0.75rem] break-keep text-muted/70">
-              <Info className="mt-[3px] size-3 shrink-0" aria-hidden />
-              {ko.mission.safety}
-            </p>
-          )}
+          {/* 스크롤 밖: 패널 오른쪽 아래에 고정하는 캡션. */}
+          <p
+            className={cn(
+              "shrink-0 px-4 py-1.5 text-right text-[0.6875rem] break-keep text-muted/70",
+              !open && "hidden",
+            )}
+          >
+            {ko.mission.safety}
+          </p>
         </aside>
 
         {open && <PanelResizer panel={panel} onResize={setWidth} />}
@@ -575,6 +604,57 @@ function MissionView({ missionId }: { missionId: string }) {
                   }}
                 >
                   {ko.mission.bossAskDo}
+                </Button>
+              </div>
+            </dialog>
+          )}
+          {summary && result && (
+            <dialog
+              ref={(el) => el?.showModal()}
+              aria-labelledby="stage-clear"
+              className="m-auto w-[22rem] rounded-lg border border-accent bg-panel p-4 text-primary break-keep backdrop:bg-bg/60"
+              onKeyDown={(e) => e.key === "Escape" && e.preventDefault()}
+              onCancel={(e) => e.preventDefault()}
+            >
+              <h2 id="stage-clear" className="mb-3 text-[1.125rem] font-bold text-accent-hover">
+                {ko.mission.resultTitle(gate)}
+              </h2>
+              <dl className="mb-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                <dt className="text-muted">{ko.mission.resultTime}</dt>
+                <dd>{ko.mission.duration(result.secs)}</dd>
+                <dt className="text-muted">{ko.mission.resultHints}</dt>
+                <dd>{ko.mission.hintCount(hints.length)}</dd>
+              </dl>
+              <h3 className="font-semibold">{ko.mission.resultCommands}</h3>
+              <ul className="mt-1 mb-3 flex flex-wrap gap-1.5">
+                {result.commands.map((c) => (
+                  <li key={c}>
+                    <code className="rounded border border-border bg-raised px-1.5 py-0.5 font-mono">
+                      {c}
+                    </code>
+                  </li>
+                ))}
+              </ul>
+              {result.saveFailed ? (
+                <p role="alert" className="mb-3 text-danger">
+                  {ko.mission.saveError}
+                </p>
+              ) : (
+                info && (
+                  <p className="mb-3 text-success">
+                    {ko.mission.resultCardsAdded(info.cards.map((c) => c.title).join(", "))}
+                  </p>
+                )
+              )}
+              {/* 첫 버튼이 포커스를 받아 Enter의 기본이 된다. */}
+              <div className="flex flex-row-reverse gap-2 pt-2">
+                {next && (
+                  <Button onClick={() => void navigate(`/missions/${next.id}`)}>
+                    {ko.mission.nextStage}
+                  </Button>
+                )}
+                <Button variant="ghost" onClick={closeSummary}>
+                  {ko.mission.close}
                 </Button>
               </div>
             </dialog>

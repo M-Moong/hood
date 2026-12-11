@@ -1,4 +1,6 @@
 //! 셸 명령 구현. 실습에 필요한 것만 있고, 모두 가상 파일시스템 안에서만 동작한다.
+use std::hash::{BuildHasher, RandomState};
+
 use crate::session::Session;
 use crate::vfs::{self, Comps, Cred, Data, Errno, Node, R, W, X};
 
@@ -76,6 +78,24 @@ const NETWORK: &[&str] = &[
 
 fn errline(cmd: &str, what: &str, e: &Errno) -> String {
     format!("{cmd}: {what}: {}\n  → {}\n", e.en(), e.ko())
+}
+
+pub(crate) const ROOT_DENIED: [&str; 3] = [
+    "맨 앞 / 는 최상위 폴더다. 네 따위 권한으론 못 쓴다, 애송이. 지금 폴더에 만들 거면 / 를 빼라.",
+    "감히 최상위 폴더(/)를 넘봐? 거긴 네 놀이터가 아니다. 맨 앞 / 부터 떼고 다시 쳐라.",
+    "크크, 맨 앞에 / 붙이면 최상위 폴더부터라는 것도 몰랐냐? 지금 폴더에 둘 거면 / 를 빼라, 햇병아리.",
+];
+
+/// 쓰기 대상에서 난 오류. `/이름`처럼 최상위 바로 아래가 거부되면 루트 경로를 짚는다.
+pub(crate) fn write_errline(cmd: &str, what: &str, dest: &str, e: &Errno) -> String {
+    let top = dest
+        .strip_prefix('/')
+        .is_some_and(|d| !d.trim_end_matches('/').contains('/'));
+    if *e != Errno::Acces || !top {
+        return errline(cmd, what, e);
+    }
+    let pick = RandomState::new().hash_one(dest) as usize % ROOT_DENIED.len();
+    format!("{cmd}: {what}: {}\n  → {}\n", e.en(), ROOT_DENIED[pick])
 }
 
 /// `-abc` 꼴 옵션을 모은 글자와 나머지 인자를 돌려준다. 허용하지 않는 옵션은 안내 문장이 오류다.
@@ -511,9 +531,10 @@ impl Session {
                 Ok(())
             });
             if let Err(e) = res {
-                err.push_str(&errline(
+                err.push_str(&write_errline(
                     "mkdir",
                     &format!("cannot create directory '{op}'"),
+                    op,
                     &e,
                 ));
             }
@@ -545,7 +566,12 @@ impl Session {
                 Err(e) => Err(e),
             });
             if let Err(e) = res {
-                err.push_str(&errline("touch", &format!("cannot touch '{op}'"), &e));
+                err.push_str(&write_errline(
+                    "touch",
+                    &format!("cannot touch '{op}'"),
+                    op,
+                    &e,
+                ));
             }
         }
         CmdOut {
@@ -665,7 +691,12 @@ impl Session {
                 }
             });
             if let Err(e) = res {
-                err.push_str(&errline(cmd, &what, &e));
+                // 원본 때문에 거부된 경우는 기존 안내를 쓴다.
+                err.push_str(&if self.fs.writable(&dest, &cred) {
+                    errline(cmd, &what, &e)
+                } else {
+                    write_errline(cmd, &what, dest_arg, &e)
+                });
             }
         }
         CmdOut {
