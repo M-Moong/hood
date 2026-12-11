@@ -221,7 +221,7 @@ function Figure({ id }: { id: string }) {
       src={src.replace(".svg", "-cutout.svg")}
       alt=""
       // clip-path: 붉은 그림자가 아래 테두리 밖으로 번지지 않게 한다.
-      className="pointer-events-none absolute -right-2.5 bottom-0 h-[132px] max-w-none drop-shadow-[-6px_0_10px_#e5383b80] [clip-path:inset(-50px_-50px_0_-50px)]"
+      className="pointer-events-none absolute right-1 bottom-0 h-[122px] max-w-none drop-shadow-[-6px_0_10px_#e5383b80] [clip-path:inset(-50px_-50px_0_-50px)]"
     />
   );
 }
@@ -263,11 +263,8 @@ function RubberStamp(props: { className?: string; "aria-hidden"?: boolean }) {
         <rect x="3" y="3" width="194" height="78" rx="9" fill="none" strokeWidth="5" />
         <rect x="11" y="11" width="178" height="62" rx="4" fill="none" strokeWidth="2" />
         <g stroke="none" textAnchor="middle" fontWeight="900">
-          <text x="103" y="49" fontSize="38" letterSpacing="6">
+          <text x="103" y="56" fontSize="40" letterSpacing="6">
             {ko.chapter.clear}
-          </text>
-          <text x="101" y="68" fontSize="15" letterSpacing="2">
-            {ko.mission.bossCleared}
           </text>
         </g>
       </g>
