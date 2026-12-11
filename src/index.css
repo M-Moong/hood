@@ -93,39 +93,55 @@ body {
   }
 }
 
-/* 격파를 처음 볼 때: 도장이 0.35초에 내려와 찍히고 작게 튄다. 찍히는 순간 블록이 흔들린다. */
+/* 격파를 처음 볼 때: 크게 내려와 0.35초에 찍히고, 눌렸다 반동한다. 그 순간 카드가 흔들리고 잉크가 번진다. */
 .stamp-slam {
-  animation: stamp-slam 0.45s both;
+  animation: stamp-slam 0.5s both;
 }
 @keyframes stamp-slam {
   0% {
     opacity: 0;
-    scale: 1.6;
-    transform: translateY(-14px);
-    animation-timing-function: ease-out;
+    scale: 2;
+    transform: translateY(-24px);
+    animation-timing-function: ease-in;
   }
-  78% {
+  70% {
     opacity: 1;
     scale: 1;
     transform: none;
   }
-  89% {
-    scale: 1.08;
+  80% {
+    scale: 1.04 0.9;
+  }
+  90% {
+    scale: 1.06;
+  }
+}
+.stamp-bleed {
+  animation: stamp-bleed 0.45s ease-out 0.35s;
+}
+@keyframes stamp-bleed {
+  from {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 0;
+    scale: 1.18;
   }
 }
 /* transform만 쓴다: hover의 translate와 겹치지 않는다. */
-.stamp-shake {
-  animation: stamp-shake 0.15s 0.35s;
+.stamp-shake,
+section:has(.stamp-slam) {
+  animation: stamp-shake 0.18s 0.35s;
 }
 @keyframes stamp-shake {
   25% {
-    transform: translate(1px, 2px);
+    transform: translate(2px, 3px);
   }
   50% {
-    transform: translate(-1px, -1px);
+    transform: translate(-2px, -2px);
   }
   75% {
-    transform: translate(1px, 0);
+    transform: translate(2px, 0);
   }
 }
 

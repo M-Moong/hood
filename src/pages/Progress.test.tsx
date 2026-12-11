@@ -47,9 +47,9 @@ test("보스 문은 스테이지를 다 깬 뒤 처음 볼 때만 열리고 도�
 test("격파한 보스에는 CLEAR를 찍고, 준비 중 챕터는 링크가 없다", async () => {
   localStorage.clear();
   open([["p"]]);
-  expect(await screen.findByText("CLEAR")).toHaveClass("stamp-slam");
+  expect((await screen.findAllByText("CLEAR"))[0]!.closest(".stamp-slam")).not.toBeNull();
   cleanup();
   open([["p"]]);
-  expect(await screen.findByText("CLEAR")).not.toHaveClass("stamp-slam");
+  expect((await screen.findByText("CLEAR")).closest(".stamp-slam")).toBeNull();
   expect(screen.getByRole("region", { name: "로그 읽기" })).toHaveTextContent("준비 중");
 });

@@ -83,7 +83,7 @@ function ChapterCard({ track, data, n }: { track: Track; data: Overview; n: numb
       </div>
       <p className="mb-2 text-secondary">{track.description}</p>
       <ProgressBar value={done} max={total} label={ko.track.progress(track.title)} />
-      <ol ref={list} className="relative mt-2 min-h-0 flex-1 overflow-y-auto">
+      <ol ref={list} className="relative z-10 mt-2 min-h-0 flex-1 overflow-y-auto">
         {stages.map((m, i) => {
           const s = status.get(m.id)!;
           const Icon = icons[s];

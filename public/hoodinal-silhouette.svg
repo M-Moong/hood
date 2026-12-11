@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 3 120 125">
+<defs>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<path id="body" d="M64 8C86 18 106 40 106 68C106 80 103 90 100 96Q116 106 120 132H8Q12 106 28 96C25 90 22 80 22 68C22 40 42 18 64 8Z"/>
+</defs>
+<use href="#body" fill="#100d16" stroke="#e5383b" stroke-opacity=".45" stroke-width="2"/>
+<path d="M64 29C81 36 92 51 92 70C92 89 79 100 64 100C49 100 36 89 36 70C36 51 47 36 64 29Z" fill="#060508"/>
+<g filter="url(#glow)" fill="none" stroke="#ff4d4f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M46 56L59 66L46 76"/><path d="M68 76H84"/></g>
+</svg>
