@@ -56,6 +56,7 @@ describe("보스 HOODINAL", () => {
     for (const [i, commands] of STAGES.entries()) {
       await expect($(`p=STAGE 0${i + 1}`)).toBeDisplayed();
       await terminalReady();
+      if (i === 1) await shot("nav-merged-play");
       for (const cmd of commands) await run(cmd);
       await $("button=다음 스테이지").click();
     }
@@ -63,7 +64,6 @@ describe("보스 HOODINAL", () => {
     await terminalReady();
     await expect($("button=힌트 보기")).not.toExist();
     await shot("boss");
-    await shot("nav-merged-play");
   });
 
   it("확인은 한 번 더 묻고, Esc나 계속하기는 채점 없이 터미널로 돌아간다", async () => {
