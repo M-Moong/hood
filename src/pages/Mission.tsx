@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Circle, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { ConceptCard } from "@/components/ConceptCard";
 import { Markdown } from "@/components/Markdown";
 import { PanelResizer, usePanelWidth } from "@/components/PanelResizer";
@@ -19,6 +19,7 @@ import {
   type MissionResult,
   type MissionStarted,
 } from "@/lib/api";
+import { useJustCleared } from "@/lib/justCleared";
 import { findMission, nextMission, useMissions } from "@/lib/missions";
 import { terminalFontSize, useSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
@@ -55,6 +56,8 @@ function MissionView({ missionId }: { missionId: string }) {
   const [confirming, setConfirming] = useState(false);
   const [asking, setAsking] = useState(false);
   const [open, setOpen] = useState(true);
+  const [summary, setSummary] = useState(false);
+  const navigate = useNavigate();
   const [width, setWidth] = usePanelWidth();
   const panel = useRef<HTMLElement>(null);
   const errors = useRef(0);
@@ -74,6 +77,7 @@ function MissionView({ missionId }: { missionId: string }) {
     setOver(false);
     setConfirming(false);
     setAsking(false);
+    setSummary(false);
     errors.current = 0;
   };
 
@@ -142,11 +146,17 @@ function MissionView({ missionId }: { missionId: string }) {
     requestAnimationFrame(() => resetTrigger.current?.focus());
   };
 
-  const keepGoing = () => {
-    setAsking(false);
+  const focusTerminal = () =>
     requestAnimationFrame(() =>
       document.querySelector<HTMLElement>(".xterm-helper-textarea")?.focus(),
     );
+  const keepGoing = () => {
+    setAsking(false);
+    focusTerminal();
+  };
+  const closeSummary = () => {
+    setSummary(false);
+    focusTerminal();
   };
 
   if (startFailed) {
@@ -211,7 +221,11 @@ function MissionView({ missionId }: { missionId: string }) {
         body.current?.scrollTo?.({ top: 0 });
         void client.invalidateQueries({ queryKey: ["missions"] });
       }
-      return r;
+      if (!r.result || boss) return r;
+      useJustCleared.setState({ id: missionId });
+      const lines = ko.mission.clearLines;
+      const quip = lines[Math.floor(Math.random() * lines.length)]!;
+      return { ...r, cleared: { quip, done: () => setSummary(true) } };
     } catch {
       setLost(true);
       return { output: `${ko.mission.inputError}\n`, clear: false };
@@ -562,6 +576,57 @@ function MissionView({ missionId }: { missionId: string }) {
                   }}
                 >
                   {ko.mission.bossAskDo}
+                </Button>
+              </div>
+            </dialog>
+          )}
+          {summary && result && (
+            <dialog
+              ref={(el) => el?.showModal()}
+              aria-labelledby="stage-clear"
+              className="m-auto w-[22rem] rounded-lg border border-accent bg-panel p-4 text-primary break-keep backdrop:bg-bg/60"
+              onKeyDown={(e) => {
+                if (e.key !== "Escape") return;
+                e.preventDefault();
+                closeSummary();
+              }}
+              onClose={closeSummary}
+            >
+              <h2 id="stage-clear" className="mb-3 text-[1.125rem] font-bold text-accent-hover">
+                {ko.mission.resultTitle(gate)}
+              </h2>
+              <dl className="mb-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                <dt className="text-muted">{ko.mission.resultTime}</dt>
+                <dd>{ko.mission.duration(result.secs)}</dd>
+                <dt className="text-muted">{ko.mission.resultHints}</dt>
+                <dd>{ko.mission.hintCount(hints.length)}</dd>
+              </dl>
+              {result.saveFailed ? (
+                <p role="alert" className="mb-3 text-danger">
+                  {ko.mission.saveError}
+                </p>
+              ) : (
+                info && (
+                  <div className="mb-3">
+                    <h3 className="font-semibold">{ko.mission.resultCards}</h3>
+                    <ul className="list-disc pl-5">
+                      {info.cards.map((c) => (
+                        <li key={c.id}>{c.title}</li>
+                      ))}
+                    </ul>
+                    <p className="mt-1 text-success">{ko.mission.resultCardsAdded}</p>
+                  </div>
+                )
+              )}
+              {/* 첫 버튼이 포커스를 받아 Enter의 기본이 된다. */}
+              <div className="flex flex-row-reverse gap-2">
+                {next && (
+                  <Button onClick={() => void navigate(`/missions/${next.id}`)}>
+                    {ko.mission.nextStage}
+                  </Button>
+                )}
+                <Button variant="outline" onClick={() => void navigate("/progress")}>
+                  {ko.mission.toProgress}
                 </Button>
               </div>
             </dialog>

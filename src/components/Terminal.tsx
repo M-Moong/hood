@@ -4,7 +4,7 @@ import "@xterm/xterm/css/xterm.css";
 import { useEffect, useRef, useState } from "react";
 import { ko } from "@/i18n/ko";
 import type { LogEntry } from "@/lib/api";
-import { introSteps } from "@/lib/intro";
+import { clearSteps, introSteps, type Step } from "@/lib/intro";
 import { cells, emptyEditor, feed, paintPrompt } from "@/lib/lineEditor";
 
 export interface TerminalReply {
@@ -12,7 +12,12 @@ export interface TerminalReply {
   clear: boolean;
   /** 없으면 이전 프롬프트를 그대로 쓴다. */
   prompt?: string;
+  /** 스테이지를 클리어했다: 연출을 보여 주고(그동안 입력 잠금) 끝나면 `done`을 부른다. */
+  cleared?: { quip: string; done: () => void };
 }
+
+/** 클리어 연출이 끝나고 `done`까지의 여유. */
+const CLEARED_MS = 1000;
 
 interface Props {
   label: string;
@@ -104,19 +109,28 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
       .filter((line, i, all) => line && line !== all[i - 1]);
     let editor = { ...emptyEditor, past, at: past.length };
 
-    // 시작 연출. 끝나기 전에는 입력을 받지 않고, 아무 키나 누르면 남은 것을 한 번에 쓴다.
-    let steps = resumed ? [] : introSteps(term.cols, stage, title, current);
+    // 시작·클리어 연출. 끝나기 전에는 입력을 받지 않고, 아무 키나 누르면 남은 것을 한 번에 쓴다.
+    let steps: Step[] = [];
+    let ended: (() => void) | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const stopWaiting = () => {
       clearTimeout(timer);
       window.removeEventListener("keydown", skip, true);
     };
-    const finish = () => {
-      stopWaiting();
+    const flush = () => {
       term.write(steps.map(([, text]) => text).join(""));
       steps = [];
     };
+    const finish = () => {
+      stopWaiting();
+      flush();
+      const done = ended;
+      ended = undefined;
+      done?.();
+    };
     const skip = (e: KeyboardEvent) => {
+      // 명령을 보낸 Enter를 누르고 있는 것은 건너뛰기가 아니다.
+      if (e.repeat) return;
       // 건너뛰는 키가 터미널에 입력되지 않게 한다. 확대 같은 단축키는 그대로 둔다.
       if (!e.metaKey && e.target instanceof Node && el.contains(e.target)) {
         e.preventDefault();
@@ -126,12 +140,24 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
     };
     const next = () => {
       const step = steps[0];
-      if (!step) return stopWaiting();
+      if (!step) {
+        // 남은 일이 있으면(클리어) 잠시 두었다가 부른다. 그동안에도 키로 건너뛸 수 있다.
+        if (ended) timer = setTimeout(finish, CLEARED_MS);
+        else stopWaiting();
+        return;
+      }
       timer = setTimeout(() => {
         term.write(step[1]);
         steps = steps.slice(1);
         next();
       }, step[0]);
+    };
+    const play = (list: Step[], done?: () => void) => {
+      steps = list;
+      ended = done;
+      window.addEventListener("keydown", skip, true);
+      if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) flush();
+      next();
     };
 
     if (resumed) {
@@ -140,11 +166,8 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
         term.write(`${e.clear ? CLEAR : ""}${toTerminal(e.output)}`);
       }
       term.write(current);
-    } else if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-      finish();
     } else {
-      window.addEventListener("keydown", skip, true);
-      next();
+      play(introSteps(term.cols, stage, title, current));
     }
 
     // 한글은 어느 길로 오든 명령 줄에 넣지 않는다. macOS 웹뷰의 한글 입력기는 composition 이벤트 없이
@@ -161,7 +184,7 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
     const data = term.onData(async (input) => {
       // 조합 완료·붙여넣기가 여기로 온다.
       if (HANGUL.test(input)) return warnHangul();
-      if (busy || steps.length) return;
+      if (busy || steps.length || ended) return;
       const r = feed(editor, input, current);
       editor = r.editor;
       term.write(r.output);
@@ -183,7 +206,9 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
         if (out.clear) term.write(CLEAR);
         if (out.output) term.write(toTerminal(out.output));
         current = out.prompt ? paintPrompt(out.prompt) : current;
-        term.write(current);
+        if (out.cleared)
+          play(clearSteps(stage, title, out.cleared.quip, current), out.cleared.done);
+        else term.write(current);
       }
     });
 

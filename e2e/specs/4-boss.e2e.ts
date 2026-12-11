@@ -57,7 +57,7 @@ describe("보스 HOODINAL", () => {
       await expect($(`p=STAGE 0${i + 1}`)).toBeDisplayed();
       await terminalReady();
       for (const cmd of commands) await run(cmd);
-      await $("a=다음 미션").click();
+      await $("button=다음 스테이지").click();
     }
     await expect($("p=BOSS STAGE · HOODINAL")).toBeDisplayed();
     await terminalReady();

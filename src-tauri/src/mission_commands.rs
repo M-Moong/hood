@@ -7,6 +7,7 @@ use core_progress::Completion;
 use serde::{Deserialize, Serialize};
 use std::hash::{BuildHasher, RandomState};
 use std::sync::{Mutex, MutexGuard};
+use std::time::{Duration, Instant};
 use tauri::State;
 
 /// 정답 명령까지 연 힌트 단계.
@@ -21,6 +22,10 @@ const MAX_SAVED_LINES: usize = 1000;
 struct Saved {
     lines: Vec<String>,
     hints: Vec<u8>,
+    /// 지금까지 걸린 시간.
+    // shortcut: 입력할 때만 저장해 마지막 입력 뒤 나가기까지는 안 센다. 정확해야 하면 세션 종료 때도 저장한다.
+    #[serde(default)]
+    ms: u64,
 }
 
 /// 진행 중인 미션 하나(환경은 동시에 하나뿐이다).
@@ -34,6 +39,15 @@ struct Run {
     lines: Vec<String>,
     /// 보스를 격파했다: 이후 입력은 채점도 저장도 하지 않는다.
     cleared: bool,
+    /// 걸린 시간 = 저장해 둔 `spent` + `since`부터.
+    spent: Duration,
+    since: Instant,
+}
+
+impl Run {
+    fn elapsed(&self) -> Duration {
+        self.spent + self.since.elapsed()
+    }
 }
 
 struct Inner {
@@ -154,6 +168,7 @@ pub struct LogEntry {
 #[serde(rename_all = "camelCase")]
 pub struct MissionResult {
     assisted: bool,
+    secs: u64,
     line: String,
     explain: Vec<String>,
     /// 끝냈는데 진행도를 저장하지 못했다.
@@ -243,6 +258,7 @@ fn persist(app: &AppState, run: &Run) {
     let saved = Saved {
         lines: run.lines.clone(),
         hints: run.hints.clone(),
+        ms: run.elapsed().as_millis() as u64,
     };
     let ok = run.lines.len() <= MAX_SAVED_LINES
         && serde_json::to_string(&saved)
@@ -263,6 +279,8 @@ fn begin(missions: &MissionState, inner: &mut Inner, v: View) -> Result<MissionS
         hints: vec![0; m.goals.len()],
         lines: Vec::new(),
         cleared: false,
+        spent: Duration::ZERO,
+        since: Instant::now(),
     });
     Ok(MissionStarted {
         session: v.session,
@@ -340,6 +358,7 @@ fn start(
     run.done = done.clone();
     run.hints = saved.hints.clone();
     run.lines = saved.lines;
+    run.spent = Duration::from_millis(saved.ms);
     started.hints = saved
         .hints
         .iter()
@@ -401,6 +420,7 @@ fn input(
     let progressed = r.goals.iter().zip(&run.done).any(|(now, was)| *now && !was);
     run.done = r.goals.clone();
     run.lines.push(line.to_string());
+    let secs = run.elapsed().as_secs();
     if run.done.iter().all(|&d| d) {
         // 끝낸 미션은 다음에 처음부터.
         let _ = app.store().delete_run(&run.mission);
@@ -421,6 +441,7 @@ fn input(
         };
         MissionResult {
             assisted,
+            secs,
             line: line.clone(),
             explain: m.success.explain.clone(),
             save_failed,
@@ -486,6 +507,7 @@ fn check(app: &AppState, missions: &MissionState, session: &str) -> Result<Check
         return Ok(Checked::Cleared {
             result: MissionResult {
                 assisted: false,
+                secs: run.elapsed().as_secs(),
                 line: m.success.line.clone(),
                 explain: m.success.explain.clone(),
                 save_failed,

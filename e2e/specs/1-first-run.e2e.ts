@@ -1,7 +1,16 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { $, expect } from "@wdio/globals";
-import { appPid, go, killApp, run, shot, skipPluginWait, terminalReady } from "../helpers";
+import {
+  appPid,
+  closeResult,
+  go,
+  killApp,
+  run,
+  shot,
+  skipPluginWait,
+  terminalReady,
+} from "../helpers";
 
 // 버전의 원본은 루트 Cargo.toml 하나다.
 const version = /^version = "(.+)"$/m.exec(
@@ -30,6 +39,7 @@ describe("첫 실행", () => {
     await expect($('[data-testid="hoodman-success"]')).toHaveText(
       expect.stringContaining("우연이겠지"),
     );
+    await closeResult();
     await shot("mission-success");
   });
 

@@ -1,5 +1,5 @@
 import { $, expect } from "@wdio/globals";
-import { go, run, skipPluginWait, terminalReady } from "../helpers";
+import { closeResult, go, run, skipPluginWait, terminalReady } from "../helpers";
 
 describe("힌트 3단계", () => {
   before(skipPluginWait);
@@ -15,6 +15,7 @@ describe("힌트 3단계", () => {
     await expect($('[aria-label="힌트"] pre')).toHaveText("cd ~/Downloads");
     await expect($("button=힌트를 모두 열었어요")).toBeDisabled();
     for (const cmd of ["cd ~/Downloads", "cat .whisper", "cd /tmp"]) await run(cmd);
+    await closeResult();
     await expect($("h2=도움받아 완료")).toBeDisplayed();
     await go("미션");
     await expect($('a[href="/missions/terminal-paths"]')).toHaveText(

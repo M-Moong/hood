@@ -3,14 +3,15 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { vi } from "vitest";
 import * as api from "@/lib/api";
+import { useJustCleared } from "@/lib/justCleared";
 import { overview } from "@/test/fixtures";
 import { Mission } from "./Mission";
 
 vi.mock("@/lib/api");
 // xterm은 jsdom에서 그릴 수 없다. 한 줄을 보내는 버튼으로 바꾼다.
 vi.mock("@/components/Terminal", () => ({
-  Terminal: ({ run }: { run: (line: string) => Promise<unknown> }) => (
-    <button onClick={() => void run("cmd")}>입력</button>
+  Terminal: ({ run }: { run: (line: string) => Promise<{ cleared?: { done: () => void } }> }) => (
+    <button onClick={() => void run("cmd").then((r) => r.cleared?.done())}>입력</button>
   ),
 }));
 
@@ -119,13 +120,27 @@ test("힌트는 3단계까지 열리고, 완료하면 해설과 새 카드를 �
   await send(
     reply({
       done: [true, true],
-      result: { assisted: true, line: "흥.", explain: ["하나", "둘", "셋"], saveFailed: false },
+      result: {
+        assisted: true,
+        secs: 75,
+        line: "흥.",
+        explain: ["하나", "둘", "셋"],
+        saveFailed: false,
+      },
     }),
   );
   expect(screen.getByRole("heading", { name: "도움받아 완료" })).toBeInTheDocument();
   expect(screen.getByTestId("hoodman-success")).toHaveTextContent("흥.");
   expect(screen.getByRole("heading", { name: "카드 a" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "다음 미션" })).toBeInTheDocument();
+
+  const dialog = screen.getByRole("dialog", { name: "STAGE 01 CLEAR" });
+  expect(dialog).toHaveTextContent("1분 15초");
+  expect(dialog).toHaveTextContent("3개");
+  expect(dialog).toHaveTextContent("개념 도감에 등록됨");
+  expect(useJustCleared.getState().id).toBe("a");
+  fireEvent.keyDown(dialog, { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 test("안내 패널을 접고 펼친다", async () => {
@@ -169,7 +184,13 @@ test("보스: 힌트 없이 확인으로만 채점한다. 실패하면 멘트, �
 
   vi.mocked(api.checkMission).mockResolvedValueOnce({
     type: "cleared",
-    result: { assisted: false, line: "흥.", explain: ["하나", "둘", "셋"], saveFailed: false },
+    result: {
+      assisted: false,
+      secs: 1,
+      line: "흥.",
+      explain: ["하나", "둘", "셋"],
+      saveFailed: false,
+    },
   });
   await click("확인");
   await click("채점");

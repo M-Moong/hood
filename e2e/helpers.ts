@@ -70,6 +70,13 @@ export async function send(line: string) {
   await browser.keys([Key.Enter]);
 }
 
+/** 스테이지 클리어 결과 창을 닫는다(Esc). */
+export async function closeResult() {
+  await $("dialog").waitForExist({ timeout: 10_000 });
+  await browser.keys([Key.Escape]);
+  await $("dialog").waitForExist({ reverse: true });
+}
+
 /** 트랙 구역의 "n/m" 표시. */
 export const trackCount = (title: string) =>
   $(`section[aria-label="${title}"] h2 + span`).getText();
