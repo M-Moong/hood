@@ -41,8 +41,13 @@ test("기본은 카드 보기이고, 경로 보기를 고르면 설정에 저장
 test("보스 문은 스테이지를 다 깬 뒤 처음 볼 때만 열리고 도전 버튼이 나온다", async () => {
   localStorage.clear();
   open([["a"], ["b"]]);
-  expect(await screen.findByRole("link", { name: /HOODINAL.*도전/ })).toBeInTheDocument();
+  const boss = await screen.findByRole("link", { name: /HOODINAL.*도전/ });
   expect(localStorage.getItem("hood.door.p")).toBe("1");
+  // 문이 열리는 동안은 잠긴 모습이 위에 겹쳐 사라지고, 끝나면 같은 링크만 남는다.
+  expect(boss).toHaveClass("door-in");
+  expect(document.querySelector(".door-out")).not.toBeNull();
+  await vi.waitFor(() => expect(document.querySelector(".door-out")).toBeNull(), { timeout: 2000 });
+  expect(screen.getByRole("link", { name: /HOODINAL.*도전/ })).toBe(boss);
 });
 
 test("격파한 보스에는 CLEAR를 찍고, 준비 중 챕터는 링크가 없다", async () => {
