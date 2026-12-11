@@ -90,3 +90,12 @@ export async function shot(name: string) {
 /** 이 테스트의 앱 프로세스만 찾는다(경로 일치). 사용자가 따로 띄운 Hood와 섞이지 않는다. */
 export const appPid = () => execSync(`pgrep -f ${app}`).toString().trim();
 export const killApp = () => execSync(`pkill -f ${app}`);
+
+/** Cmd + 키 조합. WebDriver의 수식 키 입력은 macOS 웹뷰에 닿지 않아 이벤트를 직접 보낸다. */
+export const zoom = (key: "+" | "-" | "0") =>
+  browser.execute((k) => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: k, metaKey: true }));
+  }, key);
+
+export const rootFontSize = () =>
+  browser.execute(() => parseFloat(getComputedStyle(document.documentElement).fontSize));

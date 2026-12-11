@@ -1,5 +1,5 @@
 import { $, $$, browser, expect } from "@wdio/globals";
-import { go, run, shot, skipPluginWait, term, terminalReady } from "../helpers";
+import { go, rootFontSize, run, shot, skipPluginWait, term, terminalReady, zoom } from "../helpers";
 
 async function resize(width: number, height: number) {
   await browser.setWindowSize(width, height);
@@ -154,22 +154,20 @@ describe("반응형·한글 폭·화면 검수", () => {
     await browser.execute(() => localStorage.removeItem("hood.missionPanelWidth"));
   });
 
-  it("Cmd +로 가장 크게 해도 깨지지 않는다", async () => {
+  it("Cmd +로 가장 크게(200%) 해도 깨지지 않고, Cmd -는 50%에서 멈춘다", async () => {
     await resize(1024, 768);
-    const zoom = (key: string) =>
-      browser.execute((k) => {
-        window.dispatchEvent(new KeyboardEvent("keydown", { key: k, metaKey: true }));
-      }, key);
-    for (let i = 0; i < 3; i++) {
-      await zoom("+");
-      await browser.pause(200);
-    }
+    for (let i = 0; i < 12; i++) await zoom("+");
+    await browser.waitUntil(async () => (await rootFontSize()) === 32);
+    await browser.pause(300);
     const m = await measure();
     expect(m.wide).toEqual([]);
     expect(m.height).toBeGreaterThan(150);
     expect(m.font).toBeGreaterThanOrEqual(20);
     await shot("mission-1024-zoom");
+    for (let i = 0; i < 20; i++) await zoom("-");
+    await browser.waitUntil(async () => (await rootFontSize()) === 8);
     await zoom("0");
+    await browser.waitUntil(async () => (await rootFontSize()) === 16);
   });
 
   it("한글이 2칸 폭을 거의 채워 글자 사이가 벌어지지 않는다", async () => {
@@ -184,5 +182,27 @@ describe("반응형·한글 폭·화면 검수", () => {
       return parseFloat((span as HTMLElement).style.letterSpacing || "0");
     });
     expect(gap).toBeLessThan(1.5);
+  });
+
+  it("배율 토스트는 1초쯤 뒤 사라지고, 설정에는 안내 한 줄만 있다", async () => {
+    await resize(1280, 800);
+    await go("설정");
+    await expect($("p=확대·축소: Cmd +/-, 초기화: Cmd 0")).toBeDisplayed();
+    await expect($('input[type="radio"]')).not.toExist();
+    await $(".zoom-toast").waitForExist({ reverse: true, timeout: 3000 }); // 앞 테스트의 토스트
+    await shot("settings-zoom");
+    await zoom("+");
+    const toast = $(".zoom-toast");
+    await expect(toast).toHaveText("110%");
+    // 페이드 중간이 아니라 또렷한 프레임을 남긴다.
+    await browser.execute(() =>
+      document.getAnimations().forEach((a) => {
+        a.pause();
+        a.currentTime = 500;
+      }),
+    );
+    await shot("zoom-toast");
+    await toast.waitForExist({ reverse: true, timeout: 3000 });
+    await zoom("0");
   });
 });

@@ -667,7 +667,7 @@ function MissionView({ missionId }: { missionId: string }) {
                 resumed={mission.resumed}
                 log={mission.log}
                 prompt={mission.prompt}
-                fontSize={terminalFontSize(settings?.fontSize)}
+                fontSize={terminalFontSize(settings?.zoom)}
                 run={run}
               />
             )}

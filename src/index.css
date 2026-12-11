@@ -300,3 +300,20 @@ section:has(.stamp-slam) {
     margin-bottom: 0;
   }
 }
+
+/* 확대 토스트(components/ZoomToast.tsx). reduced-motion에서는 아래 규칙이 페이드를 끈다. */
+.zoom-toast {
+  animation: zoom-toast 1s forwards;
+}
+@keyframes zoom-toast {
+  0% {
+    opacity: 0;
+  }
+  10%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

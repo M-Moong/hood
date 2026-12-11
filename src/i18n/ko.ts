@@ -153,15 +153,7 @@ export const ko = {
     error: "초기화하지 못했습니다.",
   },
   settings: {
-    fontSize: "화면 크기",
-    fontSizeHint: "Cmd(Ctrl) + / − / 0 으로도 바꿀 수 있어요.",
-    fontSizes: {
-      small: "작게",
-      medium: "보통",
-      large: "크게",
-      xlarge: "더 크게",
-      xxlarge: "가장 크게",
-    },
+    zoomHint: "확대·축소: Cmd +/-, 초기화: Cmd 0",
     saveError: "설정을 저장하지 못했습니다.",
     data: "내 데이터",
     export: "JSON 내보내기",
