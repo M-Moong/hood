@@ -1,4 +1,5 @@
-import { $, expect } from "@wdio/globals";
+import { $, browser, expect } from "@wdio/globals";
+import { Key } from "webdriverio";
 import { go, run, send, shot, skipPluginWait, terminalReady, trackCount } from "../helpers";
 
 const BOSS = 'a[href="/missions/terminal-hoodinal"]';
@@ -64,9 +65,22 @@ describe("보스 HOODINAL", () => {
     await shot("boss");
   });
 
-  it("덜 풀고 확인하면 실패 멘트와 함께 새 환경이 된다", async () => {
+  it("확인은 한 번 더 묻고, Esc나 계속하기는 채점 없이 터미널로 돌아간다", async () => {
     await run("mkdir evidence");
+    for (const cancel of [() => browser.keys([Key.Escape]), () => $("button=계속하기").click()]) {
+      await $("button=확인").click();
+      await expect($("button=계속하기")).toBeFocused();
+      await shot("boss-confirm");
+      await cancel();
+      await expect($("dialog")).not.toExist();
+      await expect($(".xterm-helper-textarea")).toBeFocused();
+      await expect($('[data-testid="hoodman-reaction"]')).not.toExist();
+    }
+  });
+
+  it("덜 풀고 확인하면 실패 멘트와 함께 새 환경이 된다", async () => {
     await $("button=확인").click();
+    await $("button=채점").click();
     await expect($('[data-testid="hoodman-reaction"]')).toBeDisplayed();
     await terminalReady();
     await run("ls");
@@ -85,6 +99,7 @@ describe("보스 HOODINAL", () => {
   it("다 풀고 확인하면 혼자 격파로 남는다", async () => {
     for (const cmd of SOLUTION) await run(cmd);
     await $("button=확인").click();
+    await $("button=채점").click();
     await expect($("h2=혼자 격파")).toBeDisplayed();
     await shot("boss-clear");
     await go("미션");

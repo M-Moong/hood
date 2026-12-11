@@ -14,6 +14,11 @@ vi.mock("@/components/Terminal", () => ({
   ),
 }));
 
+// jsdom에는 showModal이 없다.
+HTMLDialogElement.prototype.showModal = function () {
+  this.open = true;
+};
+
 const reply = (extra: Partial<api.MissionReply> = {}): api.MissionReply => ({
   output: "",
   clear: false,
@@ -151,6 +156,15 @@ test("보스: 힌트 없이 확인으로만 채점한다. 실패하면 멘트, �
     restarted: boss,
   });
   await click("확인");
+  await click("계속하기");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await click("확인");
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(api.checkMission).not.toHaveBeenCalled();
+
+  await click("확인");
+  await click("채점");
   expect(reaction()).toHaveTextContent("애송이.");
 
   vi.mocked(api.checkMission).mockResolvedValueOnce({
@@ -158,6 +172,7 @@ test("보스: 힌트 없이 확인으로만 채점한다. 실패하면 멘트, �
     result: { assisted: false, line: "흥.", explain: ["하나", "둘", "셋"], saveFailed: false },
   });
   await click("확인");
+  await click("채점");
   expect(screen.getByRole("heading", { name: "혼자 격파" })).toBeInTheDocument();
 });
 
