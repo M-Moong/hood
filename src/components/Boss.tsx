@@ -79,6 +79,9 @@ function Door({
   );
 }
 
+/** 카드 보기 블록의 자리. 세 상태가 같아야 상태가 바뀔 때 카드가 흔들리지 않는다. */
+const block = "mt-7 h-[84px] shrink-0 rounded-md border-2";
+
 /** 잠긴 상자의 바탕. 문 아치가 위 테두리를 가리므로 불투명해야 한다. */
 const shutBg = "bg-[color-mix(in_srgb,var(--bg)_60%,var(--panel))]";
 const shutFill = "fill-[color-mix(in_srgb,var(--bg)_60%,var(--panel))]";
@@ -173,7 +176,8 @@ export function BossBlock({ track, boss, status, completions }: Props) {
         aria-label={[ko.mission.boss, !opening && ko.track.status.locked].filter(Boolean).join(" ")}
         aria-disabled
         className={cn(
-          "mt-7 flex shrink-0 cursor-default flex-col items-center rounded-md border-2 border-border pb-[3px] text-muted select-none",
+          "flex cursor-default flex-col items-center border-border text-muted select-none",
+          block,
           shutBg,
         )}
       >
@@ -194,30 +198,43 @@ export function BossBlock({ track, boss, status, completions }: Props) {
     <Link
       to={`/missions/${boss.id}`}
       className={cn(
-        "group relative mt-10 flex shrink-0 flex-col items-center rounded-md border-2 px-3 pt-15 pb-3 transition-transform hover:-translate-y-[3px]",
+        "group relative flex flex-col justify-end px-2 pb-1.5 transition-transform hover:-translate-y-[3px]",
+        block,
         beaten
-          ? "border-success shadow-lg shadow-black/40"
+          ? "items-center border-success shadow-lg shadow-black/40"
           : "border-accent bg-[radial-gradient(90%_70%_at_50%_100%,#e5383b40,transparent)] shadow-[0_10px_22px_-8px] shadow-accent/60",
         slam && "stamp-shake",
       )}
     >
-      {/* 5rem 아이콘의 30%(1.5rem)가 위 테두리 밖으로 나온다. */}
+      {/* 3rem 아이콘의 30%쯤(14px)이 위 테두리 밖으로 나온다. */}
       <Icon
         id={track.id}
         className={cn(
-          "absolute -top-6 size-20 drop-shadow-[0_6px_8px_#0009]",
+          "absolute -top-4 left-1/2 size-12 -translate-x-1/2 drop-shadow-[0_6px_8px_#0009]",
           beaten && "opacity-80 saturate-40",
         )}
       />
-      <Label className="text-accent-hover" />
-      {name && <span className="text-[1.25rem] leading-tight font-bold tracking-wide">{name}</span>}
       {beaten ? (
         <>
-          <Stamp slam={slam} className="mt-2" />
-          <span className="mt-1.5 text-[0.75rem] text-secondary">{ko.mission.bossCleared}</span>
+          <span className="flex items-baseline gap-1.5 whitespace-nowrap">
+            <Label className="text-accent-hover" />
+            {name && <span className="text-[1.125rem] leading-tight font-bold">{name}</span>}
+          </span>
+          <span className="text-[0.6875rem] leading-tight text-secondary">
+            {ko.mission.bossCleared}
+          </span>
+          <span className="pointer-events-none absolute inset-0 grid place-items-center pb-4">
+            <Stamp slam={slam} className="border-[3px] bg-panel/70 px-3 text-[1.625rem]" />
+          </span>
         </>
       ) : (
-        <span className={cn("mt-2", challengeButton)}>{ko.chapter.challenge}</span>
+        <span className="flex items-end justify-between gap-2">
+          <span>
+            <Label className="text-accent-hover" />
+            {name && <span className="block text-[1.125rem] leading-tight font-bold">{name}</span>}
+          </span>
+          <span className={challengeButton}>{ko.chapter.challenge}</span>
+        </span>
       )}
     </Link>
   );
