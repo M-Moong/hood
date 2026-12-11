@@ -32,6 +32,7 @@ files:
 goals:
   - id: find-open-file
     text: 누구나 고칠 수 있는 파일 이름을 ~/answer.txt에 적기
+    required_files: [/home/student/share/plan.txt]
     check: { type: file_text, path: /home/student/answer.txt, equals: plan.txt }
     hint:
       direction: 자세한 목록의 첫 10글자를 봐라. 맨 뒤 세 글자가 '그 외 모두'의 권한이다.
@@ -39,6 +40,7 @@ goals:
       answer: ["ls -l ~/share", "echo plan.txt > ~/answer.txt"]
   - id: find-owner
     text: master.key의 주인 이름을 ~/owner.txt에 적기
+    required_files: [/home/student/share/master.key]
     check: { type: file_text, path: /home/student/owner.txt, equals: root }
     hint:
       direction: 자세한 목록에서 파일마다 주인 이름이 적힌 칸이 있다.

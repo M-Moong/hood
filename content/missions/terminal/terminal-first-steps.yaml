@@ -36,6 +36,7 @@ goals:
       answer: ["ls"]
   - id: read-welcome
     text: welcome.txt 내용 읽기
+    required_files: [/home/student/welcome.txt]
     check: { type: ran, command: cat, arg: welcome.txt }
     hint:
       direction: 파일 내용을 화면에 쏟아내는 명령에 파일 이름을 붙여라.

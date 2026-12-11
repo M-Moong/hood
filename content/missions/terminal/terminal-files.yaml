@@ -29,6 +29,7 @@ goals:
       answer: ["mkdir -p ~/Documents/reports"]
   - id: move-report
     text: Downloads의 report.txt를 reports로 옮기기
+    required_files: [/home/student/Downloads/report.txt]
     check:
       type: all
       checks:

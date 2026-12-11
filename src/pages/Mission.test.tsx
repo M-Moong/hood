@@ -28,6 +28,7 @@ const reply = (extra: Partial<api.MissionReply> = {}): api.MissionReply => ({
   done: [false, false],
   failed: false,
   mistake: null,
+  missing: false,
   result: null,
   gameOver: false,
   ...extra,
@@ -71,6 +72,7 @@ const started: api.MissionStarted = {
   resumed: false,
   log: [],
   hints: [],
+  missing: false,
 };
 
 beforeEach(() => {
@@ -98,6 +100,17 @@ test("흔한 실수에만 반응하고, 오류 3번째에 힌트를 권한다", 
   expect(reaction()).toBeNull();
 });
 
+test("필요한 파일을 잃으면 한 번 말하고 되찾으면 거둔다", async () => {
+  await open();
+  await send(reply({ missing: true }));
+  expect(reaction()).toHaveTextContent("원본을 날렸군");
+  await send(reply({ missing: true, mistake: "오타다" }));
+  await send(reply({ missing: true, failed: true }));
+  expect(reaction()).toHaveTextContent("오타다");
+  await send(reply());
+  expect(reaction()).toBeNull();
+});
+
 test("60초 동안 진행이 없으면 힌트를 권한다", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   await open();
@@ -112,11 +125,10 @@ test("힌트는 3단계까지 열리고, 완료하면 해설과 새 카드를 �
   const levels = ["방향 글", "명령 글", "ls -a"];
   for (const [i, text] of levels.entries()) {
     vi.mocked(api.missionHint).mockResolvedValueOnce({ goal: 0, level: i + 1, text });
-    const label = ["힌트 보기", "힌트 더 보기", "정답 보기"][i]!;
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: label })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "힌트 보기" })));
     expect(screen.getByText(text)).toBeInTheDocument();
   }
-  expect(screen.getByRole("button", { name: "힌트 모두 열림" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "힌트 보기" })).toBeDisabled();
 
   await send(
     reply({

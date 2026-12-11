@@ -27,6 +27,7 @@ files:
 goals:
   - id: save-fails
     text: fail이 든 줄만 fails.txt에 저장하기
+    required_files: [/home/student/visitors.log]
     check:
       type: file_text
       path: /home/student/fails.txt
@@ -40,6 +41,7 @@ goals:
       answer: ["grep fail ~/visitors.log > ~/fails.txt"]
   - id: count-fails
     text: fail 줄 수를 count.txt에 적기
+    required_files: [/home/student/visitors.log]
     check: { type: file_text, path: /home/student/count.txt, equals: "3" }
     hint:
       direction: 거른 결과를 줄 세는 명령에 그대로 넘겨라.
@@ -47,6 +49,7 @@ goals:
       answer: ["grep fail ~/visitors.log | wc -l > ~/count.txt"]
   - id: append-memo
     text: memo.txt 끝에 done 한 줄 덧붙이기
+    required_files: [/home/student/memo.txt]
     check:
       type: file_text
       path: /home/student/memo.txt

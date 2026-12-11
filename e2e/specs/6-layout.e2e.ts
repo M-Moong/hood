@@ -1,4 +1,4 @@
-import { $, browser, expect } from "@wdio/globals";
+import { $, $$, browser, expect } from "@wdio/globals";
 import { go, run, shot, skipPluginWait, term, terminalReady } from "../helpers";
 
 async function resize(width: number, height: number) {
@@ -128,9 +128,9 @@ describe("반응형·한글 폭·화면 검수", () => {
     await go("미션");
     await $('a[href="/missions/terminal-files"]').click();
     await terminalReady();
-    // 가장 긴 두 라벨 상태("힌트 더 보기", "힌트 모두 열림")를 모두 잰다.
-    for (const next of ["힌트 더 보기", "정답 보기", "힌트 모두 열림"]) {
-      await expect($(`button=${next}`)).toBeExisting();
+    // 힌트를 다 열어 비활성이 된 상태까지 잰다.
+    for (const opened of [1, 2, 3]) {
+      await browser.waitUntil(async () => (await $$('[aria-label="힌트"] li').length) === opened);
       const row = await browser.execute(() => {
         const aside = document.querySelector<HTMLElement>("main aside")!;
         const reset = [...aside.querySelectorAll("button")].find(
@@ -149,7 +149,7 @@ describe("반응형·한글 폭·화면 검수", () => {
       expect(row.sameLine && row.sameHeight).toBe(true);
       expect(row.overflow).toBeLessThanOrEqual(0);
       expect(Math.abs(row.captionGap)).toBeLessThan(2);
-      if (next !== "힌트 모두 열림") await $(`button=${next}`).click();
+      if (opened < 3) await $("button=힌트 보기").click();
     }
     await browser.execute(() => localStorage.removeItem("hood.missionPanelWidth"));
   });

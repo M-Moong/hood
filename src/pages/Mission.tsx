@@ -49,6 +49,8 @@ function MissionView({ missionId }: { missionId: string }) {
   /** 브리핑 아래에 덧붙는 HoodMan의 최근 반응. */
   const [reaction, setReaction] = useState<string | null>(null);
   const [nudged, setNudged] = useState(false);
+  /** 남은 목표에 필요한 파일을 잃었다: 다시하기를 권한다. */
+  const [missing, setMissing] = useState(false);
   const [result, setResult] = useState<MissionResult | null>(null);
   const [generation, setGeneration] = useState(0);
   const [lost, setLost] = useState(false);
@@ -70,7 +72,8 @@ function MissionView({ missionId }: { missionId: string }) {
     setMission(s);
     setDone(s.done);
     setHints(s.hints);
-    setReaction(null);
+    setReaction(s.missing ? ko.mission.lostFile : null);
+    setMissing(s.missing);
     setNudged(false);
     setResult(null);
     setLost(false);
@@ -104,13 +107,13 @@ function MissionView({ missionId }: { missionId: string }) {
   const doneCount = done.filter(Boolean).length;
   const completed = result !== null;
   useEffect(() => {
-    if (!mission || completed || mission.placement) return;
+    if (!mission || completed || missing || mission.placement) return;
     const timer = setTimeout(() => {
       setReaction(mission.nudge);
       setNudged(true);
     }, NUDGE_IDLE_MS);
     return () => clearTimeout(timer);
-  }, [mission, doneCount, completed]);
+  }, [mission, doneCount, completed, missing]);
 
   const hint = useMutation({
     mutationFn: () => missionHint(mission!.session),
@@ -209,8 +212,15 @@ function MissionView({ missionId }: { missionId: string }) {
       } else if (r.failed) {
         errors.current += 1;
       }
-      if (r.mistake) setReaction(r.mistake);
-      else if (!boss && r.failed && errors.current >= NUDGE_ERRORS && !nudged) {
+      setMissing(r.missing);
+      // 파일을 잃은 순간에만 한 번 말한다. 되찾으면 그 말을 거둔다.
+      if (r.missing && !missing) {
+        setReaction(ko.mission.lostFile);
+        setOpen(true);
+      } else if (!r.missing && missing) {
+        setReaction(r.mistake);
+      } else if (r.mistake) setReaction(r.mistake);
+      else if (!boss && !r.missing && r.failed && errors.current >= NUDGE_ERRORS && !nudged) {
         setReaction(mission.nudge);
         setNudged(true);
       }
@@ -459,6 +469,7 @@ function MissionView({ missionId }: { missionId: string }) {
                 <div className="mt-3 flex gap-2 whitespace-nowrap">
                   {!boss && (
                     <Button
+                      variant={nudged && !missing && shown.length === 0 ? "default" : "outline"}
                       onClick={(e) => {
                         hint.mutate();
                         // 마우스로 눌렀으면 바로 이어 입력할 수 있게 터미널로 돌아간다(키보드는 제자리).
@@ -468,15 +479,13 @@ function MissionView({ missionId }: { missionId: string }) {
                       disabled={hint.isPending || shown.length >= 3}
                     >
                       <Lightbulb className="size-4" aria-hidden />
-                      {shown.length >= 3
-                        ? ko.mission.noMoreHints
-                        : ko.mission.hintButtons[shown.length]}
+                      {ko.mission.hintButton}
                     </Button>
                   )}
                   {!confirming && (
                     <Button
                       ref={resetTrigger}
-                      variant="outline"
+                      variant={missing ? "default" : "outline"}
                       onClick={() => setConfirming(true)}
                     >
                       <RotateCcw className="size-4" aria-hidden />

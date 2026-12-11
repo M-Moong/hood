@@ -25,6 +25,7 @@ files:
 goals:
   - id: lock-secret
     text: secret.txt는 주인만 읽고 쓰기 (600)
+    required_files: [/home/student/secret.txt]
     check: { type: mode, path: /home/student/secret.txt, mode: "600" }
     hint:
       direction: 읽기 4, 쓰기 2를 더해 소유자·그룹·그 외 순서로 세 자리를 만들어라.
@@ -32,6 +33,7 @@ goals:
       answer: ["chmod 600 ~/secret.txt"]
   - id: protect-plan
     text: plan.txt는 남들이 읽기만 하게 (644)
+    required_files: [/home/student/plan.txt]
     check: { type: mode, path: /home/student/plan.txt, mode: "644" }
     hint:
       direction: 주인은 읽고 쓰고, 나머지는 읽기만.
@@ -39,6 +41,7 @@ goals:
       answer: ["chmod 644 ~/plan.txt"]
   - id: run-script
     text: hello.sh에 주인 실행 권한만 더하기
+    required_files: [/home/student/hello.sh]
     check: { type: mode, path: /home/student/hello.sh, mode: "744" }
     hint:
       direction: 숫자 말고 '누구에게 + 무엇을' 방식이 편하다.

@@ -88,6 +88,11 @@ impl Session {
         self.fs.any_file(|t| t.contains(text))
     }
 
+    /// `path`에 파일이 없고 `text`도 어느 파일에도 남지 않았다(옮긴 것은 잃은 게 아니다).
+    pub fn lost(&self, path: &str, text: &str) -> bool {
+        !self.eval(&Check::FileExists { path: path.into() }) && !self.holds_text(text)
+    }
+
     /// 다음 힌트를 공개하고 돌려준다. 모두 공개했으면 `None`.
     pub fn next_hint(&mut self) -> Option<&str> {
         let h = self.hints.get(self.hints_shown)?;

@@ -70,6 +70,8 @@ export interface MissionStarted {
   /** 이어 받은 입력과 그때의 출력. */
   log: LogEntry[];
   hints: Hint[];
+  /** 남은 목표에 필요한 파일을 잃은 상태. */
+  missing: boolean;
 }
 export interface MissionResult {
   assisted: boolean;
@@ -90,6 +92,8 @@ export interface MissionReply {
   failed: boolean;
   /** 흔한 실수일 때 HoodMan의 한마디. */
   mistake: string | null;
+  /** 남은 목표에 필요한 파일을 잃은 상태. */
+  missing: boolean;
   /** 이번 입력으로 끝냈을 때만 있다. */
   result: MissionResult | null;
   /** 보스: 이번 입력으로 되돌릴 수 없는 실수를 했다. */

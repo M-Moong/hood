@@ -113,6 +113,22 @@ fn note_used(env: &mut LabEnv, session: &str, used: &mut Vec<String>) -> Result<
     Ok(())
 }
 
+/// 아직 못 깬 목표에 필요한 파일을 잃었는가.
+fn lost_source(
+    env: &mut LabEnv,
+    session: &str,
+    m: &Mission,
+    done: &[bool],
+) -> Result<bool, String> {
+    let shell = env.shell(session).map_err(code)?;
+    Ok(m.goals
+        .iter()
+        .zip(done)
+        .filter(|(_, done)| !**done)
+        .flat_map(|(goal, _)| m.required(goal))
+        .any(|(path, text)| shell.lost(path, text)))
+}
+
 fn run_of<'a>(run: &'a mut Option<Run>, session: &str) -> Result<&'a mut Run, String> {
     run.as_mut()
         .filter(|r| r.session == session)
@@ -166,6 +182,8 @@ pub struct MissionStarted {
     resumed: bool,
     log: Vec<LogEntry>,
     hints: Vec<HintView>,
+    /// 남은 목표에 필요한 파일을 잃은 상태.
+    missing: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -198,6 +216,8 @@ pub struct MissionReply {
     failed: bool,
     /// 흔한 실수일 때 HoodMan의 한마디.
     mistake: Option<String>,
+    /// 남은 목표에 필요한 파일을 잃은 상태.
+    missing: bool,
     /// 이번 입력으로 미션을 끝냈을 때만 있다.
     result: Option<MissionResult>,
     /// 보스: 이번 입력으로 되돌릴 수 없는 실수를 했다.
@@ -316,6 +336,7 @@ fn begin(missions: &MissionState, inner: &mut Inner, v: View) -> Result<MissionS
         resumed: false,
         log: Vec::new(),
         hints: Vec::new(),
+        missing: false,
     })
 }
 
@@ -383,6 +404,7 @@ fn start(
         .enumerate()
         .flat_map(|(goal, &top)| (1..=top).filter_map(move |level| hint_view(m, goal, level)))
         .collect();
+    started.missing = lost_source(&mut inner.env, &session, m, &done)?;
     started.done = done;
     started.prompt = prompt;
     started.resumed = true;
@@ -433,12 +455,14 @@ fn input(
             done: vec![false; m.goals.len()],
             failed: r.failed,
             mistake: None,
+            missing: false,
             result: None,
             game_over,
         });
     }
     let progressed = r.goals.iter().zip(&run.done).any(|(now, was)| *now && !was);
     run.done = r.goals.clone();
+    let missing = lost_source(env, session, m, &r.goals)?;
     run.lines.push(line.to_string());
     let secs = run.elapsed().as_secs();
     if run.done.iter().all(|&d| d) {
@@ -478,6 +502,7 @@ fn input(
             .then(|| m.mistake(line))
             .flatten()
             .map(str::to_string),
+        missing,
         result,
         game_over: false,
     })
@@ -747,6 +772,26 @@ mod tests {
             "invalid_input"
         );
         assert!(!overview(&app, &ms).unwrap().intro_seen);
+    }
+
+    #[test]
+    fn losing_a_needed_file_is_flagged_until_it_returns() {
+        let (app, ms) = state();
+        // 해금은 화면 규칙이라 여기서는 바로 연다.
+        let s = start(&app, &ms, "terminal-files").unwrap();
+        let run = |line: &str| input(&app, &ms, &s.session, line).unwrap().missing;
+        // 다른 곳으로 옮긴 것은 잃은 게 아니다.
+        assert!(!run("mv Downloads/report.txt Documents/r.txt"));
+        assert!(run("rm Documents/r.txt"));
+        assert!(start(&app, &ms, "terminal-files").unwrap().missing);
+
+        let s = start(&app, &ms, "terminal-files").unwrap();
+        let run = |line: &str| input(&app, &ms, &s.session, line).unwrap().missing;
+        assert!(!run("touch Downloads/report.txt"));
+        // 그 파일이 필요한 목표를 깬 뒤에는 지워도 상관없다.
+        assert!(!run("mkdir Documents/reports"));
+        assert!(!run("mv Downloads/report.txt Documents/reports/"));
+        assert!(!run("rm Documents/reports/report.txt"));
     }
 
     #[test]
