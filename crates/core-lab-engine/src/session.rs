@@ -1,5 +1,6 @@
 //! 실습 세션: 가상 파일시스템·현재 사용자·기록·목표 상태. 세션끼리는 아무것도 공유하지 않는다.
 use crate::Limits;
+use crate::cmds::write_errline;
 use crate::def::{Accounts, Check, LabDef, LabError, parse_mode};
 use crate::parse::{self, Redirect};
 use crate::vfs::{self, Comps, Cred, Data, Vfs};
@@ -222,7 +223,7 @@ impl Session {
         let (cred, gid) = (self.acc.cred(self.uid), self.acc.primary_gid(self.uid));
         vfs::normalize(&self.cwd, &rd.target, self.limits.max_depth)
             .and_then(|p| self.fs.write(&p, text, rd.append, &cred, gid))
-            .map_err(|e| format!("bash: {}: {}\n  → {}\n", rd.target, e.en(), e.ko()))
+            .map_err(|e| write_errline("bash", &rd.target, &rd.target, &e))
     }
 
     fn update_goals(&mut self) {

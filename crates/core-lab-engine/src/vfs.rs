@@ -307,6 +307,18 @@ impl Vfs {
         Ok(ch)
     }
 
+    /// `p`에 쓸 수 있는가: 있으면 그 항목, 없으면 담길 폴더의 권한을 본다.
+    pub fn writable(&self, p: &[String], c: &Cred) -> bool {
+        let ok = |n: &Node| c.allows(n, W) && (!n.is_dir() || c.allows(n, X));
+        match self.get(p, c) {
+            Ok(n) => ok(n),
+            Err(Errno::NoEnt) => p
+                .split_last()
+                .is_some_and(|(_, dir)| self.get(dir, c).is_ok_and(ok)),
+            Err(_) => false,
+        }
+    }
+
     /// 폴더 내용. 읽기(r) 권한이 필요하다.
     pub fn list(&self, p: &[String], c: &Cred) -> Res<&BTreeMap<String, Node>> {
         let node = self.get(p, c)?;
