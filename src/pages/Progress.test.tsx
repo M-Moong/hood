@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { vi } from "vitest";
 import * as api from "@/lib/api";
+import { useJustCleared } from "@/lib/justCleared";
 import { overview } from "@/test/fixtures";
 import { Progress } from "./Progress";
 
@@ -52,4 +53,16 @@ test("격파한 보스에는 CLEAR를 찍고, 준비 중 챕터는 링크가 없
   open([["p"]]);
   expect((await screen.findByText("CLEAR")).closest(".stamp-slam")).toBeNull();
   expect(screen.getByRole("region", { name: "로그 읽기" })).toHaveTextContent("준비 중");
+});
+
+test("방금 깬 스테이지는 도장, 다음 스테이지는 자물쇠 풀림을 한 번만 보여 준다", async () => {
+  localStorage.clear();
+  useJustCleared.setState({ id: "a", first: true });
+  open([["a"]]);
+  expect((await screen.findByText("완료")).closest(".mark-slam")).not.toBeNull();
+  expect(screen.getByText("도전 가능").closest(".unlock-to")).not.toBeNull();
+  expect(useJustCleared.getState().id).toBeNull();
+  cleanup();
+  open([["a"]]);
+  expect((await screen.findByText("완료")).closest(".mark-slam")).toBeNull();
 });

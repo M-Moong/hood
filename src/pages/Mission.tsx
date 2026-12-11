@@ -236,7 +236,8 @@ function MissionView({ missionId }: { missionId: string }) {
         void client.invalidateQueries({ queryKey: ["missions"] });
       }
       if (!r.result || boss) return r;
-      useJustCleared.setState({ id: missionId });
+      const first = !overview?.completions.some((c) => c.missionId === missionId);
+      useJustCleared.setState({ id: missionId, first });
       const lines = ko.mission.clearLines;
       const quip = lines[Math.floor(Math.random() * lines.length)]!;
       // 왼쪽 HoodMan 칸과 터미널이 같은 한마디를 한다.
