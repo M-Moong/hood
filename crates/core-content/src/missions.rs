@@ -83,6 +83,9 @@ struct Mistake {
     command: String,
     arg: Option<String>,
     line: String,
+    /// 실수가 아니라, 이 명령으로 목표를 깼을 때 건네는 한마디.
+    #[serde(default)]
+    cleared: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -156,7 +159,7 @@ impl Mission {
     }
 
     /// 입력한 줄이 미리 정해 둔 흔한 실수면 그 대사.
-    pub fn mistake(&self, line: &str) -> Option<&str> {
+    pub fn mistake(&self, line: &str, progressed: bool) -> Option<&str> {
         // `Downloads/`와 `Downloads`는 같게 보되 `/`는 그대로 둔다.
         fn trim(a: &str) -> &str {
             match a.trim_end_matches('/') {
@@ -170,7 +173,9 @@ impl Mission {
         self.mistakes
             .iter()
             .find(|m| {
-                m.command == command && m.arg.as_deref().is_none_or(|a| args.contains(&trim(a)))
+                m.cleared == progressed
+                    && m.command == command
+                    && m.arg.as_deref().is_none_or(|a| args.contains(&trim(a)))
             })
             .map(|m| m.line.as_str())
     }
@@ -390,12 +395,12 @@ cards: [{ id: card, title: 카드, body: 본문 }]
     fn mistakes_match_whole_words_and_case() {
         let tracks = mission(MISSION).unwrap();
         let m = &tracks[0].missions[0];
-        assert_eq!(m.mistake("cd downloads"), Some("대문자"));
-        assert_eq!(m.mistake("  cd   downloads/ "), Some("대문자"));
-        assert_eq!(m.mistake("sl -a"), Some("오타"));
-        assert_eq!(m.mistake("rm -r /"), Some("뿌리"));
+        assert_eq!(m.mistake("cd downloads", false), Some("대문자"));
+        assert_eq!(m.mistake("  cd   downloads/ ", false), Some("대문자"));
+        assert_eq!(m.mistake("sl -a", false), Some("오타"));
+        assert_eq!(m.mistake("rm -r /", false), Some("뿌리"));
         for ok in ["cd Downloads", "cd downloads2", "ls", "", "rm -r /tmp"] {
-            assert_eq!(m.mistake(ok), None, "{ok}");
+            assert_eq!(m.mistake(ok, false), None, "{ok}");
         }
     }
 
@@ -539,7 +544,7 @@ cards: [{ id: card, title: 카드, body: 본문 }]
                     None => mistake.command.clone(),
                 };
                 assert_eq!(
-                    m.mistake(&line),
+                    m.mistake(&line, mistake.cleared),
                     Some(mistake.line.as_str()),
                     "{}: {line}",
                     m.id

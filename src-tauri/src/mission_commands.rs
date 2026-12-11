@@ -492,16 +492,22 @@ fn input(
             save_failed,
         }
     });
+    let mistake = m.mistake(line, progressed).map(str::to_string);
+    let mut output = r.output;
+    // 끝낸 화면의 HoodMan 칸은 클리어 대사가 차지하므로, 깬 한마디는 터미널에 남긴다.
+    if progressed
+        && result.is_some()
+        && let Some(quip) = &mistake
+    {
+        output.push_str(&format!("HoodMan: {quip}\n"));
+    }
     Ok(MissionReply {
-        output: r.output,
+        output,
         clear: r.clear,
         prompt: r.prompt,
         done: r.goals,
         failed: r.failed,
-        mistake: (!progressed)
-            .then(|| m.mistake(line))
-            .flatten()
-            .map(str::to_string),
+        mistake,
         missing,
         result,
         game_over: false,
@@ -749,6 +755,25 @@ mod tests {
         assert!(r.failed && r.mistake.is_none());
         let r = input(&app, &ms, &s.session, "pwd").unwrap();
         assert!(!r.failed && r.mistake.is_none());
+    }
+
+    #[test]
+    fn grep_c_clears_the_count_goal_with_a_quip() {
+        let (app, ms) = state();
+        let s = start(&app, &ms, "terminal-pipes").unwrap();
+        let count = "grep -c fail visitors.log > count.txt";
+        let r = input(&app, &ms, &s.session, count).unwrap();
+        assert!(r.done[1] && r.mistake.is_some_and(|l| l.contains("파이프")));
+        // 마지막 목표로 깨면 터미널에 남는다.
+        let s = reset(&app, &ms, &s.session).unwrap();
+        for line in [
+            "grep fail visitors.log > fails.txt",
+            "echo done >> memo.txt",
+        ] {
+            input(&app, &ms, &s.session, line).unwrap();
+        }
+        let r = input(&app, &ms, &s.session, count).unwrap();
+        assert!(r.result.is_some() && r.output.contains("HoodMan: "));
     }
 
     #[test]
