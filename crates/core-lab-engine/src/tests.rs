@@ -674,3 +674,37 @@ fn arbitrary_input_never_panics_or_escapes_limits() {
         assert!(s.prompt().ends_with("$ "));
     }
 }
+
+#[test]
+fn root_path_denied_guidance() {
+    let mut def = lab();
+    def.files.push(dir("/home/other", "755", "root", "root"));
+    let mut s = Session::new(&def, Limits::default()).unwrap();
+    let root = |out: String| {
+        assert!(out.contains("Permission denied"), "{out}");
+        crate::cmds::ROOT_DENIED.iter().any(|m| out.contains(m))
+    };
+    for cmd in [
+        "cp a.txt /b",
+        "mv a.txt /b",
+        "touch /b",
+        "mkdir /b",
+        "echo x > /b",
+    ] {
+        assert!(root(run(&mut s, cmd)), "{cmd}");
+    }
+    // 더 깊은 경로, 상대 경로, 원본 때문에 난 권한 오류는 기존 안내.
+    for cmd in [
+        "cp a.txt /home/other/b",
+        "mkdir -p /home/other/b/c",
+        "touch ../../srv/new",
+        "cp /srv/private.txt .",
+        "cp /srv/private.txt /home/student/x",
+        "mv /srv/adm.txt /home/student",
+        "cat /srv/private.txt",
+    ] {
+        let out = run(&mut s, cmd);
+        assert!(out.contains(crate::vfs::Errno::Acces.ko()), "{cmd}: {out}");
+        assert!(!root(out), "{cmd}");
+    }
+}
