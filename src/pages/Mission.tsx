@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Circle, Lightbulb, PanelLeftClose, PanelLeftOpen, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { CardDrawer, ConceptCard } from "@/components/ConceptCard";
+import { CardToggle, ConceptCard } from "@/components/ConceptCard";
 import { Markdown } from "@/components/Markdown";
 import { PanelResizer, usePanelWidth } from "@/components/PanelResizer";
 import { Terminal, type TerminalReply } from "@/components/Terminal";
@@ -525,7 +525,7 @@ function MissionView({ missionId }: { missionId: string }) {
                       </p>
                     )}
 
-                    {info && <CardDrawer cards={info.cards} />}
+                    {info && <CardToggle cards={info.cards} />}
                   </>
                 )}
               </>
