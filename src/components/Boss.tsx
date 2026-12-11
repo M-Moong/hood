@@ -10,8 +10,10 @@ import { cn } from "@/lib/utils";
 
 /** 챕터 id별 보스 아이콘. 아직 없는 챕터는 해골. */
 const bossIcons: Record<string, string> = { terminal: "/hoodinal.svg" };
-/** index.css의 `.door-leaf` 애니메이션 길이와 같다. */
-const OPENING_MS = 600;
+/** 문이 거의 열렸을 때(`.door-leaf` 0.6초 중) 잠긴 모습이 열린 모습으로 넘어가기 시작한다. */
+const REVEAL_MS = 400;
+/** REVEAL_MS + index.css의 `.door-in`·`.door-out` 길이. */
+const OPENING_MS = REVEAL_MS + 300;
 
 /** 직전 스테이지를 다 깬 뒤 처음 보는 동안만 true. 완료 시각을 적어 두어 전체 초기화 뒤에는 다시 보여 준다. */
 function useDoorOpening({ track, boss, status, completions, delay = 0 }: Props) {
@@ -165,6 +167,11 @@ interface Props {
   delay?: number;
 }
 
+/** 문이 열리는 동안 열린 모습(`.door-in`)과 그 위의 잠긴 모습(`.door-out`)을 겹쳐 둔다. */
+const stack = "grid *:[grid-area:1/1]";
+const shutLayer = "door-out relative z-1 motion-reduce:hidden";
+const revealDelay = (delay = 0) => ({ animationDelay: `${delay + REVEAL_MS}ms` });
+
 export function BossBlock(props: Props) {
   const { track, boss, status, completions, delay } = props;
   const opening = useDoorOpening(props);
@@ -172,59 +179,66 @@ export function BossBlock(props: Props) {
   const beaten = status === "solo" || status === "assisted";
   const slam = useFirstStamp(boss, completions);
 
-  if (status === "locked" || opening) {
-    return (
-      <div
-        role="group"
-        aria-label={[ko.mission.boss, !opening && ko.track.status.locked].filter(Boolean).join(" ")}
-        aria-disabled
-        title={opening ? undefined : ko.track.placementNote}
-        className={cn(
-          "flex cursor-default flex-col items-center border-2 border-border text-muted select-none",
-          block,
-          shutBg,
-        )}
-      >
-        {/* 아치 꼭대기 10px이 위 테두리 밖으로 나온다(테두리 2px 포함 12px 올림). */}
-        <span className="relative -mt-[12px] flex w-full justify-center">
-          <Pillars />
-          <Door opening={opening} delay={delay} className="h-[72px]" fill={shutFill} />
-          <Pillars className="-scale-x-100" />
-          <span className={mist} />
-        </span>
-        {/* relative: 안개 위에 그린다. 왼쪽 여백은 마지막 글자 뒤 자간만큼 맞춘다. */}
-        <Label className="relative mt-[3px] pl-[0.22em] text-[0.875rem] leading-[14px] font-semibold tracking-[0.22em] [text-shadow:0_0_4px_var(--bg)]" />
-      </div>
-    );
-  }
-
-  return (
-    <Link
-      to={`/missions/${boss.id}`}
+  const shut = (
+    <div
+      role={opening ? undefined : "group"}
+      aria-label={opening ? undefined : `${ko.mission.boss} ${ko.track.status.locked}`}
+      aria-disabled={!opening || undefined}
+      aria-hidden={opening || undefined}
+      title={opening ? undefined : ko.track.placementNote}
+      style={opening ? revealDelay(delay) : undefined}
       className={cn(
-        "group relative block transition-transform hover:-translate-y-[3px]",
-        block,
-        slam && "stamp-shake",
+        "flex cursor-default flex-col items-center border-2 border-border text-muted select-none",
+        opening ? ["rounded-md", shutLayer] : block,
+        shutBg,
       )}
     >
-      {/* 격파하면 이 층(인물·이름·테두리)만 흐려진다. 도장은 밖에 있다. */}
-      <span
+      {/* 아치 꼭대기 10px이 위 테두리 밖으로 나온다(테두리 2px 포함 12px 올림). */}
+      <span className="relative -mt-[12px] flex w-full justify-center">
+        <Pillars />
+        <Door opening={opening} delay={delay} className="h-[72px]" fill={shutFill} />
+        <Pillars className="-scale-x-100" />
+        <span className={mist} />
+      </span>
+      {/* relative: 안개 위에 그린다. 왼쪽 여백은 마지막 글자 뒤 자간만큼 맞춘다. */}
+      <Label className="relative mt-[3px] pl-[0.22em] text-[0.875rem] leading-[14px] font-semibold tracking-[0.22em] [text-shadow:0_0_4px_var(--bg)]" />
+    </div>
+  );
+  if (status === "locked") return shut;
+
+  return (
+    <div className={cn(stack, block)}>
+      <Link
+        to={`/missions/${boss.id}`}
+        style={opening ? revealDelay(delay) : undefined}
         className={cn(
-          "@container absolute inset-0 rounded-md border-2 border-accent bg-[radial-gradient(75%_130%_at_85%_40%,#e5383b66,transparent)] shadow-[0_10px_22px_-8px] shadow-accent/60",
-          beaten && "opacity-40",
+          "group relative block rounded-md transition-transform hover:-translate-y-[3px]",
+          opening && "door-in",
+          slam && "stamp-shake",
         )}
       >
-        <Figure id={track.id} />
-        <span className="absolute inset-y-0 left-2.5 flex flex-col items-start justify-center gap-1">
-          <span className="[text-shadow:0_0_4px_var(--bg),0_0_8px_var(--bg)]">
-            <Label className="text-accent-hover" />
-            {name && <span className="block text-[1.125rem] leading-tight font-bold">{name}</span>}
+        {/* 격파하면 이 층(인물·이름·테두리)만 흐려진다. 도장은 밖에 있다. */}
+        <span
+          className={cn(
+            "@container absolute inset-0 rounded-md border-2 border-accent bg-[radial-gradient(75%_130%_at_85%_40%,#e5383b66,transparent)] shadow-[0_10px_22px_-8px] shadow-accent/60",
+            beaten && "opacity-40",
+          )}
+        >
+          <Figure id={track.id} />
+          <span className="absolute inset-y-0 left-2.5 flex flex-col items-start justify-center gap-1">
+            <span className="[text-shadow:0_0_4px_var(--bg),0_0_8px_var(--bg)]">
+              <Label className="text-accent-hover" />
+              {name && (
+                <span className="block text-[1.125rem] leading-tight font-bold">{name}</span>
+              )}
+            </span>
+            {!beaten && <span className={cn(challengeButton, "px-5")}>{ko.chapter.challenge}</span>}
           </span>
-          {!beaten && <span className={cn(challengeButton, "px-5")}>{ko.chapter.challenge}</span>}
         </span>
-      </span>
-      {beaten && <StampMark slam={slam} className="w-[70%]" />}
-    </Link>
+        {beaten && <StampMark slam={slam} className="w-[70%]" />}
+      </Link>
+      {opening && shut}
+    </div>
   );
 }
 
@@ -295,10 +309,9 @@ export function BossNode(props: Props) {
   const opening = useDoorOpening(props);
   const name = ko.chapter.boss[track.id];
   const beaten = status === "solo" || status === "assisted";
-  const shut = status === "locked" || opening;
   const slam = useFirstStamp(boss, completions);
 
-  const body = (
+  const body = (shut: boolean) => (
     <>
       <span className="relative z-1 mb-3 grid h-14 w-full place-items-center">
         <span
@@ -326,7 +339,7 @@ export function BossNode(props: Props) {
       </span>
       <Label className={shut ? "text-muted" : "text-accent-hover"} />
       {shut ? (
-        !opening && <span className="sr-only">{ko.track.status.locked}</span>
+        <span className="sr-only">{ko.track.status.locked}</span>
       ) : (
         <>
           {name && <span className="text-[1rem] font-bold">{name}</span>}
@@ -336,31 +349,41 @@ export function BossNode(props: Props) {
     </>
   );
   const box = "flex flex-col items-center px-1 py-2 text-center";
-  return shut ? (
+  const shut = (
     <div
-      className={cn(box, "cursor-default select-none")}
-      aria-disabled
+      className={cn(box, "cursor-default select-none", opening && shutLayer)}
+      style={opening ? revealDelay(delay) : undefined}
+      aria-disabled={!opening || undefined}
+      aria-hidden={opening || undefined}
       title={opening ? undefined : ko.track.placementNote}
     >
-      {body}
+      {body(true)}
     </div>
-  ) : (
-    <Link
-      to={`/missions/${boss.id}`}
-      className={cn(
-        box,
-        "group relative rounded-md transition-transform hover:-translate-y-[3px]",
-        slam && "stamp-shake",
-      )}
-    >
-      {beaten ? (
-        <>
-          <span className="flex w-full flex-col items-center opacity-40">{body}</span>
-          <StampMark slam={slam} className="w-full" />
-        </>
-      ) : (
-        body
-      )}
-    </Link>
+  );
+  if (status === "locked") return shut;
+
+  return (
+    <div className={stack}>
+      <Link
+        to={`/missions/${boss.id}`}
+        style={opening ? revealDelay(delay) : undefined}
+        className={cn(
+          box,
+          "group relative rounded-md transition-transform hover:-translate-y-[3px]",
+          opening && "door-in",
+          slam && "stamp-shake",
+        )}
+      >
+        {beaten ? (
+          <>
+            <span className="flex w-full flex-col items-center opacity-40">{body(false)}</span>
+            <StampMark slam={slam} className="w-full" />
+          </>
+        ) : (
+          body(false)
+        )}
+      </Link>
+      {opening && shut}
+    </div>
   );
 }

@@ -95,6 +95,19 @@ body {
   }
 }
 
+/* 문이 거의 열리면 잠긴 모습이 사라지며 열린 모습이 나타난다. 시작 지연은 Boss.tsx가 준다. */
+.door-in {
+  animation: door-fade 0.3s ease-in-out both;
+}
+.door-out {
+  animation: door-fade 0.3s ease-in-out reverse both;
+}
+@keyframes door-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 /* 방금 깬 스테이지: 아이콘·문구가 크게 나타나 내려앉고(길이는 Chapters.tsx의 STAMP_MS), 이어서 다음 줄의 자물쇠가 풀린다. */
 .mark-slam {
   animation: mark-slam 0.3s ease-in both;
