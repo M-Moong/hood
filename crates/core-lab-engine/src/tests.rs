@@ -161,7 +161,7 @@ fn ls_variants() {
     assert_eq!(run(&mut s, "ls a.txt docs"), "a.txt\n\ndocs:\nn.txt\n");
     assert!(run(&mut s, "ls /nope").contains("cannot access '/nope': No such file or directory"));
     assert!(run(&mut s, "ls /srv/locked").contains("Permission denied"));
-    assert!(run(&mut s, "ls -z").contains("invalid option"));
+    assert!(run(&mut s, "ls -z").contains("아직 지원하지 않는 옵션"));
     assert_eq!(
         run(&mut s, "ls -l /srv/private.txt"),
         "-rw------- 1 root root 10 Dec  9 09:00 /srv/private.txt\n"
@@ -360,7 +360,7 @@ fn grep_head_tail_wc() {
     assert_eq!(run(&mut s, "grep zzz a.txt | wc -l"), "0\n");
     assert!(run(&mut s, "grep x nope").contains("No such file"));
     assert!(run(&mut s, "grep").contains("찾을 글자"));
-    assert!(run(&mut s, "grep -E x a.txt").contains("-i -n -v"));
+    assert!(run(&mut s, "grep -E x a.txt").contains("아직 지원하지 않는 옵션"));
     assert!(run(&mut s, "grep x").contains("파일 이름"));
 
     assert_eq!(run(&mut s, "head -n 1 a.txt"), "hello\n");
@@ -385,6 +385,119 @@ fn grep_head_tail_wc() {
         run(&mut s, "wc -l a.txt docs/n.txt"),
         "3 a.txt\n3 docs/n.txt\n6 total\n"
     );
+}
+
+#[test]
+fn grep_options() {
+    let mut s = session();
+    assert_eq!(run(&mut s, "grep -c hello a.txt"), "1\n");
+    assert_eq!(run(&mut s, "grep -ci hello a.txt"), "2\n");
+    assert_eq!(run(&mut s, "grep -c zzz a.txt"), "0\n");
+    assert_eq!(
+        run(&mut s, "grep -c wor a.txt docs/n.txt"),
+        "a.txt:1\ndocs/n.txt:0\n"
+    );
+    run(&mut s, "grep -c hello a.txt > count.txt");
+    assert_eq!(run(&mut s, "cat count.txt"), "1\n");
+    assert_eq!(run(&mut s, "grep -w hell a.txt"), "");
+    assert_eq!(run(&mut s, "grep -w again a.txt"), "Hello again\n");
+    assert_eq!(run(&mut s, "grep -o l a.txt"), "l\nl\nl\nl\nl\n");
+    assert_eq!(run(&mut s, "grep -oi HELLO a.txt"), "hello\nHello\n");
+    assert_eq!(run(&mut s, "grep -l hello a.txt docs/n.txt"), "a.txt\n");
+    assert_eq!(
+        run(&mut s, "cat a.txt | grep -l hello"),
+        "(standard input)\n"
+    );
+    assert_eq!(run(&mut s, "grep -h wor a.txt docs/n.txt"), "world\n");
+    assert_eq!(run(&mut s, "grep -F world a.txt"), "world\n");
+    assert_eq!(run(&mut s, "grep -r Foo docs"), "docs/n.txt:Foo\n");
+    assert_eq!(run(&mut s, "grep -R Foo docs/n.txt"), "Foo\n");
+    run(&mut s, "cd docs");
+    assert_eq!(run(&mut s, "grep -r Foo"), "n.txt:Foo\n");
+    assert_eq!(run(&mut s, "grep -r Foo ."), "./n.txt:Foo\n");
+}
+
+#[test]
+fn ls_cat_echo_cd_options() {
+    let mut s = session();
+    run(&mut s, "mkdir -p t/sub");
+    run(&mut s, "touch t/a t/sub/b");
+    assert_eq!(run(&mut s, "ls -R t"), "t:\na\nsub\n\nt/sub:\nb\n");
+    assert_eq!(run(&mut s, "ls -r t"), "sub\na\n");
+    assert_eq!(run(&mut s, "ls -1 t"), "a\nsub\n");
+    assert_eq!(run(&mut s, "ls -d t"), "t\n");
+    assert!(run(&mut s, "ls -ld t").starts_with("drwx"));
+    assert!(run(&mut s, "ls -lh t").contains("4.0K"));
+
+    assert_eq!(run(&mut s, "echo hi | cat -n"), "     1\thi\n");
+    assert!(run(&mut s, "cat -n a.txt").starts_with("     1\thello\n     2\t"));
+
+    assert_eq!(run(&mut s, "echo -e 'a\\nb'"), "a\nb\n");
+    assert_eq!(run(&mut s, "echo -ne 'a\\tb'"), "a\tb");
+    assert_eq!(run(&mut s, "echo 'a\\nb'"), "a\\nb\n");
+
+    assert!(run(&mut s, "cd -").contains("OLDPWD"));
+    run(&mut s, "cd t");
+    assert_eq!(run(&mut s, "cd -"), "/home/student\n");
+    assert!(run(&mut s, "cd -").ends_with("/t\n"));
+}
+
+#[test]
+fn file_command_options() {
+    let mut s = session();
+    assert_eq!(run(&mut s, "mkdir -v d"), "mkdir: created directory 'd'\n");
+    assert!(run(&mut s, "mkdir -pv d/e/f").contains("d/e/f'"));
+    run(&mut s, "touch -c nofile");
+    assert!(run(&mut s, "cat nofile").contains("No such file"));
+
+    run(&mut s, "echo old > x");
+    run(&mut s, "echo new > y");
+    assert!(run(&mut s, "cp -i y x").contains("덮어쓰지 않았어요"));
+    run(&mut s, "cp -n y x");
+    run(&mut s, "mv -n y x");
+    assert_eq!(run(&mut s, "cat x y"), "old\nnew\n");
+    assert!(run(&mut s, "mv -i y x").contains("덮어쓰지 않았어요"));
+    assert_eq!(run(&mut s, "cp -iv y z"), "'y' -> 'z'\n");
+    assert_eq!(run(&mut s, "cp -f y x"), "");
+    assert_eq!(run(&mut s, "mv -v z d"), "renamed 'z' -> 'd/z'\n");
+    assert!(run(&mut s, "cp -rv d d2").contains("'d/z' -> 'd2/z'\n"));
+
+    assert!(run(&mut s, "rm -i x").contains("지우지 않았어요"));
+    assert_eq!(run(&mut s, "cat x"), "new\n");
+    assert_eq!(run(&mut s, "rm -if x"), "");
+    assert!(run(&mut s, "rm -d d2").contains("Directory not empty"));
+    run(&mut s, "mkdir empty");
+    assert_eq!(run(&mut s, "rm -dv empty"), "removed directory 'empty'\n");
+    assert!(run(&mut s, "rm -rv d2").ends_with("removed directory 'd2'\n"));
+
+    run(&mut s, "chmod -R 700 d");
+    assert!(run(&mut s, "ls -ld d/e/f").starts_with("drwx------"));
+    assert_eq!(
+        run(&mut s, "chmod -v 600 d/z"),
+        "mode of 'd/z' changed from 0700 to 0600\n"
+    );
+    run(&mut s, "chmod -w d/z");
+    assert!(run(&mut s, "ls -l d/z").starts_with("-r--------"));
+}
+
+#[test]
+fn head_tail_wc_options_and_unsupported() {
+    let mut s = session();
+    assert_eq!(run(&mut s, "head -c 3 a.txt"), "hel");
+    assert_eq!(run(&mut s, "tail -c 6 a.txt"), "again\n");
+    assert_eq!(run(&mut s, "tail -n +3 a.txt"), "Hello again\n");
+    assert_eq!(run(&mut s, "echo 가나 | wc -m"), "3\n");
+    for line in [
+        "grep -z x a.txt",
+        "ls --color",
+        "head -q a.txt",
+        "chmod -f 600 a.txt",
+        "id -u",
+    ] {
+        let out = run(&mut s, line);
+        assert!(out.contains("아직 지원하지 않는"), "{line}: {out}");
+        assert!(out.contains("실수가 아니"), "{line}: {out}");
+    }
 }
 
 #[test]

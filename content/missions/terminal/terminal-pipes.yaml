@@ -68,6 +68,7 @@ mistakes:
       arg: visitors.log,
       line: "그건 전체 줄 수다. 먼저 `grep`으로 거르고 `|`로 넘겨라.",
     }
+  - { command: grep, arg: -c, cleared: true, line: "흥, `-c`를 아는군. 다음엔 파이프로도 해봐라." }
 nudge: 손가락으로 줄을 세고 있나? 힌트를 열어라, 비웃어 줄 테니.
 success:
   line: "…흥. 명령을 이어 붙일 줄 알게 됐군. 이제야 도구를 쥔 셈이다."

@@ -38,19 +38,19 @@ pub const COMMANDS: &[&str] = &[
 const HELP: &str = "\
 Hood 실습 터미널 — 쓸 수 있는 명령
   pwd                 지금 있는 폴더 보기
-  ls [-l] [-a]        파일 목록 (-l 자세히, -a 숨김 파일까지)
-  cd 폴더             폴더 이동 (cd ~ 내 홈, cd .. 위 폴더)
-  cat 파일            파일 내용 보기
-  echo 글자           글자 출력 (echo 글자 > 파일 : 저장, >> : 이어 쓰기)
-  mkdir [-p] 폴더     폴더 만들기
-  touch 파일          빈 파일 만들기
-  mv 원본 대상        옮기기, 이름 바꾸기
-  cp [-r] 원본 대상   복사 (폴더는 -r)
-  rm [-r] [-f] 대상   삭제 (되돌릴 수 없어요)
-  chmod 모드 파일     권한 바꾸기 (예: chmod 600 파일, chmod u+x 파일)
-  grep [-i] [-n] [-v] 글자 [파일]   글자가 든 줄 찾기
-  head [-n N] [파일]  앞쪽 N줄      tail [-n N] [파일]  뒤쪽 N줄
-  wc [-l] [-w] [-c]   줄·단어·바이트 수
+  ls [-l -a -h -R -r -d]   파일 목록 (-l 자세히, -a 숨김까지, -R 하위 폴더까지)
+  cd 폴더             폴더 이동 (cd ~ 내 홈, cd .. 위 폴더, cd - 직전 폴더)
+  cat [-n] 파일       파일 내용 보기 (-n 줄 번호)
+  echo [-n -e] 글자   글자 출력 (echo 글자 > 파일 : 저장, >> : 이어 쓰기)
+  mkdir [-p -v] 폴더  폴더 만들기
+  touch [-c] 파일     빈 파일 만들기
+  mv [-i -n -f -v] 원본 대상      옮기기, 이름 바꾸기
+  cp [-r -i -n -f -v] 원본 대상   복사 (폴더는 -r)
+  rm [-r -f -i -d -v] 대상        삭제 (되돌릴 수 없어요)
+  chmod [-R -v] 모드 파일         권한 바꾸기 (예: chmod 600 파일, chmod u+x 파일)
+  grep [-i -n -v -c -r -w -o -l -h -F] 글자 [파일]   글자가 든 줄 찾기
+  head [-n N | -c N] [파일]  앞쪽 N줄      tail [-n N | -n +N | -c N] [파일]  뒤쪽
+  wc [-l -w -c -m] [파일]    줄·단어·바이트·글자 수
   whoami, id          나는 누구인가
   history             입력한 명령 기록
   clear               화면 지우기
@@ -98,6 +98,18 @@ pub(crate) fn write_errline(cmd: &str, what: &str, dest: &str, e: &Errno) -> Str
     format!("{cmd}: {what}: {}\n  → {}\n", e.en(), ROOT_DENIED[pick])
 }
 
+fn unsupported_opt(cmd: &str, opt: &str, allowed: &str) -> String {
+    let list: String = allowed.chars().map(|c| format!(" -{c}")).collect();
+    let list = if list.is_empty() {
+        String::new()
+    } else {
+        format!(" 지금 되는 옵션:{list}")
+    };
+    format!(
+        "{cmd}: 이 실습에서는 아직 지원하지 않는 옵션이에요: {opt}\n  → 네 실수가 아니라 실습 터미널이 아직 못 하는 거예요.{list}\n"
+    )
+}
+
 /// `-abc` 꼴 옵션을 모은 글자와 나머지 인자를 돌려준다. 허용하지 않는 옵션은 안내 문장이 오류다.
 fn flags(cmd: &str, args: &[String], allowed: &str) -> Result<(String, Vec<String>), String> {
     let (mut fl, mut rest, mut opts) = (String::new(), Vec::new(), true);
@@ -107,16 +119,12 @@ fn flags(cmd: &str, args: &[String], allowed: &str) -> Result<(String, Vec<Strin
         } else if opts && a.len() > 1 && a.starts_with('-') {
             for ch in a.trim_start_matches('-').chars() {
                 if a.starts_with("--") || !allowed.contains(ch) {
-                    let list = if allowed.is_empty() {
-                        "옵션을 지원하지 않아요".to_string()
+                    let opt = if a.starts_with("--") {
+                        a.clone()
                     } else {
-                        let l: Vec<_> = allowed.chars().map(|c| format!("-{c}")).collect();
-                        format!("{} 옵션만 지원해요", l.join(" "))
+                        format!("-{ch}")
                     };
-                    return Err(format!(
-                        "{cmd}: invalid option -- '{}'\n  → 이 실습의 {cmd}는 {list}.\n",
-                        a.trim_start_matches('-')
-                    ));
+                    return Err(unsupported_opt(cmd, &opt, allowed));
                 }
                 fl.push(ch);
             }
@@ -127,9 +135,17 @@ fn flags(cmd: &str, args: &[String], allowed: &str) -> Result<(String, Vec<Strin
     Ok((fl, rest))
 }
 
-/// head/tail의 `-n N`, `-nN`, `-N`을 읽는다. 기본 10.
-fn count_arg(cmd: &str, args: &[String]) -> Result<(usize, Vec<String>), String> {
-    let (mut n, mut rest, mut i) = (10, Vec::new(), 0);
+/// head/tail이 잘라 낼 범위.
+enum Take {
+    Lines(usize),
+    /// `tail -n +N`: N번째 줄부터.
+    From(usize),
+    Bytes(usize),
+}
+
+/// head/tail의 `-n N`, `-nN`, `-N`, `-c N`, `-n +N`(tail)을 읽는다. 기본 10줄.
+fn count_arg(cmd: &str, args: &[String]) -> Result<(Take, Vec<String>), String> {
+    let (mut take, mut rest, mut i) = (Take::Lines(10), Vec::new(), 0);
     let num = |s: &str| {
         s.parse::<usize>().map_err(|_| {
             format!("{cmd}: invalid number of lines: '{s}'\n  → 줄 수는 숫자로 적어 주세요. 예: {cmd} -n 5 파일\n")
@@ -137,19 +153,98 @@ fn count_arg(cmd: &str, args: &[String]) -> Result<(usize, Vec<String>), String>
     };
     while i < args.len() {
         let a = &args[i];
-        if a == "-n" {
-            i += 1;
-            n = num(args.get(i).map_or("", String::as_str))?;
-        } else if let Some(v) = a.strip_prefix("-n") {
-            n = num(v)?;
+        if let Some(v) = a.strip_prefix("-n").or_else(|| a.strip_prefix("-c")) {
+            let v = if v.is_empty() {
+                i += 1;
+                args.get(i).map_or("", String::as_str)
+            } else {
+                v
+            };
+            take = if a.starts_with("-c") {
+                Take::Bytes(num(v)?)
+            } else {
+                match v.strip_prefix('+') {
+                    Some(from) if cmd == "tail" => Take::From(num(from)?),
+                    _ => Take::Lines(num(v)?),
+                }
+            };
         } else if a.starts_with('-') && a.len() > 1 && a[1..].bytes().all(|b| b.is_ascii_digit()) {
-            n = num(&a[1..])?;
+            take = Take::Lines(num(&a[1..])?);
         } else {
             rest.push(a.clone());
         }
         i += 1;
     }
-    Ok((n, rest))
+    Ok((take, rest))
+}
+
+/// `echo -e`가 바꾸는 `\n`, `\t`, `\\`.
+fn unescape(s: &str) -> String {
+    let mut out = String::new();
+    let mut chars = s.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('n') => out.push('\n'),
+            Some('t') => out.push('\t'),
+            Some('\\') => out.push('\\'),
+            other => {
+                out.push('\\');
+                out.extend(other);
+            }
+        }
+    }
+    out
+}
+
+/// `ls -h`의 크기: 1024 단위, 올림.
+fn human(n: usize) -> String {
+    if n < 1024 {
+        return n.to_string();
+    }
+    let (mut v, mut unit) = (n as f64 / 1024.0, 'K');
+    if v >= 1024.0 {
+        (v, unit) = (v / 1024.0, 'M');
+    }
+    if v < 10.0 {
+        format!("{:.1}{unit}", (v * 10.0).ceil() / 10.0)
+    } else {
+        format!("{}{unit}", v.ceil())
+    }
+}
+
+/// `line`에서 `needle`(글자 단위)이 나오는 바이트 범위들. 겹치지 않게 왼쪽부터.
+fn matches_in(line: &str, needle: &[char], ci: bool, word: bool) -> Vec<(usize, usize)> {
+    let fold = |c: char| {
+        if ci {
+            c.to_lowercase().next().unwrap_or(c)
+        } else {
+            c
+        }
+    };
+    let chars: Vec<(usize, char)> = line.char_indices().collect();
+    let is_word = |i: usize| {
+        chars
+            .get(i)
+            .is_some_and(|(_, c)| c.is_alphanumeric() || *c == '_')
+    };
+    let at = |i: usize| chars.get(i).map_or(line.len(), |c| c.0);
+    let (mut found, mut i, n) = (Vec::new(), 0, needle.len());
+    while i + n <= chars.len() {
+        let hit = chars[i..i + n]
+            .iter()
+            .zip(needle)
+            .all(|((_, a), b)| fold(*a) == fold(*b))
+            && !(word && ((i > 0 && is_word(i - 1)) || is_word(i + n)));
+        if hit {
+            found.push((at(i), at(i + n)));
+        }
+        i += if hit { n.max(1) } else { 1 };
+    }
+    found
 }
 
 fn perm_string(n: &Node) -> String {
@@ -255,6 +350,32 @@ impl Session {
         self.cwd.starts_with(p)
     }
 
+    /// `p`와 그 아래 전부를 (보여 줄 이름, 경로, 폴더인가)로 훑는다. 읽을 수 없는 폴더는 `err`에 남긴다.
+    fn walk(
+        &self,
+        cmd: &str,
+        label: &str,
+        p: Comps,
+        err: &mut String,
+    ) -> Vec<(String, Comps, bool)> {
+        let cred = self.cred();
+        let (mut found, mut stack) = (Vec::new(), vec![(label.to_string(), p)]);
+        while let Some((label, p)) = stack.pop() {
+            let dir = self.fs.get(&p, &cred).is_ok_and(Node::is_dir);
+            if dir {
+                match self.fs.list(&p, &cred) {
+                    Ok(kids) => stack.extend(kids.keys().rev().map(|k| {
+                        let child = [p.clone(), vec![k.clone()]].concat();
+                        (format!("{}/{k}", label.trim_end_matches('/')), child)
+                    })),
+                    Err(e) => err.push_str(&errline(cmd, &label, &e)),
+                }
+            }
+            found.push((label, p, dir));
+        }
+        found
+    }
+
     pub(crate) fn exec(&mut self, name: &str, args: &[String], stdin: Option<&str>) -> CmdOut {
         match name {
             "pwd" => CmdOut::ok(format!("{}\n", vfs::display(&self.cwd))),
@@ -309,7 +430,7 @@ impl Session {
 
     fn cmd_id(&self, args: &[String]) -> CmdOut {
         if !args.is_empty() {
-            return CmdOut::fail("id: 이 실습에서는 인자 없이 id만 쓸 수 있어요.\n".into(), 1);
+            return CmdOut::fail("id: 이 실습에서는 아직 지원하지 않는 옵션·인자예요. 네 실수가 아니에요. 지금은 id만 쓸 수 있어요.\n".into(), 1);
         }
         let c = self.cred();
         let name = |g: u32| format!("{g}({})", self.acc.group_name(g).unwrap_or("?"));
@@ -324,13 +445,26 @@ impl Session {
     }
 
     fn cmd_echo(&self, args: &[String]) -> CmdOut {
-        let (newline, rest) = match args.first().map(String::as_str) {
-            Some("-n") => (false, &args[1..]),
-            _ => (true, args),
-        };
+        let (mut newline, mut escape, mut rest) = (true, false, args);
+        while let Some((first, tail)) = rest.split_first() {
+            let Some(fl) = first
+                .strip_prefix('-')
+                .filter(|f| !f.is_empty() && f.chars().all(|c| "neE".contains(c)))
+            else {
+                break;
+            };
+            for c in fl.chars() {
+                match c {
+                    'n' => newline = false,
+                    c => escape = c == 'e',
+                }
+            }
+            rest = tail;
+        }
+        let text = rest.join(" ");
         CmdOut::ok(format!(
             "{}{}",
-            rest.join(" "),
+            if escape { unescape(&text) } else { text },
             if newline { "\n" } else { "" }
         ))
     }
@@ -341,7 +475,21 @@ impl Session {
         }
         let target = args.first().map_or("~", String::as_str);
         let home = vfs::display(&self.home);
-        let target = if target == "~" { home.as_str() } else { target };
+        let old = self.prev.as_deref().map(vfs::display);
+        let back = target == "-";
+        let target = match target {
+            "~" => home.as_str(),
+            "-" => match &old {
+                Some(p) => p,
+                None => {
+                    return CmdOut::fail(
+                        "bash: cd: OLDPWD not set\n  → 아직 직전 폴더가 없어요.\n".into(),
+                        1,
+                    );
+                }
+            },
+            t => t,
+        };
         let cred = self.cred();
         let result = self.path(target).and_then(|p| {
             let n = self.fs.get(&p, &cred)?;
@@ -355,14 +503,19 @@ impl Session {
         });
         match result {
             Ok(p) => {
-                self.cwd = p;
-                CmdOut::default()
+                self.prev = Some(std::mem::replace(&mut self.cwd, p));
+                // `cd -`는 간 곳을 알려 준다.
+                CmdOut::ok(if back {
+                    format!("{target}\n")
+                } else {
+                    String::new()
+                })
             }
             Err(e) => CmdOut::fail(errline("bash: cd", target, &e), 1),
         }
     }
 
-    fn long_line(&self, rows: &[(String, &Node)]) -> String {
+    fn long_line(&self, rows: &[(String, &Node)], short: bool) -> String {
         let cells: Vec<[String; 5]> = rows
             .iter()
             .map(|(_, n)| {
@@ -379,7 +532,11 @@ impl Session {
                     self.acc
                         .group_name(n.gid)
                         .map_or(n.gid.to_string(), str::to_string),
-                    n.size().to_string(),
+                    if short {
+                        human(n.size())
+                    } else {
+                        n.size().to_string()
+                    },
                 ]
             })
             .collect();
@@ -396,11 +553,13 @@ impl Session {
     }
 
     fn cmd_ls(&self, args: &[String]) -> CmdOut {
-        let (fl, mut ops) = match flags("ls", args, "la") {
+        let (fl, mut ops) = match flags("ls", args, "lahRr1d") {
             Ok(x) => x,
             Err(e) => return CmdOut::fail(e, 2),
         };
         let (long, all) = (fl.contains('l'), fl.contains('a'));
+        let (short, deep) = (fl.contains('h'), fl.contains('R'));
+        let (reverse, itself) = (fl.contains('r'), fl.contains('d'));
         if ops.is_empty() {
             ops.push(".".into());
         }
@@ -412,8 +571,8 @@ impl Session {
                 .path(op)
                 .and_then(|p| Ok((self.fs.get(&p, &cred)?.is_dir(), p)))
             {
-                Ok((true, p)) => dirs.push((op, p)),
-                Ok((false, p)) => files.push((op, p)),
+                Ok((true, p)) if !itself => dirs.push((op.clone(), p)),
+                Ok((_, p)) => files.push((op, p)),
                 Err(e) => {
                     err.push_str(&errline("ls", &format!("cannot access '{op}'"), &e));
                     code = 2;
@@ -422,7 +581,7 @@ impl Session {
         }
         let render = |rows: Vec<(String, &Node)>| {
             if long {
-                self.long_line(&rows)
+                self.long_line(&rows, short)
             } else {
                 rows.iter().map(|(n, _)| format!("{n}\n")).collect()
             }
@@ -431,8 +590,19 @@ impl Session {
             .iter()
             .filter_map(|(op, p)| Some(((*op).clone(), self.fs.get(p, &cred).ok()?)))
             .collect();
+        let mut rows = rows;
+        if reverse {
+            rows.reverse();
+        }
         out.push_str(&render(rows));
-        for (i, (op, p)) in dirs.iter().enumerate() {
+        let headers = ops.len() > 1 || deep;
+        // 스택이라 뒤에서부터 꺼낸다.
+        dirs.reverse();
+        while let Some((op, p)) = dirs.pop() {
+            if full(&out, self.limits.max_output) {
+                break;
+            }
+            let p = &p;
             let list = match self.fs.list(p, &cred) {
                 Ok(l) => l,
                 Err(e) => {
@@ -441,8 +611,8 @@ impl Session {
                     continue;
                 }
             };
-            if ops.len() > 1 {
-                if !out.is_empty() || i > 0 {
+            if headers {
+                if !out.is_empty() {
                     out.push('\n');
                 }
                 out.push_str(&format!("{op}:\n"));
@@ -460,7 +630,16 @@ impl Session {
                 .map(|(n, node)| (n.clone(), node))
                 .collect();
             kids.sort_by_key(|(n, _)| (n.trim_start_matches('.').to_lowercase(), n.clone()));
+            if deep {
+                dirs.extend(kids.iter().rev().filter(|(_, n)| n.is_dir()).map(|(n, _)| {
+                    let label = format!("{}/{n}", op.trim_end_matches('/'));
+                    (label, [p.clone(), vec![n.clone()]].concat())
+                }));
+            }
             rows.extend(kids);
+            if reverse {
+                rows.reverse();
+            }
             out.push_str(&render(rows));
         }
         CmdOut {
@@ -472,13 +651,22 @@ impl Session {
     }
 
     fn cmd_cat(&self, args: &[String], stdin: Option<&str>) -> CmdOut {
-        let (_, ops) = match flags("cat", args, "") {
+        let (fl, ops) = match flags("cat", args, "n") {
             Ok(x) => x,
             Err(e) => return CmdOut::fail(e, 1),
         };
+        let number = |s: &str| -> String {
+            if !fl.contains('n') {
+                return s.to_string();
+            }
+            s.split_inclusive('\n')
+                .enumerate()
+                .map(|(i, l)| format!("{:>6}\t{l}", i + 1))
+                .collect()
+        };
         if ops.is_empty() {
             return match stdin {
-                Some(s) => CmdOut::ok(s.to_string()),
+                Some(s) => CmdOut::ok(number(s)),
                 None => CmdOut::fail("cat: 파일 이름을 적어 주세요. 예: cat memo.txt\n".into(), 1),
             };
         }
@@ -497,7 +685,7 @@ impl Session {
             }
         }
         CmdOut {
-            out,
+            out: number(&out),
             err,
             code,
             clear: false,
@@ -505,7 +693,7 @@ impl Session {
     }
 
     fn cmd_mkdir(&mut self, args: &[String]) -> CmdOut {
-        let (fl, ops) = match flags("mkdir", args, "p") {
+        let (fl, ops) = match flags("mkdir", args, "pv") {
             Ok(x) => x,
             Err(e) => return CmdOut::fail(e, 1),
         };
@@ -516,16 +704,26 @@ impl Session {
             );
         }
         let (cred, gid) = (self.cred(), self.gid());
-        let mut err = String::new();
+        let (mut out, mut err) = (String::new(), String::new());
+        let created = |out: &mut String, name: &str| {
+            if fl.contains('v') {
+                out.push_str(&format!("mkdir: created directory '{name}'\n"));
+            }
+        };
         for op in &ops {
             let res = self.path(op).and_then(|p| {
                 if !fl.contains('p') {
-                    return self.fs.mkdir(&p, &cred, gid);
+                    self.fs.mkdir(&p, &cred, gid)?;
+                    created(&mut out, op);
+                    return Ok(());
                 }
                 for end in 1..=p.len() {
                     match self.fs.mkdir(&p[..end], &cred, gid) {
                         Err(Errno::Exist) if self.fs.get(&p[..end], &cred)?.is_dir() => {}
-                        r => r?,
+                        r => {
+                            r?;
+                            created(&mut out, &vfs::display(&p[..end]));
+                        }
                     }
                 }
                 Ok(())
@@ -540,14 +738,15 @@ impl Session {
             }
         }
         CmdOut {
+            out,
             code: i32::from(!err.is_empty()),
             err,
-            ..CmdOut::default()
+            clear: false,
         }
     }
 
     fn cmd_touch(&mut self, args: &[String]) -> CmdOut {
-        let (_, ops) = match flags("touch", args, "") {
+        let (fl, ops) = match flags("touch", args, "c") {
             Ok(x) => x,
             Err(e) => return CmdOut::fail(e, 1),
         };
@@ -562,6 +761,7 @@ impl Session {
         for op in &ops {
             let res = self.path(op).and_then(|p| match self.fs.get(&p, &cred) {
                 Ok(_) => Ok(()),
+                Err(Errno::NoEnt) if fl.contains('c') => Ok(()),
                 Err(Errno::NoEnt) => self.fs.write(&p, "", true, &cred, gid),
                 Err(e) => Err(e),
             });
@@ -582,11 +782,13 @@ impl Session {
     }
 
     fn cmd_rm(&mut self, args: &[String]) -> CmdOut {
-        let (fl, ops) = match flags("rm", args, "rRf") {
+        let (fl, ops) = match flags("rm", args, "rRfidv") {
             Ok(x) => x,
             Err(e) => return CmdOut::fail(e, 1),
         };
-        let (recursive, force) = (fl.contains(['r', 'R']), fl.contains('f'));
+        // -i와 -f는 나중에 적은 쪽이 이긴다.
+        let last = fl.chars().rfind(|c| matches!(c, 'i' | 'f'));
+        let (recursive, force) = (fl.contains(['r', 'R']), last == Some('f'));
         if ops.is_empty() {
             return if force {
                 CmdOut::default()
@@ -595,9 +797,10 @@ impl Session {
             };
         }
         let cred = self.cred();
-        let mut err = String::new();
+        let (mut out, mut err) = (String::new(), String::new());
         for op in &ops {
             let what = format!("cannot remove '{op}'");
+            let mut removed = Vec::new();
             let res = self.path(op).and_then(|p| {
                 if p.is_empty() {
                     return Err(Errno::Other(
@@ -611,8 +814,23 @@ impl Session {
                         "지금 있는 폴더(또는 그 위 폴더)는 지울 수 없어요. cd로 다른 곳에 가서 지우세요.",
                     ));
                 }
-                if self.fs.get(&p, &cred)?.is_dir() && !recursive {
-                    return Err(Errno::IsDir);
+                let n = self.fs.get(&p, &cred)?;
+                if n.is_dir() && !recursive {
+                    if !fl.contains('d') {
+                        return Err(Errno::IsDir);
+                    }
+                    if matches!(&n.data, Data::Dir(ch) if !ch.is_empty()) {
+                        return Err(Errno::NotEmpty);
+                    }
+                }
+                if last == Some('i') {
+                    return Err(Errno::Other(
+                        "-i asks before removing; not removed",
+                        "이 실습은 되묻는 질문에 답을 받을 수 없어 지우지 않았어요. 지우려면 -i를 빼고 다시 치세요.",
+                    ));
+                }
+                if fl.contains('v') {
+                    removed = self.walk("rm", op, p.clone(), &mut String::new());
                 }
                 self.fs.remove(&p, &cred)
             });
@@ -623,19 +841,25 @@ impl Session {
                     err.push_str("  → 폴더를 지우려면 rm -r를 쓰세요.\n");
                 }
                 Err(e) => err.push_str(&errline("rm", &what, &e)),
-                Ok(()) => {}
+                Ok(()) => {
+                    for (name, _, dir) in removed.iter().rev() {
+                        let kind = if *dir { "directory " } else { "" };
+                        out.push_str(&format!("removed {kind}'{name}'\n"));
+                    }
+                }
             }
         }
         CmdOut {
+            out,
             code: i32::from(!err.is_empty()),
             err,
-            ..CmdOut::default()
+            clear: false,
         }
     }
 
     fn cmd_cp_mv(&mut self, is_mv: bool, args: &[String]) -> CmdOut {
         let cmd = if is_mv { "mv" } else { "cp" };
-        let (fl, ops) = match flags(cmd, args, if is_mv { "" } else { "rR" }) {
+        let (fl, ops) = match flags(cmd, args, if is_mv { "infv" } else { "rRinfv" }) {
             Ok(x) => x,
             Err(e) => return CmdOut::fail(e, 1),
         };
@@ -660,7 +884,9 @@ impl Session {
                 1,
             );
         }
-        let mut err = String::new();
+        // -i, -n, -f는 나중에 적은 쪽이 이긴다.
+        let last = fl.chars().rfind(|c| matches!(c, 'i' | 'n' | 'f'));
+        let (mut out, mut err) = (String::new(), String::new());
         for src_arg in sources {
             let what = format!(
                 "cannot {} '{src_arg}' to '{dest_arg}'",
@@ -672,6 +898,22 @@ impl Session {
                     (true, None) => return Err(Errno::Acces),
                     (false, _) => dest.clone(),
                 };
+                let exists = self.fs.get(&target, &cred).is_ok_and(|n| !n.is_dir());
+                if exists && matches!(last, Some('i' | 'n')) {
+                    self.fs.get(&src, &cred)?;
+                    return match last {
+                        Some('n') => Ok(()),
+                        _ => Err(Errno::Other(
+                            "-i asks before overwriting; not overwritten",
+                            "이 실습은 되묻는 질문에 답을 받을 수 없어 덮어쓰지 않았어요. 덮어쓰려면 -i를 빼고 다시 치세요.",
+                        )),
+                    };
+                }
+                let shown = match (dest_is_dir, src.last()) {
+                    (true, Some(name)) => format!("{}/{name}", dest_arg.trim_end_matches('/')),
+                    _ => dest_arg.clone(),
+                };
+                let verbose = fl.contains('v');
                 if is_mv {
                     if self.holds_cwd(&src) {
                         return Err(Errno::Other(
@@ -679,7 +921,11 @@ impl Session {
                             "지금 있는 폴더(또는 그 위 폴더)는 옮길 수 없어요.",
                         ));
                     }
-                    self.fs.rename(&src, &target, &cred)
+                    self.fs.rename(&src, &target, &cred)?;
+                    if verbose {
+                        out.push_str(&format!("renamed '{src_arg}' -> '{shown}'\n"));
+                    }
+                    Ok(())
                 } else {
                     if self.fs.get(&src, &cred)?.is_dir() && !fl.contains(['r', 'R']) {
                         return Err(Errno::Other(
@@ -687,7 +933,14 @@ impl Session {
                             "폴더를 복사하려면 cp -r를 쓰세요.",
                         ));
                     }
-                    self.fs.copy(&src, &target, &cred, gid)
+                    self.fs.copy(&src, &target, &cred, gid)?;
+                    if verbose {
+                        for (name, ..) in self.walk(cmd, src_arg, src, &mut String::new()) {
+                            let rest = &name[src_arg.trim_end_matches('/').len().min(name.len())..];
+                            out.push_str(&format!("'{name}' -> '{shown}{rest}'\n"));
+                        }
+                    }
+                    Ok(())
                 }
             });
             if let Err(e) = res {
@@ -700,14 +953,30 @@ impl Session {
             }
         }
         CmdOut {
+            out,
             code: i32::from(!err.is_empty()),
             err,
-            ..CmdOut::default()
+            clear: false,
         }
     }
 
     fn cmd_chmod(&mut self, args: &[String]) -> CmdOut {
-        // 모드가 `-w`처럼 `-`로 시작할 수 있어 옵션 처리를 하지 않는다.
+        // 모드가 `-w`처럼 `-`로 시작할 수 있어 `flags`를 쓰지 않는다.
+        let (mut args, mut recursive, mut verbose) = (args, false, false);
+        while let Some((a, tail)) = args.split_first() {
+            let Some(fl) = a.strip_prefix('-').filter(|f| !f.is_empty()) else {
+                break;
+            };
+            if fl.chars().all(|c| "Rv".contains(c)) {
+                recursive |= fl.contains('R');
+                verbose |= fl.contains('v');
+                args = tail;
+            } else if fl.chars().all(|c| "rwxugoa,+-=".contains(c)) {
+                break;
+            } else {
+                return CmdOut::fail(unsupported_opt("chmod", a, "Rv"), 1);
+            }
+        }
         let Some((spec, ops)) = args.split_first().filter(|(_, o)| !o.is_empty()) else {
             return CmdOut::fail(
                 "chmod: 모드와 파일을 적어 주세요. 예: chmod 600 memo.txt, chmod u+x run.sh\n"
@@ -715,37 +984,60 @@ impl Session {
                 1,
             );
         };
+        if apply_mode(spec, 0).is_none() {
+            return CmdOut::fail(
+                format!(
+                    "chmod: invalid mode: '{spec}'\n  → 숫자 3자리(예: 644, 755) 또는 u+x, go-w, a=r 같은 형식으로 적어 주세요.\n"
+                ),
+                1,
+            );
+        }
         let cred = self.cred();
-        let mut err = String::new();
+        let (mut out, mut err) = (String::new(), String::new());
         for op in ops {
-            let res = self.path(op).and_then(|p| {
-                let cur = self.fs.get(&p, &cred)?.mode;
-                match apply_mode(spec, cur) {
-                    Some(m) => self.fs.set_mode(&p, m, &cred),
-                    None => Err(Errno::Other("invalid mode", "")),
+            let mut stack = match self.path(op) {
+                Ok(p) => vec![(op.clone(), p)],
+                Err(e) => {
+                    err.push_str(&errline("chmod", op, &e));
+                    continue;
                 }
-            });
-            match res {
-                Err(Errno::Other("invalid mode", _)) => {
-                    return CmdOut::fail(
-                        format!(
-                            "chmod: invalid mode: '{spec}'\n  → 숫자 3자리(예: 644, 755) 또는 u+x, go-w, a=r 같은 형식으로 적어 주세요.\n"
-                        ),
-                        1,
-                    );
+            };
+            // 폴더를 먼저 바꾸고 그 안으로 들어간다(실제 chmod -R과 같다).
+            while let Some((name, p)) = stack.pop() {
+                let res = self.fs.get(&p, &cred).map(|n| n.mode).and_then(|cur| {
+                    let new = apply_mode(spec, cur).unwrap_or(cur);
+                    self.fs.set_mode(&p, new, &cred)?;
+                    Ok((cur, new))
+                });
+                match res {
+                    Ok((cur, new)) if verbose => out.push_str(&if cur == new {
+                        format!("mode of '{name}' retained as {new:04o}\n")
+                    } else {
+                        format!("mode of '{name}' changed from {cur:04o} to {new:04o}\n")
+                    }),
+                    Ok(_) => {}
+                    Err(e) => {
+                        let what = format!("changing permissions of '{name}'");
+                        err.push_str(&errline("chmod", &what, &e));
+                    }
                 }
-                Err(e) => err.push_str(&errline(
-                    "chmod",
-                    &format!("changing permissions of '{op}'"),
-                    &e,
-                )),
-                Ok(()) => {}
+                if !recursive || !self.fs.get(&p, &cred).is_ok_and(Node::is_dir) {
+                    continue;
+                }
+                match self.fs.list(&p, &cred) {
+                    Ok(kids) => stack.extend(kids.keys().rev().map(|k| {
+                        let child = [p.clone(), vec![k.clone()]].concat();
+                        (format!("{}/{k}", name.trim_end_matches('/')), child)
+                    })),
+                    Err(e) => err.push_str(&errline("chmod", &name, &e)),
+                }
             }
         }
         CmdOut {
+            out,
             code: i32::from(!err.is_empty()),
             err,
-            ..CmdOut::default()
+            clear: false,
         }
     }
 
@@ -776,8 +1068,46 @@ impl Session {
         Ok(v)
     }
 
+    /// `grep -r`의 입력: 폴더는 속의 파일 전부로 바꾼다.
+    fn tree_inputs(&self, ops: &[String], err: &mut String) -> Vec<(String, String)> {
+        let cred = self.cred();
+        let here = [".".to_string()];
+        // 대상을 안 적으면 지금 폴더이고, 이름 앞에 `./`를 붙이지 않는다.
+        let (ops, bare) = if ops.is_empty() {
+            (&here[..], true)
+        } else {
+            (ops, false)
+        };
+        let mut v = Vec::new();
+        for op in ops {
+            let found = match self.path(op) {
+                Ok(p) => self.walk("grep", op, p, err),
+                Err(e) => {
+                    err.push_str(&errline("grep", op, &e));
+                    continue;
+                }
+            };
+            for (name, p, dir) in found {
+                if dir {
+                    continue;
+                }
+                match self.fs.read(&p, &cred) {
+                    Ok(t) => {
+                        let name = match name.strip_prefix("./") {
+                            Some(rest) if bare => rest.to_string(),
+                            _ => name,
+                        };
+                        v.push((name, t.to_string()));
+                    }
+                    Err(e) => err.push_str(&errline("grep", &name, &e)),
+                }
+            }
+        }
+        v
+    }
+
     fn cmd_grep(&self, args: &[String], stdin: Option<&str>) -> CmdOut {
-        let (fl, ops) = match flags("grep", args, "inv") {
+        let (fl, ops) = match flags("grep", args, "invcrRwolhF") {
             Ok(x) => x,
             Err(e) => return CmdOut::fail(e, 2),
         };
@@ -787,36 +1117,66 @@ impl Session {
                 2,
             );
         };
-        let (ci, number, invert) = (fl.contains('i'), fl.contains('n'), fl.contains('v'));
+        let has = |c: char| fl.contains(c);
+        let recursive = fl.contains(['r', 'R']);
         let mut err = String::new();
-        let inputs = match self.inputs("grep", files, stdin, &mut err) {
-            Ok(i) => i,
-            Err(e) => return CmdOut::fail(e, 2),
-        };
-        let needle = if ci {
-            pattern.to_lowercase()
+        let inputs = if recursive && (!files.is_empty() || stdin.is_none()) {
+            self.tree_inputs(files, &mut err)
         } else {
-            pattern.clone()
+            match self.inputs("grep", files, stdin, &mut err) {
+                Ok(i) => i,
+                Err(e) => return CmdOut::fail(e, 2),
+            }
         };
+        // -r로 파일 하나를 콕 집었을 때만 이름을 붙이지 않는다.
+        let from_dir = recursive
+            && inputs
+                .first()
+                .is_some_and(|(name, _)| files.first() != Some(name));
+        let named = !has('h') && (inputs.len() > 1 || from_dir);
+        let needle: Vec<char> = pattern.chars().collect();
         let (mut out, mut matched) = (String::new(), false);
         for (name, text) in &inputs {
+            let prefix = if named {
+                format!("{name}:")
+            } else {
+                String::new()
+            };
+            let mut count = 0;
             for (i, line) in text.lines().enumerate() {
-                let hit = if ci {
-                    line.to_lowercase().contains(&needle)
-                } else {
-                    line.contains(&needle)
-                };
-                if hit != invert {
-                    matched = true;
-                    if inputs.len() > 1 {
-                        out.push_str(&format!("{name}:"));
-                    }
-                    if number {
-                        out.push_str(&format!("{}:", i + 1));
-                    }
-                    out.push_str(line);
-                    out.push('\n');
+                let found = matches_in(line, &needle, has('i'), has('w'));
+                if found.is_empty() != has('v') {
+                    continue;
                 }
+                matched = true;
+                count += 1;
+                if has('c') || has('l') {
+                    continue;
+                }
+                let number = if has('n') {
+                    format!("{}:", i + 1)
+                } else {
+                    String::new()
+                };
+                if !has('o') {
+                    out.push_str(&format!("{prefix}{number}{line}\n"));
+                } else if !has('v') {
+                    for (from, to) in found.into_iter().filter(|(a, b)| a < b) {
+                        out.push_str(&format!("{prefix}{number}{}\n", &line[from..to]));
+                    }
+                }
+            }
+            if has('l') {
+                if count > 0 {
+                    let name = if name.is_empty() {
+                        "(standard input)"
+                    } else {
+                        name
+                    };
+                    out.push_str(&format!("{name}\n"));
+                }
+            } else if has('c') {
+                out.push_str(&format!("{prefix}{count}\n"));
             }
             if full(&out, self.limits.max_output) {
                 break;
@@ -837,13 +1197,19 @@ impl Session {
 
     fn cmd_head_tail(&self, head: bool, args: &[String], stdin: Option<&str>) -> CmdOut {
         let cmd = if head { "head" } else { "tail" };
-        let (n, rest) = match count_arg(cmd, args) {
+        let (take, rest) = match count_arg(cmd, args) {
             Ok(x) => x,
             Err(e) => return CmdOut::fail(e, 1),
         };
         let (_, files) = match flags(cmd, &rest, "") {
             Ok(x) => x,
-            Err(e) => return CmdOut::fail(e, 1),
+            Err(_) => {
+                let opt = rest
+                    .iter()
+                    .find(|a| a.starts_with('-'))
+                    .map_or("-", String::as_str);
+                return CmdOut::fail(unsupported_opt(cmd, opt, "nc"), 1);
+            }
         };
         let mut err = String::new();
         let inputs = match self.inputs(cmd, &files, stdin, &mut err) {
@@ -858,11 +1224,22 @@ impl Session {
                     if i > 0 { "\n" } else { "" }
                 ));
             }
+            if let Take::Bytes(n) = take {
+                let b = text.as_bytes();
+                let part = if head {
+                    &b[..n.min(b.len())]
+                } else {
+                    &b[b.len().saturating_sub(n)..]
+                };
+                out.push_str(&String::from_utf8_lossy(part));
+                continue;
+            }
             let lines: Vec<_> = text.lines().collect();
-            let part = if head {
-                &lines[..n.min(lines.len())]
-            } else {
-                &lines[lines.len().saturating_sub(n)..]
+            let part = match take {
+                Take::Lines(n) if head => &lines[..n.min(lines.len())],
+                Take::Lines(n) => &lines[lines.len().saturating_sub(n)..],
+                Take::From(n) => &lines[n.saturating_sub(1).min(lines.len())..],
+                Take::Bytes(_) => unreachable!("위에서 처리"),
             };
             part.iter().for_each(|l| {
                 out.push_str(l);
@@ -878,7 +1255,7 @@ impl Session {
     }
 
     fn cmd_wc(&self, args: &[String], stdin: Option<&str>) -> CmdOut {
-        let (fl, files) = match flags("wc", args, "lwc") {
+        let (fl, files) = match flags("wc", args, "lwcm") {
             Ok(x) => x,
             Err(e) => return CmdOut::fail(e, 1),
         };
@@ -888,13 +1265,14 @@ impl Session {
             Err(e) => return CmdOut::fail(e, 1),
         };
         let all = fl.is_empty();
-        let pick = |c: char| all || fl.contains(c);
+        let pick = |c: char| if all { c != 'm' } else { fl.contains(c) };
         let mut rows: Vec<(Vec<usize>, String)> = inputs
             .iter()
             .map(|(name, t)| {
                 let counts = [
                     ('l', t.matches('\n').count()),
                     ('w', t.split_whitespace().count()),
+                    ('m', t.chars().count()),
                     ('c', t.len()),
                 ];
                 (
