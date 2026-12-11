@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { vi } from "vitest";
+import { ko } from "@/i18n/ko";
 import * as api from "@/lib/api";
 import { useJustCleared } from "@/lib/justCleared";
 import { overview } from "@/test/fixtures";
@@ -123,6 +124,7 @@ test("힌트는 3단계까지 열리고, 완료하면 해설과 새 카드를 �
       result: {
         assisted: true,
         secs: 75,
+        commands: ["ls", "cat"],
         line: "흥.",
         explain: ["하나", "둘", "셋"],
         saveFailed: false,
@@ -130,16 +132,19 @@ test("힌트는 3단계까지 열리고, 완료하면 해설과 새 카드를 �
     }),
   );
   expect(screen.getByRole("heading", { name: "도움받아 완료" })).toBeInTheDocument();
-  expect(screen.getByTestId("hoodman-success")).toHaveTextContent("흥.");
+  expect(ko.mission.clearLines).toContain(screen.getByTestId("hoodman-success").textContent);
   expect(screen.getByRole("heading", { name: "카드 a" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "다음 미션" })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "다음 미션" })).toBeNull();
 
   const dialog = screen.getByRole("dialog", { name: "STAGE 01 CLEAR" });
   expect(dialog).toHaveTextContent("1분 15초");
   expect(dialog).toHaveTextContent("3개");
-  expect(dialog).toHaveTextContent("개념 도감에 등록됨");
+  expect(dialog).toHaveTextContent("개념 도감에 등록됨: 카드 a");
+  expect([...dialog.querySelectorAll("code")].map((c) => c.textContent)).toEqual(["ls", "cat"]);
   expect(useJustCleared.getState().id).toBe("a");
   fireEvent.keyDown(dialog, { key: "Escape" });
+  expect(dialog).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "닫기" }));
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
@@ -187,6 +192,7 @@ test("보스: 힌트 없이 확인으로만 채점한다. 실패하면 멘트, �
     result: {
       assisted: false,
       secs: 1,
+      commands: [],
       line: "흥.",
       explain: ["하나", "둘", "셋"],
       saveFailed: false,

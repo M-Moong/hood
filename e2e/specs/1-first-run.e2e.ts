@@ -36,9 +36,6 @@ describe("첫 실행", () => {
     );
     for (const cmd of ["whoami", "ls", "cat welcome.txt"]) await run(cmd);
     await expect($("h2=혼자 완료")).toBeDisplayed();
-    await expect($('[data-testid="hoodman-success"]')).toHaveText(
-      expect.stringContaining("우연이겠지"),
-    );
     await closeResult();
     await shot("mission-success");
   });

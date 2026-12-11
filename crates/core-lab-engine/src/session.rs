@@ -103,6 +103,11 @@ impl Session {
         self.hints.len()
     }
 
+    /// 마지막 줄에서 성공한 명령 이름.
+    pub fn ran(&self) -> impl Iterator<Item = &str> {
+        self.ran.iter().map(|(name, _)| name.as_str())
+    }
+
     /// 명령 한 줄을 실행한다. 어떤 입력이든 패닉하지 않고 안내 문장을 돌려준다.
     pub fn run(&mut self, line: &str) -> Output {
         let msg = |t: String| Output {

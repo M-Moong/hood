@@ -154,6 +154,7 @@ function MissionView({ missionId }: { missionId: string }) {
     setAsking(false);
     focusTerminal();
   };
+  // 결과 창은 버튼으로만 닫는다.
   const closeSummary = () => {
     setSummary(false);
     focusTerminal();
@@ -225,6 +226,8 @@ function MissionView({ missionId }: { missionId: string }) {
       useJustCleared.setState({ id: missionId });
       const lines = ko.mission.clearLines;
       const quip = lines[Math.floor(Math.random() * lines.length)]!;
+      // 왼쪽 HoodMan 칸과 터미널이 같은 한마디를 한다.
+      setResult({ ...r.result, line: quip });
       return { ...r, cleared: { quip, done: () => setSummary(true) } };
     } catch {
       setLost(true);
@@ -334,15 +337,17 @@ function MissionView({ missionId }: { missionId: string }) {
                       : ko.track.status[result.assisted ? "assisted" : "solo"]}
                   </h2>
                   <div className="mb-3 flex flex-wrap gap-2">
-                    {next ? (
-                      <Button asChild>
-                        <Link to={`/missions/${next.id}`}>{ko.mission.next}</Link>
-                      </Button>
-                    ) : (
-                      <Button asChild>
-                        <Link to="/missions">{ko.mission.toList}</Link>
-                      </Button>
-                    )}
+                    {/* 일반 스테이지는 결과 창이 다음으로 보낸다. */}
+                    {boss &&
+                      (next ? (
+                        <Button asChild>
+                          <Link to={`/missions/${next.id}`}>{ko.mission.next}</Link>
+                        </Button>
+                      ) : (
+                        <Button asChild>
+                          <Link to="/missions">{ko.mission.toList}</Link>
+                        </Button>
+                      ))}
                     <Button variant="outline" onClick={() => reset.mutate()}>
                       {ko.mission.again}
                     </Button>
@@ -585,12 +590,8 @@ function MissionView({ missionId }: { missionId: string }) {
               ref={(el) => el?.showModal()}
               aria-labelledby="stage-clear"
               className="m-auto w-[22rem] rounded-lg border border-accent bg-panel p-4 text-primary break-keep backdrop:bg-bg/60"
-              onKeyDown={(e) => {
-                if (e.key !== "Escape") return;
-                e.preventDefault();
-                closeSummary();
-              }}
-              onClose={closeSummary}
+              onKeyDown={(e) => e.key === "Escape" && e.preventDefault()}
+              onCancel={(e) => e.preventDefault()}
             >
               <h2 id="stage-clear" className="mb-3 text-[1.125rem] font-bold text-accent-hover">
                 {ko.mission.resultTitle(gate)}
@@ -601,21 +602,25 @@ function MissionView({ missionId }: { missionId: string }) {
                 <dt className="text-muted">{ko.mission.resultHints}</dt>
                 <dd>{ko.mission.hintCount(hints.length)}</dd>
               </dl>
+              <h3 className="font-semibold">{ko.mission.resultCommands}</h3>
+              <ul className="mt-1 mb-3 flex flex-wrap gap-1.5">
+                {result.commands.map((c) => (
+                  <li key={c}>
+                    <code className="rounded border border-border bg-raised px-1.5 py-0.5 font-mono">
+                      {c}
+                    </code>
+                  </li>
+                ))}
+              </ul>
               {result.saveFailed ? (
                 <p role="alert" className="mb-3 text-danger">
                   {ko.mission.saveError}
                 </p>
               ) : (
                 info && (
-                  <div className="mb-3">
-                    <h3 className="font-semibold">{ko.mission.resultCards}</h3>
-                    <ul className="list-disc pl-5">
-                      {info.cards.map((c) => (
-                        <li key={c.id}>{c.title}</li>
-                      ))}
-                    </ul>
-                    <p className="mt-1 text-success">{ko.mission.resultCardsAdded}</p>
-                  </div>
+                  <p className="mb-3 text-success">
+                    {ko.mission.resultCardsAdded(info.cards.map((c) => c.title).join(", "))}
+                  </p>
                 )
               )}
               {/* 첫 버튼이 포커스를 받아 Enter의 기본이 된다. */}
@@ -627,6 +632,9 @@ function MissionView({ missionId }: { missionId: string }) {
                 )}
                 <Button variant="outline" onClick={() => void navigate("/progress")}>
                   {ko.mission.toProgress}
+                </Button>
+                <Button variant="ghost" className="mr-auto" onClick={closeSummary}>
+                  {ko.mission.close}
                 </Button>
               </div>
             </dialog>

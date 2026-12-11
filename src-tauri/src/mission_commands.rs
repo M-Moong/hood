@@ -37,6 +37,8 @@ struct Run {
     hints: Vec<u8>,
     /// 지금까지 실행한 입력 줄.
     lines: Vec<String>,
+    /// 성공한 명령 이름(처음 쓴 순서, 중복 없음).
+    used: Vec<String>,
     /// 보스를 격파했다: 이후 입력은 채점도 저장도 하지 않는다.
     cleared: bool,
     /// 걸린 시간 = 저장해 둔 `spent` + `since`부터.
@@ -99,6 +101,16 @@ fn code(e: EnvError) -> String {
         tracing::error!(error = %inner, "미션 정의 오류");
     }
     e.code().to_string()
+}
+
+/// 방금 실행한 줄의 명령 이름을 `used`에 보탠다.
+fn note_used(env: &mut LabEnv, session: &str, used: &mut Vec<String>) -> Result<(), String> {
+    for name in env.shell(session).map_err(code)?.ran() {
+        if !used.iter().any(|u| u == name) {
+            used.push(name.to_string());
+        }
+    }
+    Ok(())
 }
 
 fn run_of<'a>(run: &'a mut Option<Run>, session: &str) -> Result<&'a mut Run, String> {
@@ -169,6 +181,8 @@ pub struct LogEntry {
 pub struct MissionResult {
     assisted: bool,
     secs: u64,
+    /// 이 스테이지에서 실제로 쓴 명령.
+    commands: Vec<String>,
     line: String,
     explain: Vec<String>,
     /// 끝냈는데 진행도를 저장하지 못했다.
@@ -278,6 +292,7 @@ fn begin(missions: &MissionState, inner: &mut Inner, v: View) -> Result<MissionS
         done: v.goals.clone(),
         hints: vec![0; m.goals.len()],
         lines: Vec::new(),
+        used: Vec::new(),
         cleared: false,
         spent: Duration::ZERO,
         since: Instant::now(),
@@ -328,11 +343,13 @@ fn start(
     let mut prompt = started.prompt.clone();
     let mut done = started.done.clone();
     let mut log = Vec::new();
+    let mut used = Vec::new();
     for line in &saved.lines {
         let Ok(r) = inner.env.input(&session, line) else {
             break;
         };
         done = r.goals;
+        note_used(&mut inner.env, &session, &mut used)?;
         log.push(LogEntry {
             prompt: std::mem::replace(&mut prompt, r.prompt),
             line: line.clone(),
@@ -357,6 +374,7 @@ fn start(
     let run = run_of(&mut inner.run, &session)?;
     run.done = done.clone();
     run.hints = saved.hints.clone();
+    run.used = used;
     run.lines = saved.lines;
     run.spent = Duration::from_millis(saved.ms);
     started.hints = saved
@@ -390,7 +408,9 @@ fn input(
 ) -> Result<MissionReply, String> {
     let mut inner = missions.lock();
     let r = inner.env.input(session, line).map_err(code)?;
-    let run = run_of(&mut inner.run, session)?;
+    let Inner { env, run } = &mut *inner;
+    let run = run_of(run, session)?;
+    note_used(env, session, &mut run.used)?;
     let m = missions.mission(&run.mission)?;
     if m.placement {
         let mut game_over = false;
@@ -442,6 +462,7 @@ fn input(
         MissionResult {
             assisted,
             secs,
+            commands: run.used.clone(),
             line: line.clone(),
             explain: m.success.explain.clone(),
             save_failed,
@@ -508,6 +529,7 @@ fn check(app: &AppState, missions: &MissionState, session: &str) -> Result<Check
             result: MissionResult {
                 assisted: false,
                 secs: run.elapsed().as_secs(),
+                commands: run.used.clone(),
                 line: m.success.line.clone(),
                 explain: m.success.explain.clone(),
                 save_failed,
@@ -734,6 +756,7 @@ mod tests {
         assert!(!s.resumed);
         input(&app, &ms, &s.session, "whoami").unwrap();
         input(&app, &ms, &s.session, "touch made").unwrap();
+        input(&app, &ms, &s.session, "sl").unwrap();
         for _ in 0..3 {
             hint(&app, &ms, &s.session).unwrap();
         }
@@ -741,7 +764,7 @@ mod tests {
         let again = start(&app, &ms, FIRST).unwrap();
         assert!(again.resumed);
         assert_eq!(again.done, [true, false, false]);
-        assert_eq!(again.log.len(), 2);
+        assert_eq!(again.log.len(), 3);
         assert_eq!(again.log[0].line, "whoami");
         assert_eq!(again.hints.len(), 3);
         assert!(
@@ -752,7 +775,9 @@ mod tests {
         );
         // 이어 받아도 정답을 본 기록은 남는다.
         let r = input(&app, &ms, &again.session, "cat welcome.txt").unwrap();
-        assert!(r.result.unwrap().assisted);
+        let result = r.result.unwrap();
+        assert!(result.assisted);
+        assert_eq!(result.commands, ["whoami", "touch", "ls", "cat"]);
         // 끝낸 미션은 처음부터.
         let done = start(&app, &ms, FIRST).unwrap();
         assert!(!done.resumed);

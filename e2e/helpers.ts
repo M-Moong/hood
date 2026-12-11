@@ -70,10 +70,10 @@ export async function send(line: string) {
   await browser.keys([Key.Enter]);
 }
 
-/** 스테이지 클리어 결과 창을 닫는다(Esc). */
+/** 스테이지 클리어 결과 창을 닫는다. */
 export async function closeResult() {
   await $("dialog").waitForExist({ timeout: 10_000 });
-  await browser.keys([Key.Escape]);
+  await $("button=닫기").click();
   await $("dialog").waitForExist({ reverse: true });
 }
 
