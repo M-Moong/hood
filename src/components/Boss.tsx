@@ -79,12 +79,6 @@ function Door({
   );
 }
 
-/**
- * 카드 보기의 도전·클리어 시안. 오너가 하나를 고르면 나머지는 지운다.
- * tower: 인물이 블록 위로 솟는다. side: 오른쪽에 서서 위아래로 넘친다. silhouette: 블록 뒤에 깔리고 눈만 빛난다.
- */
-const BOSS_VARIANT: "tower" | "side" | "silhouette" = "tower";
-
 /** 카드 보기 블록의 자리. 세 상태가 같아야 상태가 바뀔 때 카드가 흔들리지 않는다. */
 const block = "mt-7 h-[84px] shrink-0 rounded-md";
 
@@ -147,18 +141,6 @@ function useFirstStamp(boss: Mission, completions: Completion[]) {
   return at !== undefined && at !== seen;
 }
 
-const Stamp = ({ slam, className }: { slam: boolean; className?: string }) => (
-  <span
-    className={cn(
-      "-rotate-12 rounded border-2 border-success bg-panel/85 px-2 text-[0.875rem] font-black tracking-widest text-success",
-      slam && "stamp-slam",
-      className,
-    )}
-  >
-    {ko.chapter.clear}
-  </span>
-);
-
 const challengeButton =
   "rounded-md bg-accent-solid px-6 py-1 font-semibold text-white group-hover:bg-accent-solid-hover";
 
@@ -200,16 +182,6 @@ export function BossBlock({ track, boss, status, completions }: Props) {
     );
   }
 
-  const label = (
-    <span className="min-w-0 [text-shadow:0_0_4px_var(--bg),0_0_8px_var(--bg)]">
-      <Label className="text-accent-hover" />
-      {name && <span className="block text-[1.125rem] leading-tight font-bold">{name}</span>}
-    </span>
-  );
-  const button = !beaten && (
-    <span className={cn(challengeButton, "px-5")}>{ko.chapter.challenge}</span>
-  );
-
   return (
     <Link
       to={`/missions/${boss.id}`}
@@ -222,70 +194,53 @@ export function BossBlock({ track, boss, status, completions }: Props) {
       {/* 격파하면 이 층(인물·이름·테두리)만 흐려진다. 도장은 밖에 있다. */}
       <span
         className={cn(
-          "absolute inset-0 rounded-md border-2 border-accent shadow-[0_10px_22px_-8px] shadow-accent/60",
-          BOSS_VARIANT === "side"
-            ? "bg-[radial-gradient(75%_130%_at_85%_40%,#e5383b66,transparent)]"
-            : "bg-[radial-gradient(90%_70%_at_50%_100%,#e5383b40,transparent)]",
+          "absolute inset-0 rounded-md border-2 border-accent bg-[radial-gradient(75%_130%_at_85%_40%,#e5383b66,transparent)] shadow-[0_10px_22px_-8px] shadow-accent/60",
           beaten && "opacity-40",
         )}
       >
         <Figure id={track.id} />
-        {BOSS_VARIANT === "side" ? (
-          <span className="absolute inset-y-0 left-2.5 flex flex-col items-start justify-center gap-1">
-            {label}
-            {button}
+        <span className="absolute inset-y-0 left-2.5 flex flex-col items-start justify-center gap-1">
+          <span className="[text-shadow:0_0_4px_var(--bg),0_0_8px_var(--bg)]">
+            <Label className="text-accent-hover" />
+            {name && <span className="block text-[1.125rem] leading-tight font-bold">{name}</span>}
           </span>
-        ) : (
-          <span className="absolute inset-x-2 bottom-1 flex items-end justify-between gap-2">
-            {label}
-            {button}
-          </span>
-        )}
-      </span>
-      {beaten && (
-        <span className="pointer-events-none absolute inset-0 z-20 grid place-items-center">
-          <span className="relative w-[70%] -rotate-12">
-            <RubberStamp className={cn("block w-full", slam && "stamp-slam")} />
-            {/* 찍히는 순간 잠깐 퍼지는 잉크. */}
-            {slam && (
-              <RubberStamp
-                aria-hidden
-                className="stamp-bleed absolute inset-0 w-full opacity-0 blur-[3px]"
-              />
-            )}
-          </span>
+          {!beaten && <span className={cn(challengeButton, "px-5")}>{ko.chapter.challenge}</span>}
         </span>
-      )}
+      </span>
+      {beaten && <StampMark slam={slam} className="w-[70%]" />}
     </Link>
   );
 }
 
-/** 보스 블록의 인물. 위로 넘친 부분은 STAGE 목록(z-10) 뒤로 간다. */
+/** 블록 오른쪽에 선 인물. 위로만 넘치고(STAGE 목록 z-10 뒤), 아래는 블록 아래 테두리에서 끝난다. */
 function Figure({ id }: { id: string }) {
-  if (!bossIcons[id]) return <Icon id={id} className="absolute -top-4 right-3 size-12" />;
-  const base = "pointer-events-none absolute max-w-none";
-  if (BOSS_VARIANT === "silhouette") {
-    return (
-      <span className="absolute inset-0 overflow-hidden rounded-sm">
-        <img
-          src={`/${id === "terminal" ? "hoodinal" : id}-silhouette.svg`}
-          alt=""
-          className={cn(base, "-top-[63px] left-1/2 w-[160px] -translate-x-1/2")}
-        />
-      </span>
-    );
-  }
+  const src = bossIcons[id];
+  if (!src) return <Icon id={id} className="absolute -top-4 right-3 size-12" />;
   return (
     <img
-      src={bossIcons[id].replace(".svg", "-cutout.svg")}
+      src={src.replace(".svg", "-cutout.svg")}
       alt=""
-      className={cn(
-        base,
-        BOSS_VARIANT === "tower"
-          ? "bottom-0 left-1/2 h-[172px] -translate-x-1/2 opacity-95"
-          : "-right-2.5 -bottom-2.5 h-[142px] drop-shadow-[-6px_0_10px_#e5383b80]",
-      )}
+      // clip-path: 붉은 그림자가 아래 테두리 밖으로 번지지 않게 한다.
+      className="pointer-events-none absolute -right-2.5 bottom-0 h-[132px] max-w-none drop-shadow-[-6px_0_10px_#e5383b80] [clip-path:inset(-50px_-50px_0_-50px)]"
     />
+  );
+}
+
+/** 격파 도장. 가운데에 겹쳐 찍고, 처음 볼 때만 내려와 찍힌다. */
+function StampMark({ slam, className }: { slam: boolean; className: string }) {
+  return (
+    <span className="pointer-events-none absolute inset-0 z-20 grid place-items-center">
+      <span className={cn("relative -rotate-12", className)}>
+        <RubberStamp className={cn("block w-full", slam && "stamp-slam")} />
+        {/* 찍히는 순간 잠깐 퍼지는 잉크. */}
+        {slam && (
+          <RubberStamp
+            aria-hidden
+            className="stamp-bleed absolute inset-0 w-full opacity-0 blur-[3px]"
+          />
+        )}
+      </span>
+    </span>
   );
 }
 
@@ -337,7 +292,7 @@ export function BossNode({ track, boss, status, completions }: Props) {
             shut
               ? "size-14 border-border bg-bg/60"
               : beaten
-                ? "size-12 border-success bg-panel"
+                ? "size-12 border-accent bg-panel"
                 : "size-12 border-accent bg-panel shadow-[0_0_18px_0] shadow-accent/60",
           )}
         />
@@ -360,14 +315,7 @@ export function BossNode({ track, boss, status, completions }: Props) {
       ) : (
         <>
           {name && <span className="text-[1rem] font-bold">{name}</span>}
-          {beaten ? (
-            <>
-              <Stamp slam={slam} className="mt-1.5" />
-              <span className="mt-1 text-[0.6875rem] text-secondary">{ko.mission.bossCleared}</span>
-            </>
-          ) : (
-            <span className={cn("mt-1.5", challengeButton)}>{ko.chapter.challenge}</span>
-          )}
+          {!beaten && <span className={cn("mt-1.5", challengeButton)}>{ko.chapter.challenge}</span>}
         </>
       )}
     </>
@@ -382,11 +330,18 @@ export function BossNode({ track, boss, status, completions }: Props) {
       to={`/missions/${boss.id}`}
       className={cn(
         box,
-        "group rounded-md transition-transform hover:-translate-y-[3px]",
+        "group relative rounded-md transition-transform hover:-translate-y-[3px]",
         slam && "stamp-shake",
       )}
     >
-      {body}
+      {beaten ? (
+        <>
+          <span className="flex w-full flex-col items-center opacity-40">{body}</span>
+          <StampMark slam={slam} className="w-full" />
+        </>
+      ) : (
+        body
+      )}
     </Link>
   );
 }
