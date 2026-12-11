@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, House, Settings, SquareTerminal, TrendingUp } from "lucide-react";
+import { BookOpen, House, Settings, SquareTerminal } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useRef } from "react";
-import { NavLink, Outlet, useLocation } from "react-router";
+import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { ko } from "@/i18n/ko";
 import { getAppInfo } from "@/lib/api";
+import { findMission, stageNumber, useMissions } from "@/lib/missions";
 import { useApplySettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +15,6 @@ const items: Item[] = [
   { to: "/", label: ko.nav.home, short: ko.navShort.home, icon: House },
   { to: "/missions", label: ko.nav.missions, short: ko.navShort.missions, icon: SquareTerminal },
   { to: "/codex", label: ko.nav.codex, short: ko.navShort.codex, icon: BookOpen },
-  { to: "/progress", label: ko.nav.progress, short: ko.navShort.progress, icon: TrendingUp },
   { to: "/settings", label: ko.nav.settings, short: ko.navShort.settings, icon: Settings },
 ];
 
@@ -79,7 +79,11 @@ export function Layout() {
           <span aria-hidden className="text-muted">
             /
           </span>
-          <span className="truncate font-semibold text-primary">{here?.label}</span>
+          {inMission ? (
+            <MissionCrumb id={pathname.slice("/missions/".length)} />
+          ) : (
+            <span className="truncate font-semibold text-primary">{here?.label}</span>
+          )}
         </div>
         <main
           id="main"
@@ -96,8 +100,8 @@ export function Layout() {
             <div
               className={cn(
                 "mx-auto w-full",
-                // 진행 화면은 창 크기에 맞춘다(폭 제한 없음, 높이 채움).
-                pathname === "/progress" ? "h-full" : "max-w-[90rem]",
+                // 미션 지도는 창 크기에 맞춘다(폭 제한 없음, 높이 채움).
+                pathname === "/missions" ? "h-full" : "max-w-[90rem]",
               )}
             >
               <Outlet />
@@ -106,5 +110,29 @@ export function Layout() {
         </main>
       </div>
     </div>
+  );
+}
+
+/** 플레이 중 상단 경로: 지도로 가는 "미션" 링크와 지금 스테이지. */
+function MissionCrumb({ id }: { id: string }) {
+  const { data } = useMissions();
+  const stage = data && stageNumber(data, id);
+  const label = stage
+    ? ko.mission.stage(stage)
+    : data && findMission(data, id)?.placement && ko.mission.boss;
+  return (
+    <>
+      <Link to="/missions" className="shrink-0 text-secondary hover:text-primary hover:underline">
+        {ko.nav.missions}
+      </Link>
+      {label && (
+        <>
+          <span aria-hidden className="text-muted">
+            /
+          </span>
+          <span className="truncate font-semibold text-primary">{label}</span>
+        </>
+      )}
+    </>
   );
 }

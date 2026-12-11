@@ -178,6 +178,7 @@ export function BossBlock(props: Props) {
         role="group"
         aria-label={[ko.mission.boss, !opening && ko.track.status.locked].filter(Boolean).join(" ")}
         aria-disabled
+        title={opening ? undefined : ko.track.placementNote}
         className={cn(
           "flex cursor-default flex-col items-center border-2 border-border text-muted select-none",
           block,
@@ -336,7 +337,11 @@ export function BossNode(props: Props) {
   );
   const box = "flex flex-col items-center px-1 py-2 text-center";
   return shut ? (
-    <div className={cn(box, "cursor-default select-none")} aria-disabled>
+    <div
+      className={cn(box, "cursor-default select-none")}
+      aria-disabled
+      title={opening ? undefined : ko.track.placementNote}
+    >
       {body}
     </div>
   ) : (

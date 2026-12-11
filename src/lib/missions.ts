@@ -41,3 +41,11 @@ export function nextMission({ tracks, completions }: Overview) {
 export function findMission(overview: Overview, id: string): Mission | undefined {
   return overview.tracks.flatMap((t) => t.missions).find((m) => m.id === id);
 }
+
+/** 트랙 안 순서(1부터). 보스와 없는 미션은 0. */
+export function stageNumber({ tracks }: Overview, id: string) {
+  const i = tracks
+    .map((t) => t.missions.filter((m) => !m.placement).findIndex((m) => m.id === id))
+    .find((i) => i >= 0);
+  return (i ?? -1) + 1;
+}

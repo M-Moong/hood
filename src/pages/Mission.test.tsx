@@ -216,7 +216,7 @@ test("보스: 힌트 없이 확인으로만 채점한다. 실패하면 멘트, �
   await click("채점");
   expect(screen.getByRole("heading", { name: "혼자 격파" })).toBeInTheDocument();
   expect(document.querySelectorAll("li .lucide-check")).toHaveLength(2);
-  expect(screen.getByRole("link", { name: "진행도로" })).toHaveAttribute("href", "/progress");
+  expect(screen.getByRole("link", { name: "미션" })).toHaveAttribute("href", "/missions");
   expect(screen.queryByRole("link", { name: "다음 미션" })).toBeNull();
 });
 

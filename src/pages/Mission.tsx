@@ -20,7 +20,7 @@ import {
   type MissionStarted,
 } from "@/lib/api";
 import { useJustCleared } from "@/lib/justCleared";
-import { findMission, nextMission, useMissions } from "@/lib/missions";
+import { findMission, nextMission, stageNumber, useMissions } from "@/lib/missions";
 import { terminalFontSize, useSettings } from "@/lib/settings";
 import { HollowCheck } from "@/components/HollowCheck";
 import { cn } from "@/lib/utils";
@@ -195,11 +195,7 @@ function MissionView({ missionId }: { missionId: string }) {
   const next = overview && nextMission(overview)?.mission;
   const track = overview?.tracks.find((t) => t.missions.some((m) => m.id === missionId));
   const bossName = track && ko.chapter.boss[track.id];
-  // 트랙 안 순서(보스는 순서에 없다).
-  const gate =
-    (overview?.tracks
-      .map((t) => t.missions.filter((m) => !m.placement).findIndex((m) => m.id === missionId))
-      .find((i) => i >= 0) ?? -1) + 1;
+  const gate = overview ? stageNumber(overview, missionId) : 0;
   const current = done.findIndex((d) => !d);
   const shown = hints.filter((h) => h.goal === current);
 
@@ -365,7 +361,7 @@ function MissionView({ missionId }: { missionId: string }) {
                     {/* 일반 스테이지는 결과 창이 다음으로 보낸다. */}
                     {boss && (
                       <Button asChild>
-                        <Link to="/progress">{ko.mission.toProgress}</Link>
+                        <Link to="/missions">{ko.nav.missions}</Link>
                       </Button>
                     )}
                     <Button variant="outline" onClick={() => reset.mutate()}>

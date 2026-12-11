@@ -5,10 +5,9 @@ export const ko = {
     home: "홈",
     missions: "미션",
     codex: "개념 도감",
-    progress: "진행도",
     settings: "설정",
   },
-  navShort: { home: "홈", missions: "미션", codex: "도감", progress: "진행", settings: "설정" },
+  navShort: { home: "홈", missions: "미션", codex: "도감", settings: "설정" },
   common: {
     loading: "불러오는 중…",
     loadError: "불러오지 못했습니다.",
@@ -32,8 +31,6 @@ export const ko = {
     placementNote: "STAGE를 모두 깨면 열려요.",
     progress: (title: string) => `${title} 챕터 진행`,
     count: (done: number, total: number) => `${done}/${total}`,
-    /** 끝낸 보스의 상태 글자. */
-    beaten: "격파",
     status: {
       solo: "완료",
       assisted: "훈수 받음",
@@ -134,8 +131,6 @@ export const ko = {
     cardsCount: (n: number) => `${n}장`,
     explain: "방금 한 일과 왜 됐는지",
     newCards: "개념 도감에 추가됨",
-    toList: "미션 목록",
-    toProgress: "진행도로",
     again: "다시 도전",
     reset: "다시하기",
     resetConfirm: "바꾼 파일과 열어 본 힌트가 처음으로 돌아갑니다. 다시 시작할까요?",

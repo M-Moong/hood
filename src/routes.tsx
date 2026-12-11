@@ -1,9 +1,8 @@
-import type { RouteObject } from "react-router";
+import { Navigate, type RouteObject } from "react-router";
 import { Layout } from "./components/Layout";
 import { Codex } from "./pages/Codex";
 import { Home } from "./pages/Home";
 import { Missions } from "./pages/Missions";
-import { Progress } from "./pages/Progress";
 import { Settings } from "./pages/Settings";
 
 export const routes: RouteObject[] = [
@@ -18,7 +17,7 @@ export const routes: RouteObject[] = [
         lazy: async () => ({ Component: (await import("./pages/Mission")).Mission }),
       },
       { path: "codex", element: <Codex /> },
-      { path: "progress", element: <Progress /> },
+      { path: "progress", element: <Navigate to="/missions" replace /> },
       { path: "settings", element: <Settings /> },
     ],
   },
