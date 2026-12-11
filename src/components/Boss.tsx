@@ -160,7 +160,7 @@ export function BossBlock({ track, boss, status, completions }: Props) {
         aria-label={[ko.mission.boss, !opening && ko.track.status.locked].filter(Boolean).join(" ")}
         aria-disabled
         className={cn(
-          "mt-7 flex shrink-0 cursor-default flex-col items-center rounded-md border-2 border-border pb-1 text-muted select-none",
+          "mt-7 flex shrink-0 cursor-default flex-col items-center rounded-md border-2 border-border pb-[3px] text-muted select-none",
           shutBg,
         )}
       >
@@ -171,7 +171,8 @@ export function BossBlock({ track, boss, status, completions }: Props) {
           <Pillars className="-scale-x-100" />
           <span className={mist} />
         </span>
-        <Label />
+        {/* relative: 안개 위에 그린다. 왼쪽 여백은 마지막 글자 뒤 자간만큼 맞춘다. */}
+        <Label className="relative mt-[3px] pl-[0.22em] text-[0.875rem] leading-[14px] font-semibold tracking-[0.22em] [text-shadow:0_0_4px_var(--bg)]" />
       </div>
     );
   }
