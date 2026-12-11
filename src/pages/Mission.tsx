@@ -125,6 +125,8 @@ function MissionView({ missionId }: { missionId: string }) {
     mutationFn: () => checkMission(mission!.session),
     onSuccess: (c) => {
       if (c.type === "cleared") {
+        // 채점 응답에는 목표 상태가 없다. 통과는 모두 달성이라는 뜻이다.
+        setDone((prev) => prev.map(() => true));
         setResult(c.result);
         setReaction(null);
         void client.invalidateQueries({ queryKey: ["missions"] });
@@ -320,7 +322,11 @@ function MissionView({ missionId }: { missionId: string }) {
                       : ko.track.status[result.assisted ? "assisted" : "solo"]}
                   </h2>
                   <div className="mb-3 flex flex-wrap gap-2">
-                    {next ? (
+                    {boss ? (
+                      <Button asChild>
+                        <Link to="/progress">{ko.mission.toProgress}</Link>
+                      </Button>
+                    ) : next ? (
                       <Button asChild>
                         <Link to={`/missions/${next.id}`}>{ko.mission.next}</Link>
                       </Button>
@@ -599,7 +605,8 @@ function GameOver(props: { retry: () => void; pending: boolean; failed: boolean 
       <h2
         ref={heading}
         tabIndex={-1}
-        className="font-mono text-[2.5rem] font-bold tracking-widest text-accent-hover"
+        // 화면 읽기용 포커스라 윤곽선은 숨긴다. index.css의 :focus-visible이 이기지 않게 `!`.
+        className="font-mono text-[2.5rem] font-bold tracking-widest text-accent-hover outline-none!"
       >
         {ko.mission.gameOver}
       </h2>

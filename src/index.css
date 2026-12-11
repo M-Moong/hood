@@ -38,8 +38,6 @@
   --warning: #e0a63a;
   --danger: #ff7b7d;
   --info: #5aa9e6;
-  /* 격파한 보스 테두리. */
-  --gold: #b39a62;
   color-scheme: dark;
 }
 
@@ -61,7 +59,6 @@
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-info: var(--info);
-  --color-gold: var(--gold);
   --radius-md: 6px;
   --font-sans: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -93,6 +90,42 @@ body {
 @keyframes door-open {
   to {
     transform: rotateY(var(--turn));
+  }
+}
+
+/* 격파를 처음 볼 때: 도장이 0.35초에 내려와 찍히고 작게 튄다. 찍히는 순간 블록이 흔들린다. */
+.stamp-slam {
+  animation: stamp-slam 0.45s both;
+}
+@keyframes stamp-slam {
+  0% {
+    opacity: 0;
+    scale: 1.6;
+    transform: translateY(-14px);
+    animation-timing-function: ease-out;
+  }
+  78% {
+    opacity: 1;
+    scale: 1;
+    transform: none;
+  }
+  89% {
+    scale: 1.08;
+  }
+}
+/* transform만 쓴다: hover의 translate와 겹치지 않는다. */
+.stamp-shake {
+  animation: stamp-shake 0.15s 0.35s;
+}
+@keyframes stamp-shake {
+  25% {
+    transform: translate(1px, 2px);
+  }
+  50% {
+    transform: translate(-1px, -1px);
+  }
+  75% {
+    transform: translate(1px, 0);
   }
 }
 

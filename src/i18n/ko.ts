@@ -103,6 +103,7 @@ export const ko = {
     newCards: "개념 도감에 추가됨",
     next: "다음 미션",
     toList: "미션 목록",
+    toProgress: "진행도로",
     again: "다시 도전",
     reset: "처음부터 다시",
     resetConfirm: "바꾼 파일과 열어 본 힌트가 처음으로 돌아갑니다. 다시 시작할까요?",

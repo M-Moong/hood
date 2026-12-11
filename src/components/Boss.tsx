@@ -127,10 +127,22 @@ const Label = ({ className }: { className?: string }) => (
   </span>
 );
 
-const Stamp = ({ className }: { className?: string }) => (
+/** 격파를 처음 보는 화면에서만 true. 완료 시각을 적어 두어 전체 초기화 뒤에는 다시 찍는다. */
+function useFirstStamp(boss: Mission, completions: Completion[]) {
+  const key = `hood.stamp.${boss.id}`;
+  const at = completions.find((c) => c.missionId === boss.id)?.at.toString();
+  const [seen] = useState(() => localStorage.getItem(key));
+  useEffect(() => {
+    if (at) localStorage.setItem(key, at);
+  }, [key, at]);
+  return at !== undefined && at !== seen;
+}
+
+const Stamp = ({ slam, className }: { slam: boolean; className?: string }) => (
   <span
     className={cn(
-      "-rotate-12 rounded border-2 border-accent bg-panel/85 px-2 text-[0.875rem] font-black tracking-widest text-accent-hover",
+      "-rotate-12 rounded border-2 border-success bg-panel/85 px-2 text-[0.875rem] font-black tracking-widest text-success",
+      slam && "stamp-slam",
       className,
     )}
   >
@@ -152,6 +164,7 @@ export function BossBlock({ track, boss, status, completions }: Props) {
   const opening = useDoorOpening(track, boss, status, completions);
   const name = ko.chapter.boss[track.id];
   const beaten = status === "solo" || status === "assisted";
+  const slam = useFirstStamp(boss, completions);
 
   if (status === "locked" || opening) {
     return (
@@ -183,8 +196,9 @@ export function BossBlock({ track, boss, status, completions }: Props) {
       className={cn(
         "group relative mt-10 flex shrink-0 flex-col items-center rounded-md border-2 px-3 pt-15 pb-3 transition-transform hover:-translate-y-[3px]",
         beaten
-          ? "border-gold shadow-lg shadow-black/40"
+          ? "border-success shadow-lg shadow-black/40"
           : "border-accent bg-[radial-gradient(90%_70%_at_50%_100%,#e5383b40,transparent)] shadow-[0_10px_22px_-8px] shadow-accent/60",
+        slam && "stamp-shake",
       )}
     >
       {/* 5rem 아이콘의 30%(1.5rem)가 위 테두리 밖으로 나온다. */}
@@ -199,7 +213,7 @@ export function BossBlock({ track, boss, status, completions }: Props) {
       {name && <span className="text-[1.25rem] leading-tight font-bold tracking-wide">{name}</span>}
       {beaten ? (
         <>
-          <Stamp className="mt-2" />
+          <Stamp slam={slam} className="mt-2" />
           <span className="mt-1.5 text-[0.75rem] text-secondary">{ko.mission.bossCleared}</span>
         </>
       ) : (
@@ -215,6 +229,7 @@ export function BossNode({ track, boss, status, completions }: Props) {
   const name = ko.chapter.boss[track.id];
   const beaten = status === "solo" || status === "assisted";
   const shut = status === "locked" || opening;
+  const slam = useFirstStamp(boss, completions);
 
   const body = (
     <>
@@ -225,7 +240,7 @@ export function BossNode({ track, boss, status, completions }: Props) {
             shut
               ? "size-14 border-border bg-bg/60"
               : beaten
-                ? "size-12 border-gold bg-panel"
+                ? "size-12 border-success bg-panel"
                 : "size-12 border-accent bg-panel shadow-[0_0_18px_0] shadow-accent/60",
           )}
         />
@@ -250,7 +265,7 @@ export function BossNode({ track, boss, status, completions }: Props) {
           {name && <span className="text-[1rem] font-bold">{name}</span>}
           {beaten ? (
             <>
-              <Stamp className="mt-1.5" />
+              <Stamp slam={slam} className="mt-1.5" />
               <span className="mt-1 text-[0.6875rem] text-secondary">{ko.mission.bossCleared}</span>
             </>
           ) : (
@@ -268,7 +283,11 @@ export function BossNode({ track, boss, status, completions }: Props) {
   ) : (
     <Link
       to={`/missions/${boss.id}`}
-      className={cn(box, "group rounded-md transition-transform hover:-translate-y-[3px]")}
+      className={cn(
+        box,
+        "group rounded-md transition-transform hover:-translate-y-[3px]",
+        slam && "stamp-shake",
+      )}
     >
       {body}
     </Link>

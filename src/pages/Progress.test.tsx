@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { vi } from "vitest";
 import * as api from "@/lib/api";
@@ -45,7 +45,11 @@ test("보스 문은 스테이지를 다 깬 뒤 처음 볼 때만 열리고 도�
 });
 
 test("격파한 보스에는 CLEAR를 찍고, 준비 중 챕터는 링크가 없다", async () => {
+  localStorage.clear();
   open([["p"]]);
-  expect(await screen.findByText("CLEAR")).toBeInTheDocument();
+  expect(await screen.findByText("CLEAR")).toHaveClass("stamp-slam");
+  cleanup();
+  open([["p"]]);
+  expect(await screen.findByText("CLEAR")).not.toHaveClass("stamp-slam");
   expect(screen.getByRole("region", { name: "로그 읽기" })).toHaveTextContent("준비 중");
 });

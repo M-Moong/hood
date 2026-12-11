@@ -101,6 +101,8 @@ describe("보스 HOODINAL", () => {
     await $("button=확인").click();
     await $("button=채점").click();
     await expect($("h2=혼자 격파")).toBeDisplayed();
+    await expect($$("li .lucide-check")).toBeElementsArrayOfSize(7);
+    await expect($("a=진행도로")).toBeDisplayed();
     await shot("boss-clear");
     await go("미션");
     expect(await trackCount("터미널")).toBe("7/7");

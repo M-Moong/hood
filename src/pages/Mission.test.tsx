@@ -174,6 +174,9 @@ test("보스: 힌트 없이 확인으로만 채점한다. 실패하면 멘트, �
   await click("확인");
   await click("채점");
   expect(screen.getByRole("heading", { name: "혼자 격파" })).toBeInTheDocument();
+  expect(document.querySelectorAll("li .lucide-check")).toHaveLength(2);
+  expect(screen.getByRole("link", { name: "진행도로" })).toHaveAttribute("href", "/progress");
+  expect(screen.queryByRole("link", { name: "다음 미션" })).toBeNull();
 });
 
 test("보스: 되돌릴 수 없는 실수는 게임오버, 처음부터 다시 한다", async () => {
