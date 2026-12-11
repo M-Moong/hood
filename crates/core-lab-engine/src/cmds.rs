@@ -86,9 +86,12 @@ pub(crate) const ROOT_DENIED: [&str; 3] = [
     "크크, 맨 앞에 / 붙이면 최상위 폴더부터라는 것도 몰랐냐? 지금 폴더에 둘 거면 / 를 빼라, 햇병아리.",
 ];
 
-/// 쓰기 대상에서 난 오류. `/`로 시작하는 경로가 거부되면 루트 경로를 짚는다.
+/// 쓰기 대상에서 난 오류. `/이름`처럼 최상위 바로 아래가 거부되면 루트 경로를 짚는다.
 pub(crate) fn write_errline(cmd: &str, what: &str, dest: &str, e: &Errno) -> String {
-    if *e != Errno::Acces || !dest.starts_with('/') {
+    let top = dest
+        .strip_prefix('/')
+        .is_some_and(|d| !d.trim_end_matches('/').contains('/'));
+    if *e != Errno::Acces || !top {
         return errline(cmd, what, e);
     }
     let pick = RandomState::new().hash_one(dest) as usize % ROOT_DENIED.len();
