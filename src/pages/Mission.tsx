@@ -22,6 +22,7 @@ import {
 import { useJustCleared } from "@/lib/justCleared";
 import { findMission, nextMission, useMissions } from "@/lib/missions";
 import { terminalFontSize, useSettings } from "@/lib/settings";
+import { HollowCheck } from "@/components/HollowCheck";
 import { cn } from "@/lib/utils";
 
 /** 같은 목표에서 오류 난 명령이 이만큼 쌓이면 힌트를 권한다. */
@@ -340,8 +341,19 @@ function MissionView({ missionId }: { missionId: string }) {
               </div>
 
               {result && (
-                <section className="mt-3 rounded-md border border-success p-3">
-                  <h2 className="mb-2 text-[1rem] font-semibold text-success">
+                <section
+                  className={cn(
+                    "mt-3 rounded-md border p-3",
+                    result.assisted ? "border-sage" : "border-success",
+                  )}
+                >
+                  <h2
+                    className={cn(
+                      "mb-2 text-[1rem] font-semibold",
+                      result.assisted ? "text-sage" : "text-success",
+                    )}
+                  >
+                    {result.assisted && <HollowCheck className="mr-1 inline size-4" />}
                     {boss
                       ? ko.mission.bossCleared
                       : ko.track.status[result.assisted ? "assisted" : "solo"]}

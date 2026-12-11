@@ -24,7 +24,7 @@
 | surface | 보라빛 검정 계열 3~4단계(bg / panel / raised / overlay), 낮은 채도 |
 | accent | 진홍 `#e5383b` 주 강조(버튼, 포커스 링, 진행도), hover/active는 명도 단계 |
 | text | primary / secondary / muted, 본문은 AA 이상 |
-| semantic | success / warning / danger / info — 초록은 success 용도로만 제한, 화면 주조색 금지 |
+| semantic | success / warning / danger / info — 초록은 success 용도로만 제한, 화면 주조색 금지. 훈수 받음은 sage(채도 낮춘 초록) + 속 빈 체크 |
 | border | 낮은 대비 1px 구분선 |
 | 타이포 | UI: 한국어 가독성 좋은 산세리프(시스템 폰트 우선), 코드: 모노스페이스; 고밀도 스케일(12/13/14/16) |
 | spacing/radius | 4px 그리드, radius 소(4~6px) |

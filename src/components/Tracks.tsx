@@ -4,18 +4,19 @@ import { ProgressBar } from "@/components/ProgressBar";
 import { ko } from "@/i18n/ko";
 import type { Overview } from "@/lib/api";
 import { trackState, type Status } from "@/lib/missions";
+import { HollowCheck } from "@/components/HollowCheck";
 import { cn } from "@/lib/utils";
 
 const icons = {
   solo: Check,
-  assisted: Check,
+  assisted: HollowCheck,
   skipped: SkipForward,
   open: SquareTerminal,
   locked: Lock,
 };
 const tone: Record<Status, string> = {
   solo: "text-success",
-  assisted: "text-warning",
+  assisted: "text-sage",
   skipped: "text-muted",
   open: "text-primary",
   locked: "text-muted",

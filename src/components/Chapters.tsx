@@ -6,20 +6,21 @@ import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
 import type { Mission, Overview, Track } from "@/lib/api";
 import { nextMission, trackState, type Status } from "@/lib/missions";
+import { HollowCheck } from "@/components/HollowCheck";
 import { cn } from "@/lib/utils";
 
 // 진행 화면의 두 보기. 상태는 trackState가 준 값을 그대로 보여 주기만 한다(해금 규칙은 여기 없다).
 
 const icons = {
   solo: Check,
-  assisted: Check,
+  assisted: HollowCheck,
   skipped: SkipForward,
   open: SquareTerminal,
   locked: Lock,
 };
 const tone: Record<Status, string> = {
   solo: "text-success",
-  assisted: "text-warning",
+  assisted: "text-sage",
   skipped: "text-muted",
   open: "text-primary",
   locked: "text-muted",
