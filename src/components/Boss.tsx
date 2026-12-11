@@ -194,7 +194,7 @@ export function BossBlock({ track, boss, status, completions }: Props) {
       {/* 격파하면 이 층(인물·이름·테두리)만 흐려진다. 도장은 밖에 있다. */}
       <span
         className={cn(
-          "absolute inset-0 rounded-md border-2 border-accent bg-[radial-gradient(75%_130%_at_85%_40%,#e5383b66,transparent)] shadow-[0_10px_22px_-8px] shadow-accent/60",
+          "@container absolute inset-0 rounded-md border-2 border-accent bg-[radial-gradient(75%_130%_at_85%_40%,#e5383b66,transparent)] shadow-[0_10px_22px_-8px] shadow-accent/60",
           beaten && "opacity-40",
         )}
       >
@@ -220,8 +220,9 @@ function Figure({ id }: { id: string }) {
     <img
       src={src.replace(".svg", "-cutout.svg")}
       alt=""
+      // 블록이 좁으면 줄인다: 이름 끝(약 6.5rem)과 외곽선(이미지 왼쪽에서 폭의 1/8) 사이 8px 이상.
       // clip-path: 붉은 그림자가 아래 테두리 밖으로 번지지 않게 한다.
-      className="pointer-events-none absolute right-1 bottom-0 h-[122px] max-w-none drop-shadow-[-6px_0_10px_#e5383b80] [clip-path:inset(-50px_-50px_0_-50px)]"
+      className="pointer-events-none absolute right-1 bottom-0 h-[min(122px,calc((100cqw-7.5rem)*1.19))] max-w-none drop-shadow-[-6px_0_10px_#e5383b80] [clip-path:inset(-50px_-50px_0_-50px)]"
     />
   );
 }
