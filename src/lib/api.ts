@@ -5,7 +5,8 @@ export interface AppInfo {
   version: string;
 }
 export interface Settings {
-  fontSize: "small" | "medium" | "large" | "xlarge" | "xxlarge";
+  /** 화면 배율(%). */
+  zoom: number;
   progressView: "cards" | "path";
 }
 

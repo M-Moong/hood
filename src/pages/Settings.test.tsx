@@ -7,7 +7,6 @@ import { Settings } from "./Settings";
 vi.mock("@/lib/api");
 
 function open() {
-  vi.mocked(api.getSettings).mockResolvedValue({ fontSize: "medium", progressView: "cards" });
   vi.mocked(api.checkUpdate).mockResolvedValue(null);
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -16,11 +15,11 @@ function open() {
   );
 }
 
-test("설정은 화면 크기·내 데이터·업데이트뿐이다. 테마 항목은 없다(다크 전용)", async () => {
+test("확대는 단축키 안내 한 줄뿐이고 설정 묶음은 내 데이터·업데이트다", async () => {
   open();
-  expect(await screen.findByRole("group", { name: "화면 크기" })).toBeInTheDocument();
-  expect(screen.getAllByRole("group")).toHaveLength(3);
-  expect(screen.queryByText("테마")).not.toBeInTheDocument();
+  expect(screen.getByText("확대·축소: Cmd +/-, 초기화: Cmd 0")).toBeInTheDocument();
+  expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+  expect(screen.getAllByRole("group")).toHaveLength(2);
 });
 
 test("내보내면 저장한 파일 경로를 알려 준다", async () => {

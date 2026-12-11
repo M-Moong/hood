@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { useRef } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { UpdateToast } from "@/components/UpdateToast";
+import { ZoomToast } from "@/components/ZoomToast";
 import { ko } from "@/i18n/ko";
 import { getAppInfo } from "@/lib/api";
 import { findMission, stageNumber, useMissions } from "@/lib/missions";
@@ -20,7 +21,7 @@ const items: Item[] = [
 ];
 
 export function Layout() {
-  useApplySettings();
+  const zoomed = useApplySettings();
   const info = useQuery({ queryKey: ["app_info"], queryFn: getAppInfo });
   const main = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
@@ -112,6 +113,7 @@ export function Layout() {
       </div>
       {/* 설정 화면에는 같은 내용이 있어 겹쳐 띄우지 않는다. */}
       <UpdateToast hidden={pathname === "/settings"} />
+      <ZoomToast changed={zoomed} />
     </div>
   );
 }

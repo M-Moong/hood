@@ -2,7 +2,17 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { $, browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
-import { appPid, go, shot, skipPluginWait, term, terminalReady, trackCount } from "../helpers";
+import {
+  appPid,
+  go,
+  rootFontSize,
+  shot,
+  skipPluginWait,
+  term,
+  terminalReady,
+  trackCount,
+  zoom,
+} from "../helpers";
 
 describe("같은 데이터 폴더로 다시 실행", () => {
   before(skipPluginWait);
@@ -10,6 +20,12 @@ describe("같은 데이터 폴더로 다시 실행", () => {
   it("새 프로세스로 떴다", () => {
     const before = readFileSync(path.join(process.env.HOOD_E2E_DATA_DIR!, "pid"), "utf8");
     expect(appPid()).not.toBe(before);
+  });
+
+  it("화면 배율이 남아 있고 Cmd 0으로 100%가 된다", async () => {
+    await browser.waitUntil(async () => Math.abs((await rootFontSize()) - 17.6) < 0.1);
+    await zoom("0");
+    await browser.waitUntil(async () => (await rootFontSize()) === 16);
   });
 
   it("홈의 이어하기가 다음 미션을 가리키고 진행이 남아 있다", async () => {

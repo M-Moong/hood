@@ -42,17 +42,6 @@ pub enum StoreError {
 
 type Result<T> = std::result::Result<T, StoreError>;
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum FontSize {
-    Small,
-    #[default]
-    Medium,
-    Large,
-    XLarge,
-    XXLarge,
-}
-
 /// 진행 화면 보기: 챕터 카드 / 노드 경로.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -62,13 +51,35 @@ pub enum ProgressView {
     Path,
 }
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Settings {
-    pub font_size: FontSize,
+    /// 화면 배율(%).
+    pub zoom: u16,
     /// 이 필드가 없던 저장값도 읽는다.
     #[serde(default)]
     pub progress_view: ProgressView,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            zoom: 100,
+            progress_view: ProgressView::default(),
+        }
+    }
+}
+
+/// 배율 이전의 다섯 단계 저장값(루트 글꼴 14~22px)을 같은 크기의 배율로 읽는다.
+fn legacy_zoom(font_size: &str) -> Option<u16> {
+    match font_size {
+        "small" => Some(88),
+        "medium" => Some(100),
+        "large" => Some(113),
+        "xlarge" => Some(125),
+        "xxlarge" => Some(138),
+        _ => None,
+    }
 }
 
 /// 미션 하나의 완료 기록. `at`은 처음 완료한 시각(Unix epoch 밀리초).
@@ -212,8 +223,16 @@ impl Store {
         Ok(json
             .and_then(|j| serde_json::from_str::<serde_json::Value>(&j).ok())
             .and_then(|mut v| {
-                v.as_object_mut()?.remove("theme");
-                serde_json::from_value(v).ok()
+                let o = v.as_object_mut()?;
+                o.remove("theme");
+                if let Some(old) = o.remove("fontSize") {
+                    o.insert("zoom".into(), legacy_zoom(old.as_str()?)?.into());
+                }
+                serde_json::from_value::<Settings>(v).ok()
+            })
+            .map(|s| Settings {
+                zoom: s.zoom.clamp(50, 200),
+                ..s
             })
             .unwrap_or_default())
     }
@@ -279,7 +298,7 @@ mod tests {
     }
 
     const LARGE: Settings = Settings {
-        font_size: FontSize::Large,
+        zoom: 113,
         progress_view: ProgressView::Cards,
     };
 
@@ -400,7 +419,7 @@ mod tests {
             serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
         assert_eq!(json["missions"][0]["missionId"], "m-a");
         assert_eq!(json["missions"][0]["assisted"], false);
-        assert_eq!(json["settings"]["fontSize"], "large");
+        assert_eq!(json["settings"]["zoom"], 113);
 
         store.reset().unwrap();
         assert!(store.completions().unwrap().is_empty());

@@ -1,49 +1,54 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { getSettings, setSettings, type Settings } from "./api";
 
 export const useSettings = () => useQuery({ queryKey: ["settings"], queryFn: getSettings });
 
-/** 화면 크기 단계(작은 쪽부터). Cmd(Ctrl) + / − 가 한 칸씩 움직인다. */
-export const zoomSteps: Settings["fontSize"][] = ["small", "medium", "large", "xlarge", "xxlarge"];
-const rootFontSize = { small: 14, medium: 16, large: 18, xlarge: 20, xxlarge: 22 };
+const ZOOM = { min: 50, max: 200, step: 10, initial: 100 };
+const rootPx = (zoom: number) => (16 * zoom) / 100;
 
-/** 터미널 글꼴(px): 화면 크기 설정을 따르되 15px 아래로는 내려가지 않는다. */
-export const terminalFontSize = (size: Settings["fontSize"] = "medium") =>
-  Math.max(15, rootFontSize[size]);
+/** 터미널 글꼴(px): 화면 배율을 따르되 15px 아래로는 내려가지 않는다. */
+export const terminalFontSize = (zoom: number = ZOOM.initial) => Math.max(15, rootPx(zoom));
 
-/** 저장된 화면 크기를 문서에 적용하고 Cmd(Ctrl) + / − / 0 을 받는다. 글자·간격은 모두 rem이다. */
+/**
+ * 저장된 배율을 문서에 적용하고 Cmd(Ctrl) + / − / 0 을 받는다. 글자·간격은 모두 rem이다.
+ * 방금 바꾼 배율을 돌려준다(토스트용). `n`은 누를 때마다 는다.
+ */
 export function useApplySettings() {
   const client = useQueryClient();
   const { data } = useSettings();
-  const save = useMutation({
-    mutationFn: setSettings,
-    onSuccess: (_, values) => client.setQueryData(["settings"], values),
-  });
+  const { mutate } = useMutation({ mutationFn: setSettings });
+  const [changed, setChanged] = useState<{ zoom: number; n: number } | null>(null);
 
   useEffect(() => {
     if (!data) return;
-    document.documentElement.style.fontSize = `${rootFontSize[data.fontSize]}px`;
+    document.documentElement.style.fontSize = `${rootPx(data.zoom)}px`;
   }, [data]);
 
   useEffect(() => {
-    if (!data) return;
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
-      const at = zoomSteps.indexOf(data.fontSize);
-      const next =
+      const step =
         e.key === "+" || e.key === "="
-          ? zoomSteps[Math.min(at + 1, zoomSteps.length - 1)]
+          ? ZOOM.step
           : e.key === "-" || e.key === "_"
-            ? zoomSteps[Math.max(at - 1, 0)]
+            ? -ZOOM.step
             : e.key === "0"
-              ? "medium"
+              ? 0
               : null;
-      if (!next) return;
+      // 연타해도 앞의 값에서 이어가도록 캐시를 바로 읽고 쓴다.
+      const now = client.getQueryData<Settings>(["settings"]);
+      if (step === null || !now) return;
       e.preventDefault();
-      if (next !== data.fontSize) save.mutate({ ...data, fontSize: next });
+      const zoom = step ? Math.min(ZOOM.max, Math.max(ZOOM.min, now.zoom + step)) : ZOOM.initial;
+      setChanged((last) => ({ zoom, n: (last?.n ?? 0) + 1 }));
+      if (zoom === now.zoom) return;
+      client.setQueryData(["settings"], { ...now, zoom });
+      mutate({ ...now, zoom });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [data, save]);
+  }, [client, mutate]);
+
+  return changed;
 }

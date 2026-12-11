@@ -11,7 +11,7 @@ vi.mock("@/lib/api");
 
 function open(done: [string, boolean?][] = []) {
   vi.mocked(api.getMissions).mockResolvedValue(overview(done));
-  vi.mocked(api.getSettings).mockResolvedValue({ fontSize: "medium", progressView: "cards" });
+  vi.mocked(api.getSettings).mockResolvedValue({ zoom: 100, progressView: "cards" });
   vi.mocked(api.setSettings).mockResolvedValue();
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -33,7 +33,7 @@ test("기본은 카드 보기이고, 경로 보기를 고르면 설정에 저장
     "/missions/a",
   );
   expect(vi.mocked(api.setSettings).mock.calls[0]?.[0]).toEqual({
-    fontSize: "medium",
+    zoom: 100,
     progressView: "path",
   });
 });

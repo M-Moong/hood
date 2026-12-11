@@ -10,6 +10,7 @@ import {
   shot,
   skipPluginWait,
   terminalReady,
+  zoom,
 } from "../helpers";
 
 // 버전의 원본은 루트 Cargo.toml 하나다.
@@ -73,6 +74,9 @@ describe("첫 실행", () => {
     await $("a=이어하기").click();
     await terminalReady();
     await run("echo resume-check");
+    await zoom("+"); // 2번에서 재시작 뒤에도 남는지 확인한다.
+    await expect($('[role="status"].fixed')).toHaveText("110%");
+    await browser.pause(300); // 저장이 끝나기를 기다린다.
   });
 
   // 서비스가 앱을 한 번만 띄우므로 프로세스를 끈다. 다음 spec 시작 때 서비스가 같은 데이터 폴더로 다시 띄운다.
