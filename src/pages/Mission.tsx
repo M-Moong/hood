@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Circle, Lightbulb, PanelLeftClose, PanelLeftOpen, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { ConceptCard } from "@/components/ConceptCard";
+import { CardDrawer, ConceptCard } from "@/components/ConceptCard";
 import { Markdown } from "@/components/Markdown";
 import { PanelResizer, usePanelWidth } from "@/components/PanelResizer";
 import { Terminal, type TerminalReply } from "@/components/Terminal";
@@ -525,18 +525,7 @@ function MissionView({ missionId }: { missionId: string }) {
                       </p>
                     )}
 
-                    {info && (
-                      <details className="mt-3">
-                        <summary className="cursor-pointer font-semibold">
-                          {ko.mission.cards}
-                        </summary>
-                        <div className="mt-2 grid gap-2">
-                          {info.cards.map((c) => (
-                            <ConceptCard key={c.id} card={c} />
-                          ))}
-                        </div>
-                      </details>
-                    )}
+                    {info && <CardDrawer cards={info.cards} />}
                   </>
                 )}
               </>
