@@ -21,6 +21,8 @@ pub struct Session {
     pub(crate) uid: u32,
     pub(crate) home: Comps,
     pub(crate) cwd: Comps,
+    /// `cd -`가 돌아갈 직전 폴더.
+    pub(crate) prev: Option<Comps>,
     pub(crate) limits: Limits,
     pub(crate) history: Vec<String>,
     /// 이번 줄에서 성공한 명령 (이름, 인자를 소문자로 이은 글).
@@ -47,6 +49,7 @@ impl Session {
             uid,
             home,
             cwd,
+            prev: None,
             limits,
             history: Vec::new(),
             ran: Vec::new(),
