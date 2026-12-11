@@ -116,6 +116,44 @@ describe("반응형·한글 폭·화면 검수", () => {
     await browser.execute(() => localStorage.removeItem("hood.missionPanelWidth"));
   });
 
+  it("미션 칸이 가장 좁아도 힌트·다시하기는 한 줄이고 캡션은 오른쪽 아래다", async () => {
+    await resize(1280, 800);
+    await go("홈");
+    await go("미션");
+    await $('a[href="/missions/terminal-files"]').click();
+    await terminalReady();
+    await shot("mission-panel");
+    await browser.execute(() => localStorage.setItem("hood.missionPanelWidth", "1"));
+    await go("홈");
+    await go("미션");
+    await $('a[href="/missions/terminal-files"]').click();
+    await terminalReady();
+    // 가장 긴 두 라벨 상태("힌트 더 보기", "힌트 모두 열림")를 모두 잰다.
+    for (const next of ["힌트 더 보기", "정답 보기", "힌트 모두 열림"]) {
+      await expect($(`button=${next}`)).toBeExisting();
+      const row = await browser.execute(() => {
+        const aside = document.querySelector<HTMLElement>("main aside")!;
+        const reset = [...aside.querySelectorAll("button")].find(
+          (b) => b.textContent === "다시하기",
+        )!;
+        const [hint] = reset.parentElement!.querySelectorAll("button");
+        const caption = aside.lastElementChild!.getBoundingClientRect();
+        const box = aside.getBoundingClientRect();
+        return {
+          sameLine: hint!.offsetTop === reset.offsetTop,
+          sameHeight: hint!.offsetHeight === reset.offsetHeight,
+          overflow: reset.getBoundingClientRect().right - box.right,
+          captionGap: box.bottom - caption.bottom,
+        };
+      });
+      expect(row.sameLine && row.sameHeight).toBe(true);
+      expect(row.overflow).toBeLessThanOrEqual(0);
+      expect(Math.abs(row.captionGap)).toBeLessThan(2);
+      if (next !== "힌트 모두 열림") await $(`button=${next}`).click();
+    }
+    await browser.execute(() => localStorage.removeItem("hood.missionPanelWidth"));
+  });
+
   it("Cmd +로 가장 크게 해도 깨지지 않는다", async () => {
     await resize(1024, 768);
     const zoom = (key: string) =>

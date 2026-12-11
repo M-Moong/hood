@@ -116,7 +116,7 @@ test("힌트는 3단계까지 열리고, 완료하면 해설과 새 카드를 �
     await act(async () => fireEvent.click(screen.getByRole("button", { name: label })));
     expect(screen.getByText(text)).toBeInTheDocument();
   }
-  expect(screen.getByRole("button", { name: "힌트를 모두 열었어요" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "힌트 모두 열림" })).toBeDisabled();
 
   await send(
     reply({

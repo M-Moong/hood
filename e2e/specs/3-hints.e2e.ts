@@ -13,7 +13,7 @@ describe("힌트 3단계", () => {
     await $("button=힌트 더 보기").click();
     await $("button=정답 보기").click();
     await expect($('[aria-label="힌트"] pre')).toHaveText("cd ~/Downloads");
-    await expect($("button=힌트를 모두 열었어요")).toBeDisabled();
+    await expect($("button=힌트 모두 열림")).toBeDisabled();
     for (const cmd of ["cd ~/Downloads", "cat .whisper", "cd /tmp"]) await run(cmd);
     await closeResult();
     await expect($("h2=도움받아 완료")).toBeDisplayed();

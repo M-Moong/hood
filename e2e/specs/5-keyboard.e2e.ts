@@ -30,12 +30,12 @@ describe("키보드만으로 조작", () => {
     await terminalReady();
 
     // 터미널에 포커스가 있는 상태에서 Shift+Tab으로 나온다.
-    for (let i = 0; i < 5 && !(await focused()).startsWith("처음부터 다시"); i++)
+    for (let i = 0; i < 5 && !(await focused()).startsWith("다시하기"); i++)
       await browser.keys([Key.Shift, Key.Tab]);
     await browser.keys([Key.Enter]);
     expect(await focused()).toBe("취소");
     await browser.keys([Key.Escape]);
-    await browser.waitUntil(async () => (await focused()) === "처음부터 다시");
+    await browser.waitUntil(async () => (await focused()) === "다시하기");
     await expect($("button=초기화")).not.toExist();
   });
 });

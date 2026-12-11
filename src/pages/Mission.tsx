@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, Circle, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Check, Circle, Lightbulb, PanelLeftClose, PanelLeftOpen, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ConceptCard } from "@/components/ConceptCard";
@@ -439,26 +439,26 @@ function MissionView({ missionId }: { missionId: string }) {
                     )}
                   </>
                 ) : (
-                  <>
-                    <ol aria-live="polite" aria-label={ko.mission.hint} className="mt-3 grid gap-2">
-                      {shown.map((h) => (
-                        <li key={h.level} className="rounded-md border border-warning px-3 py-2">
-                          <span className="mr-2 font-semibold text-warning">
-                            {ko.mission.hintLevels[h.level - 1]}
-                          </span>
-                          {h.level === 3 ? (
-                            <pre className="mt-1 font-mono text-[0.9375rem] break-all whitespace-pre-wrap select-text">
-                              {h.text}
-                            </pre>
-                          ) : (
-                            <Markdown>{h.text}</Markdown>
-                          )}
-                        </li>
-                      ))}
-                    </ol>
+                  <ol aria-live="polite" aria-label={ko.mission.hint} className="mt-3 grid gap-2">
+                    {shown.map((h) => (
+                      <li key={h.level} className="rounded-md border border-warning px-3 py-2">
+                        <span className="mr-2 font-semibold text-warning">
+                          {ko.mission.hintLevels[h.level - 1]}
+                        </span>
+                        {h.level === 3 ? (
+                          <pre className="mt-1 font-mono text-[0.9375rem] break-all whitespace-pre-wrap select-text">
+                            {h.text}
+                          </pre>
+                        ) : (
+                          <Markdown>{h.text}</Markdown>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                <div className="mt-3 flex gap-2 whitespace-nowrap">
+                  {!boss && (
                     <Button
-                      className="mt-2"
-                      variant={nudged && shown.length === 0 ? "default" : "outline"}
                       onClick={(e) => {
                         hint.mutate();
                         // 마우스로 눌렀으면 바로 이어 입력할 수 있게 터미널로 돌아간다(키보드는 제자리).
@@ -467,10 +467,46 @@ function MissionView({ missionId }: { missionId: string }) {
                       }}
                       disabled={hint.isPending || shown.length >= 3}
                     >
+                      <Lightbulb className="size-4" aria-hidden />
                       {shown.length >= 3
                         ? ko.mission.noMoreHints
                         : ko.mission.hintButtons[shown.length]}
                     </Button>
+                  )}
+                  {!confirming && (
+                    <Button
+                      ref={resetTrigger}
+                      variant="outline"
+                      onClick={() => setConfirming(true)}
+                    >
+                      <RotateCcw className="size-4" aria-hidden />
+                      {ko.mission.reset}
+                    </Button>
+                  )}
+                </div>
+                {confirming && (
+                  <div
+                    role="group"
+                    aria-label={ko.mission.reset}
+                    className="mt-2 rounded-md border border-danger p-3"
+                    onKeyDown={(e) => e.key === "Escape" && cancelReset()}
+                  >
+                    <p className="mb-2">
+                      {boss ? ko.mission.bossResetConfirm : ko.mission.resetConfirm}
+                    </p>
+                    <div className="flex gap-2">
+                      {/* 취소에 포커스: Enter 연타로 초기화되지 않게 한다. */}
+                      <Button variant="ghost" autoFocus onClick={cancelReset}>
+                        {ko.mission.cancel}
+                      </Button>
+                      <Button onClick={() => reset.mutate()} disabled={reset.isPending}>
+                        {ko.mission.resetDo}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                {!boss && (
+                  <>
                     {shown.length === 2 && (
                       <p className="mt-1 text-muted">{ko.mission.answerNote}</p>
                     )}
@@ -494,34 +530,6 @@ function MissionView({ missionId }: { missionId: string }) {
                     )}
                   </>
                 )}
-
-                <div className="mt-4">
-                  {confirming ? (
-                    <div
-                      role="group"
-                      aria-label={ko.mission.reset}
-                      className="rounded-md border border-danger p-3"
-                      onKeyDown={(e) => e.key === "Escape" && cancelReset()}
-                    >
-                      <p className="mb-2">
-                        {boss ? ko.mission.bossResetConfirm : ko.mission.resetConfirm}
-                      </p>
-                      <div className="flex gap-2">
-                        {/* 취소에 포커스: Enter 연타로 초기화되지 않게 한다. */}
-                        <Button variant="ghost" autoFocus onClick={cancelReset}>
-                          {ko.mission.cancel}
-                        </Button>
-                        <Button onClick={() => reset.mutate()} disabled={reset.isPending}>
-                          {ko.mission.resetDo}
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <Button ref={resetTrigger} variant="ghost" onClick={() => setConfirming(true)}>
-                      {ko.mission.reset}
-                    </Button>
-                  )}
-                </div>
               </>
             )}
             {reset.isError && (
@@ -529,8 +537,16 @@ function MissionView({ missionId }: { missionId: string }) {
                 {ko.mission.resetError}
               </p>
             )}
-            <p className="mt-3 text-muted">{ko.mission.safety}</p>
           </div>
+          {/* 스크롤 밖: 패널 오른쪽 아래에 고정하는 캡션. */}
+          <p
+            className={cn(
+              "shrink-0 px-4 py-1.5 text-right text-[0.6875rem] break-keep text-muted/70",
+              !open && "hidden",
+            )}
+          >
+            {ko.mission.safety}
+          </p>
         </aside>
 
         {open && <PanelResizer panel={panel} onResize={setWidth} />}
