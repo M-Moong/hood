@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, Circle, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Check, Circle, Info, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useParams } from "react-router";
 import { ConceptCard } from "@/components/ConceptCard";
@@ -516,8 +516,15 @@ function MissionView({ missionId }: { missionId: string }) {
                 {ko.mission.resetError}
               </p>
             )}
-            <p className="mt-3 text-muted">{ko.mission.safety}</p>
           </div>
+
+          {/* 본문과 함께 스크롤되지 않는 참고글. */}
+          {open && (
+            <p className="flex shrink-0 items-start gap-1.5 border-t border-border px-4 py-1.5 text-[0.75rem] break-keep text-muted/70">
+              <Info className="mt-[3px] size-3 shrink-0" aria-hidden />
+              {ko.mission.safety}
+            </p>
+          )}
         </aside>
 
         {open && <PanelResizer panel={panel} onResize={setWidth} />}
