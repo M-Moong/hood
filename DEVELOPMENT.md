@@ -47,9 +47,9 @@ pnpm check:no-e2e          # release 산출물에도 wdio가 없는지 확인
 - 릴리스 절차:
   1. `dev`에서 `pnpm release <x.y.z>`. 버전 수정, `[Unreleased]`를 `## [x.y.z] — 날짜`로 변경, `Cargo.lock` 갱신, `chore: release vX.Y.Z` 커밋. 태그·push는 하지 않는다. 작업 트리가 깨끗해야 한다.
   2. `dev`를 `main`에 합쳐 push한다.
-  3. CI(`.github/workflows/release.yml`)가 감사·검사·빌드를 모두 통과하면 태그 `vX.Y.Z`와 GitHub Release(macOS aarch64 .dmg, Windows x64 설치 파일, 업데이트 파일, `latest.json`)를 만든다. Apple·Windows 코드 서명은 하지 않는다.
+  3. CI(`.github/workflows/release.yml`)가 감사·검사·빌드를 모두 통과하면 태그 `vX.Y.Z`와 GitHub Release(`Hood_macOS.dmg`(aarch64), `Hood_Windows_setup.exe`(x64))를 만들고, 업데이트 파일과 `latest.json`은 GitHub Pages에 올린다. Apple·Windows 코드 서명은 하지 않는다.
 - GitHub Secrets: `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`(위 두 파일의 내용).
-- 설치된 앱은 시작할 때와 6시간마다 `releases/latest/download/latest.json`을 확인한다. 로그인 없이 받으므로 저장소(Release)가 공개여야 동작한다.
+- 설치된 앱은 시작할 때와 6시간마다 `https://m-moong.github.io/hood/latest.json`을 확인한다. 로그인 없이 받으므로 저장소(Release)가 공개여야 동작한다.
 - Actions에서 수동 실행하면 빌드만 하고 설치 파일을 run에 첨부한다.
 - `pnpm audit`가 막으면 예외 여부는 오너가 정한다.
 
