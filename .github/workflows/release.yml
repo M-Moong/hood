@@ -181,7 +181,8 @@ jobs:
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG"
           fi
-          gh release create "$TAG" installers/*.dmg installers/*.exe --repo "$GITHUB_REPOSITORY" \
+          # shortcut: v0.1.0 앱이 Release의 latest.json을 읽어서 다음 릴리스 한 번만 첨부, 그 릴리스 뒤에 이 줄을 지운다
+          gh release create "$TAG" installers/*.dmg installers/*.exe pages/latest.json --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --latest --title "Hood $TAG" --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}
