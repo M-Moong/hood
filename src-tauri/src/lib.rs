@@ -56,6 +56,8 @@ pub fn run() {
             mission_commands::check_mission,
             update::check_update,
             update::install_update,
+            #[cfg(debug_assertions)]
+            mission_commands::dev::dev_seed,
         ])
         .run(tauri::generate_context!())
         .expect("Tauri 앱 실행 실패");

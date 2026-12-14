@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
+import { DevTools } from "@/components/DevTools";
 import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
 import { exportProgress, resetAll } from "@/lib/api";
@@ -133,6 +134,7 @@ export function Settings() {
         <ResetAll />
       </fieldset>
       <Updates />
+      {import.meta.env.DEV && <DevTools />}
     </section>
   );
 }

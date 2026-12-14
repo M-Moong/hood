@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { vi } from "vitest";
 import * as api from "@/lib/api";
 import { Settings } from "./Settings";
@@ -10,7 +11,9 @@ function open() {
   vi.mocked(api.checkUpdate).mockResolvedValue(null);
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <Settings />
+      <MemoryRouter>
+        <Settings />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }

@@ -10,6 +10,9 @@ use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 use tauri::State;
 
+#[cfg(debug_assertions)]
+pub mod dev;
+
 /// 정답 명령까지 연 힌트 단계.
 const ANSWER: u8 = 3;
 
