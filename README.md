@@ -8,6 +8,16 @@
 
 [최신 릴리스](https://github.com/M-Moong/hood/releases/latest)에서 내려받는다. macOS(Apple Silicon)는 `.dmg`, Windows(x64)는 `.exe`.
 
+패키지 관리자로도 설치할 수 있다(**다음 릴리스부터** 동작한다. winget은 첫 등록이 승인된 뒤부터).
+
+```sh
+# macOS (Homebrew)
+brew install --cask m-moong/hood/hood
+
+# Windows (winget)
+winget install M-Moong.Hood
+```
+
 유료 코드 서명·공증을 하지 않아 처음 열 때 경고가 뜬다. 넘기는 방법은 **[설치 안내](docs/install.md)**.
 
 앱은 새 버전이 있는지 GitHub(Releases·Pages)에 접속해 확인한다. 이때 GitHub에 IP 주소가 전달된다. 사용 기록은 보내지 않는다.

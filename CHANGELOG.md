@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- Homebrew(`brew install --cask m-moong/hood/hood`)와 winget(`winget install M-Moong.Hood`, 첫 등록 승인 뒤)으로 설치할 수 있다.
+
 ### Fixed
 - 0.1.0 앱에서도 자동 업데이트로 새 버전을 받을 수 있다.
 - macOS에서 내려받은 앱이 "손상되었기 때문에 열 수 없습니다"로 막히던 번들 서명 문제를 고쳤다.

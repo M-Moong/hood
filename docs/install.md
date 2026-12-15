@@ -4,6 +4,18 @@
 
 Hood는 유료 코드 서명·공증을 하지 않는다. 그래서 macOS와 Windows가 처음 한 번 경고를 띄운다. 위 릴리스 페이지에서 직접 받은 파일인지 확인한 뒤 아래대로 연다.
 
+## 명령 한 줄로 설치
+
+**다음 릴리스부터** 동작한다. winget은 첫 등록이 승인된 뒤부터다. 이렇게 설치해도 아래의 처음 열 때 경고는 뜰 수 있다.
+
+```sh
+# macOS (Homebrew)
+brew install --cask m-moong/hood/hood
+
+# Windows (winget)
+winget install M-Moong.Hood
+```
+
 ## macOS (Apple Silicon)
 
 1. `.dmg`를 열고 **Hood**를 **Applications(응용 프로그램)** 폴더로 끌어 옮긴다.

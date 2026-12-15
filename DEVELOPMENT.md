@@ -48,10 +48,22 @@ pnpm check:no-e2e          # release 산출물에도 wdio가 없는지 확인
   2. `dev`를 `main`에 합쳐 push한다.
   3. CI(`.github/workflows/release.yml`)가 감사·검사·빌드를 모두 통과하면 태그 `vX.Y.Z`와 GitHub Release(`Hood_macOS.dmg`(aarch64), `Hood_Windows_setup.exe`(x64))를 만들고, 업데이트 파일과 `latest.json`은 GitHub Pages에 올린다. macOS는 ad-hoc 서명만 하고 Apple·Windows 유료 코드 서명은 하지 않는다. Release 노트 끝에는 [docs/install.md](docs/install.md) 링크가 붙는다.
   4. 마지막 `verify` job이 초록인지 확인한다. Pages와 Release의 `latest.json`이 새 버전이고 파일이 내려받아지는지 검사한다. 손으로 볼 때: `curl -fsSL https://m-moong.github.io/hood/latest.json`. 릴리스는 게시됐는데 `pages`·`verify`가 실패하면 Actions에서 **Re-run failed jobs**를 누른다(새로 실행하면 이미 게시된 버전이라 건너뛴다).
-- GitHub Secrets: `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`(위 두 파일의 내용).
+  5. 릴리스 뒤 `homebrew` job은 [tap](https://github.com/M-Moong/homebrew-hood)의 `Casks/hood.rb` 버전·sha256을 갱신하고, `winget` job은 `M-Moong.Hood`가 winget-pkgs에 등록돼 있으면 새 버전 PR을 연다. `RELEASE_BOT_TOKEN`이 없으면 건너뛴다.
+- GitHub Secrets: `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`(위 두 파일의 내용), `RELEASE_BOT_TOKEN`(classic, `public_repo`·`workflow` 이상. 만료되면 새 토큰으로 덮어쓴다).
 - 설치된 앱은 시작할 때와 6시간마다 `https://m-moong.github.io/hood/latest.json`을 확인한다. 로그인 없이 받으므로 저장소(Release)가 공개여야 동작한다.
 - Actions에서 수동 실행하면 빌드만 하고 설치 파일을 run에 첨부한다.
 - `pnpm audit`가 막으면 예외 여부는 오너가 정한다.
+
+### brew·winget 첫 등록 (다음 릴리스 뒤 한 번)
+
+v0.1.0 dmg는 서명이 깨진 빌드라 등록하지 않는다. 다음 릴리스가 게시된 뒤 순서대로 한다.
+
+1. `homebrew` job이 초록이고 tap의 `Casks/hood.rb`가 새 버전·sha256인지 확인한다(그 전에는 sha256이 0으로 채워진 초안이다).
+2. Apple Silicon Mac에서 `brew install --cask m-moong/hood/hood`로 설치해 앱이 열리는지 확인한다([설치 안내](docs/install.md)의 경고 넘기기 포함).
+3. `packaging/winget/`의 세 파일을 채운다: `PackageVersion`(세 파일), `InstallerUrl`, `InstallerSha256`(`shasum -a 256 Hood_Windows_setup.exe`), `ReleaseDate`, `ReleaseNotesUrl`.
+4. Windows에서 `winget validate <폴더>`와 `winget install --manifest <폴더>`로 확인한다. 설치 뒤 "설치된 앱"의 이름·게시자가 `AppsAndFeaturesEntries`와 같은지 본다.
+5. `microsoft/winget-pkgs`의 `manifests/m/M-Moong/Hood/<버전>/`에 넣어 PR을 낸다(오너 확인 뒤). 승인되면 그다음 릴리스부터 `winget` job이 PR을 자동으로 연다.
+6. 승인 뒤 README·설치 안내의 "다음 릴리스부터" 표시를 지운다.
 
 ## 커밋
 

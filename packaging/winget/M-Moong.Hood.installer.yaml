@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.12.0.schema.json
+# 초안: 버전·URL·sha256·날짜는 다음 릴리스 값으로 바꾼다(DEVELOPMENT.md "brew·winget 첫 등록").
+
+PackageIdentifier: M-Moong.Hood
+PackageVersion: 0.1.1
+InstallerType: nullsoft
+Scope: user
+InstallModes:
+  - interactive
+  - silent
+UpgradeBehavior: install
+ProductCode: Hood
+ReleaseDate: 2026-12-15
+AppsAndFeaturesEntries:
+  - DisplayName: Hood
+    Publisher: hood
+    ProductCode: Hood
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/M-Moong/hood/releases/download/v0.1.1/Hood_Windows_setup.exe
+    InstallerSha256: "0000000000000000000000000000000000000000000000000000000000000000"
+ManifestType: installer
+ManifestVersion: 1.12.0
