@@ -62,6 +62,26 @@ describe("반응형·한글 폭·화면 검수", () => {
     await $("nav").saveScreenshot("screenshots/sidebar.png");
   });
 
+  it("보기 전환 토글은 고른 쪽을 저장한다", async () => {
+    await resize(1100, 628);
+    await go("미션");
+    const row = () => $('[role="radiogroup"]').parentElement();
+    const card = $('input[aria-label="카드 보기"]');
+    const path = $('input[aria-label="경로 보기"]');
+    const pick = async (label: string, input: typeof card, name: string) => {
+      await $(`label[title="${label}"]`).click();
+      await expect(input).toBeSelected();
+      await browser.pause(300); // 손잡이 이동
+      await row().saveScreenshot(`screenshots/view-toggle-${name}.png`);
+    };
+    await pick("경로 보기", path, "path");
+    await pick("카드 보기", card, "cards");
+    await browser.execute(() =>
+      document.querySelector<HTMLElement>('input[aria-label="카드 보기"]')!.focus(),
+    );
+    await row().saveScreenshot("screenshots/view-toggle-focus.png");
+  });
+
   it("미션 화면은 어떤 크기에서도 가로 스크롤이 없고 터미널이 보인다", async () => {
     await go("미션");
     await $('a[href="/missions/terminal-files"]').click();

@@ -37,23 +37,41 @@ export function Missions() {
     <section className="flex h-full flex-col">
       <h1 className="sr-only">{ko.nav.missions}</h1>
       <Resume data={data}>
-        <div role="group" aria-label={ko.chapter.view} className="flex gap-1">
-          {views.map(({ value, label, icon: Icon }) => (
-            <button
-              key={value}
-              type="button"
-              title={label}
-              aria-label={label}
-              aria-pressed={view === value}
-              disabled={!settings}
-              onClick={() => settings && save.mutate({ ...settings, progressView: value })}
+        <div
+          role="radiogroup"
+          aria-label={ko.chapter.view}
+          className="relative flex h-12 shrink-0 rounded-lg border border-border bg-bg p-1"
+        >
+          {/* 설정을 읽은 뒤에 그려야 저장된 보기로 열 때 손잡이가 미끄러지지 않는다. */}
+          {settings && (
+            <span
+              aria-hidden
               className={cn(
-                "grid size-8 place-items-center rounded-md",
-                view === value ? "bg-raised text-primary" : "text-muted hover:bg-raised/50",
+                "absolute inset-y-1 left-1 w-10 rounded-md border border-control bg-overlay transition-transform duration-150",
+                view === "path" && "translate-x-full",
+              )}
+            />
+          )}
+          {views.map(({ value, label, icon: Icon }) => (
+            <label
+              key={value}
+              title={label}
+              className={cn(
+                "relative grid w-10 cursor-pointer place-items-center rounded-md has-focus-visible:outline-2 has-focus-visible:outline-primary",
+                view === value ? "text-primary" : "text-muted hover:text-primary",
               )}
             >
+              <input
+                type="radio"
+                name="progress-view"
+                aria-label={label}
+                className="sr-only"
+                checked={view === value}
+                disabled={!settings}
+                onChange={() => settings && save.mutate({ ...settings, progressView: value })}
+              />
               <Icon className="size-4" aria-hidden />
-            </button>
+            </label>
           ))}
         </div>
       </Resume>
