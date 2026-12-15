@@ -24,9 +24,9 @@ function open(done: [string, boolean?][] = []) {
 
 test("기본은 카드 보기이고, 경로 보기를 고르면 설정에 저장한다", async () => {
   open();
-  const path = await screen.findByRole("button", { name: "경로 보기" });
+  const path = await screen.findByRole("radio", { name: "경로 보기" });
   await vi.waitFor(() => expect(path).toBeEnabled());
-  expect(screen.getByRole("button", { name: "카드 보기" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("radio", { name: "카드 보기" })).toBeChecked();
   fireEvent.click(path);
   expect(await screen.findByRole("link", { name: "이어하기" })).toHaveAttribute(
     "href",
@@ -57,7 +57,7 @@ test("격파한 보스에는 CLEAR를 찍고, 준비 중 챕터는 링크가 없
   cleanup();
   open([["p"]]);
   expect((await screen.findByText("CLEAR")).closest(".stamp-slam")).toBeNull();
-  expect(screen.getByRole("region", { name: "로그 읽기" })).toHaveTextContent("준비 중");
+  expect(screen.getByRole("region", { name: "Log" })).toHaveTextContent("준비 중");
 });
 
 test("방금 깬 스테이지는 도장, 다음 스테이지는 자물쇠 풀림을 한 번만 보여 준다", async () => {

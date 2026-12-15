@@ -52,7 +52,7 @@ describe("보스 HOODINAL", () => {
     await $("button=첫 미션 시작").click();
     // 첫 실행 화면에는 지도가 없다. 시작한 뒤에 0/7과 잠긴 보스를 본다.
     await go("미션");
-    expect(await trackCount("터미널")).toBe("0/7");
+    expect(await trackCount("Terminal")).toBe("0/7");
     await expect($(BOSS)).not.toExist();
     await $("a=이어하기").click();
     for (const [i, commands] of STAGES.entries()) {
@@ -110,7 +110,7 @@ describe("보스 HOODINAL", () => {
     await expect($("main aside").$("a=미션")).toBeDisplayed();
     await shot("boss-clear");
     await go("미션");
-    expect(await trackCount("터미널")).toBe("7/7");
+    expect(await trackCount("Terminal")).toBe("7/7");
     expect(await $$(`${BOSS} svg text`).length).toBeGreaterThan(0);
     await browser.pause(500); // 도장이 찍힌 뒤의 지도를 남긴다.
     await shot("nav-merged-map");
