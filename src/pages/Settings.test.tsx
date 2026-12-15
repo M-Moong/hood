@@ -56,3 +56,21 @@ test("업데이트를 직접 확인하면 결과를 알려 준다", async () => 
   fireEvent.click(await screen.findByRole("button", { name: "업데이트 확인" }));
   expect(await screen.findByText("최신 버전이에요.")).toBeInTheDocument();
 });
+
+test("가져오기는 확인한 뒤에만 파일 내용을 보내고, 거절되면 알린다", async () => {
+  vi.mocked(api.importProgress).mockRejectedValue("import_version");
+  open();
+  const pick = () =>
+    fireEvent.change(screen.getByTestId("import-file"), {
+      target: { files: [new File(["{}"], "a.json")] },
+    });
+
+  pick();
+  fireEvent.click(screen.getByRole("button", { name: "취소" }));
+  expect(api.importProgress).not.toHaveBeenCalled();
+
+  pick();
+  fireEvent.click(screen.getByRole("button", { name: "덮어쓰기" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("읽을 수 없는 버전");
+  expect(vi.mocked(api.importProgress).mock.calls[0]?.[0]).toBe("{}");
+});

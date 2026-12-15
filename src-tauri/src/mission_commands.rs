@@ -685,6 +685,8 @@ mod tests {
         let app = AppState {
             store: Mutex::new(Store::open(Path::new(":memory:")).unwrap()),
             export_dir: PathBuf::new(),
+            log_dir: Default::default(),
+            notice: None,
         };
         (
             app,

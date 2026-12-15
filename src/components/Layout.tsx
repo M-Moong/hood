@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, House, Settings, SquareTerminal } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { StartupBlocked, StartupRecovered } from "@/components/Startup";
 import { UpdateToast } from "@/components/UpdateToast";
 import { ZoomToast } from "@/components/ZoomToast";
 import { ko } from "@/i18n/ko";
-import { getAppInfo } from "@/lib/api";
+import { getAppInfo, getStartupNotice } from "@/lib/api";
 import { findMission, stageNumber, useMissions } from "@/lib/missions";
 import { useApplySettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
@@ -23,10 +24,19 @@ const items: Item[] = [
 export function Layout() {
   const zoomed = useApplySettings();
   const info = useQuery({ queryKey: ["app_info"], queryFn: getAppInfo });
+  const startup = useQuery({
+    queryKey: ["startup_notice"],
+    queryFn: getStartupNotice,
+    staleTime: Infinity,
+  });
+  const [dismissed, setDismissed] = useState(false);
   const main = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
   const inMission = pathname.startsWith("/missions/");
   const here = items.find((i) => (i.to === "/" ? pathname === "/" : pathname.startsWith(i.to)));
+  const notice = startup.data;
+  // 저장할 수 없는 상태에서는 진행하게 두지 않는다.
+  if (notice && notice.kind !== "recovered") return <StartupBlocked notice={notice} />;
   return (
     <div className="flex h-full">
       {/* 키보드 사용자가 사이드바를 매번 지나지 않게 한다. 링크 대신 버튼: 주소를 바꾸지 않고 포커스만 옮긴다. */}
@@ -96,6 +106,9 @@ export function Layout() {
             !inMission && "overflow-auto p-4 sm:p-6",
           )}
         >
+          {notice && !dismissed && (
+            <StartupRecovered notice={notice} onDismiss={() => setDismissed(true)} />
+          )}
           {inMission ? (
             <Outlet />
           ) : (

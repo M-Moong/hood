@@ -165,6 +165,23 @@ export const ko = {
     export: "JSON 내보내기",
     exported: "저장한 파일:",
     exportError: "내보내지 못했습니다.",
+    import: "JSON 가져오기",
+    importConfirm: (name: string) =>
+      `${name} 파일의 내용으로 지금의 미션 완료 기록과 설정을 덮어씁니다. 계속할까요?`,
+    importDo: "덮어쓰기",
+    imported: "가져왔습니다.",
+    importInvalid: "Hood에서 내보낸 진행 기록 파일이 아니에요. 기존 기록은 그대로입니다.",
+    importVersion: "이 앱이 읽을 수 없는 버전의 파일이에요. 기존 기록은 그대로입니다.",
+    importError: "가져오지 못했습니다. 기존 기록은 그대로입니다.",
+    logDir: "로그 폴더:",
+  },
+  startup: {
+    recovered: "저장 파일이 손상되어 새로 시작했어요. 원래 파일은 지우지 않고 여기에 옮겼습니다:",
+    newer:
+      "저장 파일이 더 새 버전의 Hood에서 만들어졌어요. 앱을 업데이트해 주세요. 파일은 그대로입니다:",
+    unavailable:
+      "저장 파일을 열지 못했어요. 파일은 그대로입니다. 다른 Hood 창을 닫고 다시 실행해 주세요:",
+    dismiss: "확인",
   },
   about: {
     legend: "안내",

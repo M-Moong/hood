@@ -8,6 +8,7 @@ use std::{
 };
 
 /// 순서대로 적용한다. `PRAGMA user_version` = 적용한 개수. 배포된 항목은 고치지 말고 뒤에 추가한다.
+/// 앞으로는 사용자 기록을 DROP·DELETE하는 마이그레이션 금지(3번은 공개 전의 예외).
 const MIGRATIONS: &[&str] = &[
     "
     CREATE TABLE completions (lesson_id TEXT PRIMARY KEY, completed_at INTEGER NOT NULL);
@@ -38,6 +39,24 @@ pub enum StoreError {
     Json(#[from] serde_json::Error),
     #[error("DB 스키마 버전 {0}은 이 앱보다 새 버전입니다")]
     NewerSchema(i64),
+    #[error("DB 파일이 손상됨")]
+    Corrupt,
+    #[error("가져올 수 없는 파일")]
+    InvalidImport,
+    #[error("지원하지 않는 내보내기 버전")]
+    ImportVersion,
+}
+
+impl StoreError {
+    /// 파일 자체가 깨진 경우만. 잠김·권한 오류는 멀쩡한 파일일 수 있어 뺀다.
+    fn is_corrupt(&self) -> bool {
+        use rusqlite::ErrorCode::{DatabaseCorrupt, NotADatabase};
+        match self {
+            Self::Corrupt => true,
+            Self::Db(e) => matches!(e.sqlite_error_code(), Some(DatabaseCorrupt | NotADatabase)),
+            _ => false,
+        }
+    }
 }
 
 type Result<T> = std::result::Result<T, StoreError>;
@@ -83,13 +102,57 @@ fn legacy_zoom(font_size: &str) -> Option<u16> {
 }
 
 /// 미션 하나의 완료 기록. `at`은 처음 완료한 시각(Unix epoch 밀리초).
-#[derive(Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Completion {
     pub mission_id: String,
     pub at: i64,
     /// 정답 힌트를 보지 않고 끝낸 적이 없다.
     pub assisted: bool,
+}
+
+const EXPORT_VERSION: u64 = 2;
+/// 가져오기 파일 크기 상한(바이트).
+const MAX_IMPORT: usize = 1024 * 1024;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Export {
+    #[serde(rename = "formatVersion")]
+    _format_version: u64,
+    #[serde(rename = "exportedAt")]
+    _exported_at: i64,
+    missions: Vec<Completion>,
+    settings: Settings,
+}
+
+fn parse_import(json: &str) -> Result<Export> {
+    let bad = |_| StoreError::InvalidImport;
+    if json.len() > MAX_IMPORT {
+        return Err(StoreError::InvalidImport);
+    }
+    let value: serde_json::Value = serde_json::from_str(json).map_err(bad)?;
+    match value.get("formatVersion").and_then(|v| v.as_u64()) {
+        Some(EXPORT_VERSION) => {}
+        Some(_) => return Err(StoreError::ImportVersion),
+        None => return Err(StoreError::InvalidImport),
+    }
+    let data: Export = serde_json::from_value(value).map_err(bad)?;
+    let mut seen = std::collections::HashSet::new();
+    let valid_id = |id: &str| {
+        (1..=64).contains(&id.len())
+            && id
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    };
+    if !data
+        .missions
+        .iter()
+        .all(|m| valid_id(&m.mission_id) && m.at >= 0 && seen.insert(&m.mission_id))
+    {
+        return Err(StoreError::InvalidImport);
+    }
+    Ok(data)
 }
 
 fn now_ms() -> i64 {
@@ -107,9 +170,41 @@ impl Store {
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir)?;
         }
-        let mut conn = Connection::open(path)?;
+        Self::init(Connection::open(path)?)
+    }
+
+    /// 파일을 못 열 때 앱이 안내 화면을 띄우기 위한 임시 저장소. 아무것도 남지 않는다.
+    pub fn in_memory() -> Result<Self> {
+        Self::init(Connection::open_in_memory()?)
+    }
+
+    fn init(mut conn: Connection) -> Result<Self> {
         migrate(&mut conn)?;
         Ok(Self { conn })
+    }
+
+    /// 손상된 파일이면 지우지 않고 백업 이름으로 옮긴 뒤 새로 시작한다. 옮긴 경로를 함께 돌려준다.
+    /// 더 새 스키마를 포함한 다른 오류는 파일을 건드리지 않고 그대로 돌려준다.
+    pub fn open_or_recover(path: &Path) -> Result<(Self, Option<PathBuf>)> {
+        match Self::open(path) {
+            Err(e) if e.is_corrupt() => {}
+            other => return other.map(|s| (s, None)),
+        }
+        let with = |base: &Path, suffix: &str| {
+            let mut name = base.as_os_str().to_owned();
+            name.push(suffix);
+            PathBuf::from(name)
+        };
+        let backup = with(path, &format!(".broken-{}", now_ms()));
+        // 저널이 남아 있으면 새 DB에 적용되지 않게 함께 옮긴다. 본 파일보다 먼저 옮긴다.
+        for suffix in ["-journal", "-wal", "-shm"] {
+            let side = with(path, suffix);
+            if side.exists() {
+                fs::rename(side, with(&backup, suffix))?;
+            }
+        }
+        fs::rename(path, &backup)?;
+        Ok((Self::open(path)?, Some(backup)))
     }
 
     /// 처음 완료한 시각을 유지한다. 한 번이라도 힌트 없이 끝냈으면 "완료"로 남는다.
@@ -249,7 +344,7 @@ impl Store {
     pub fn export(&self, dir: &Path) -> Result<PathBuf> {
         let at = now_ms();
         let data = serde_json::json!({
-            "formatVersion": 2,
+            "formatVersion": EXPORT_VERSION,
             "exportedAt": at,
             "missions": self.completions()?,
             "settings": self.settings()?,
@@ -259,6 +354,33 @@ impl Store {
         let file = fs::File::create_new(&path)?;
         serde_json::to_writer_pretty(file, &data)?;
         Ok(path)
+    }
+
+    /// `export` 형식의 내용으로 완료 기록과 설정을 덮어쓴다. 검증이나 저장이 실패하면 기존 기록은 그대로다.
+    /// 파일에 없는 진행 중 입력 기록은 남긴다.
+    pub fn import(&mut self, json: &str) -> Result<()> {
+        let data = parse_import(json)?;
+        let tx = self.conn.transaction()?;
+        tx.execute("DELETE FROM mission_completions", [])?;
+        // 파일은 최신순이다. 오래된 것부터 넣어 같은 시각의 순서를 지킨다.
+        for m in data.missions.iter().rev() {
+            tx.execute(
+                "INSERT INTO mission_completions VALUES (?1, ?2, ?3)",
+                params![m.mission_id, m.at, m.assisted],
+            )?;
+        }
+        tx.execute(
+            "INSERT OR REPLACE INTO settings VALUES ('settings', ?1)",
+            [serde_json::to_string(&data.settings)?],
+        )?;
+        if !data.missions.is_empty() {
+            tx.execute(
+                "INSERT OR REPLACE INTO settings VALUES ('intro_seen', '1')",
+                [],
+            )?;
+        }
+        tx.commit()?;
+        Ok(())
     }
 
     /// 미션 기록과 설정(첫 실행 표시 포함)을 모두 지운다. 내보낸 파일은 남는다.
@@ -278,6 +400,10 @@ fn migrate(conn: &mut Connection) -> Result<()> {
         .ok()
         .filter(|v| *v <= MIGRATIONS.len())
         .ok_or(StoreError::NewerSchema(version))?;
+    let check: String = conn.query_row("PRAGMA quick_check(1)", [], |r| r.get(0))?;
+    if check != "ok" {
+        return Err(StoreError::Corrupt);
+    }
     for (i, sql) in MIGRATIONS.iter().enumerate().skip(done) {
         let tx = conn.transaction()?;
         tx.execute_batch(sql)?;
@@ -403,6 +529,90 @@ mod tests {
         store.conn.pragma_update(None, "user_version", 99).unwrap();
         drop(store);
         assert!(matches!(Store::open(&db), Err(StoreError::NewerSchema(99))));
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn corrupt_file_is_kept_as_backup_and_replaced() {
+        let dir = temp("corrupt");
+        let db = dir.join("hood.db");
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(&db, b"not a database, but the user's file").unwrap();
+        let (store, backup) = Store::open_or_recover(&db).unwrap();
+        assert!(store.completions().unwrap().is_empty());
+        assert_eq!(
+            fs::read(backup.unwrap()).unwrap(),
+            b"not a database, but the user's file"
+        );
+
+        // 머리말은 멀쩡하고 안쪽 페이지만 깨진 경우.
+        store.complete_mission("a", false).unwrap();
+        drop(store);
+        let mut bytes = fs::read(&db).unwrap();
+        bytes[4096..].fill(0xAB);
+        fs::write(&db, &bytes).unwrap();
+        let (_, backup) = Store::open_or_recover(&db).unwrap();
+        assert_eq!(fs::read(backup.unwrap()).unwrap(), bytes);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn newer_schema_is_left_untouched() {
+        let dir = temp("newer");
+        let db = dir.join("hood.db");
+        let store = Store::open(&db).unwrap();
+        store.conn.pragma_update(None, "user_version", 99).unwrap();
+        drop(store);
+        let before = fs::read(&db).unwrap();
+        assert!(matches!(
+            Store::open_or_recover(&db),
+            Err(StoreError::NewerSchema(99))
+        ));
+        assert_eq!(fs::read(&db).unwrap(), before);
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn import_restores_an_export_and_bad_input_changes_nothing() {
+        let dir = temp("import");
+        let old = Store::open(&dir.join("old.db")).unwrap();
+        old.complete_mission("m-a", false).unwrap();
+        old.complete_mission("m-b", true).unwrap();
+        old.set_settings(LARGE).unwrap();
+        let json = fs::read_to_string(old.export(&dir).unwrap()).unwrap();
+
+        let mut store = Store::open(&dir.join("new.db")).unwrap();
+        store.complete_mission("m-z", false).unwrap();
+        let before = store.completions().unwrap();
+        let dup = r#"{"missionId":"x","at":1,"assisted":false}"#;
+        for bad in [
+            "",
+            "{}",
+            "[1]",
+            &json.replace("m-a", "M A"),
+            &json.replace("\"zoom\"", "\"zooom\""),
+            &format!(
+                r#"{{"formatVersion":2,"exportedAt":1,"missions":[{dup},{dup}],"settings":{{"zoom":100}}}}"#
+            ),
+            &" ".repeat(MAX_IMPORT + 1),
+        ] {
+            assert!(
+                matches!(store.import(bad), Err(StoreError::InvalidImport)),
+                "{bad:.80}"
+            );
+        }
+        let newer = json.replace("\"formatVersion\": 2", "\"formatVersion\": 3");
+        assert!(matches!(
+            store.import(&newer),
+            Err(StoreError::ImportVersion)
+        ));
+        assert_eq!(store.completions().unwrap(), before);
+
+        store.import(&json).unwrap();
+        assert_eq!(store.completions().unwrap(), old.completions().unwrap());
+        assert_eq!(store.settings().unwrap(), LARGE);
+        assert!(store.intro_seen().unwrap());
         fs::remove_dir_all(dir).unwrap();
     }
 

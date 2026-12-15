@@ -2,8 +2,13 @@
 //!
 //! 원칙: 로그에는 실습 입력 원문·경로·사용자 이름을 남기지 않는다. 호출하는 쪽은 오류 코드와 오류 값만 기록하고,
 //! 사용자가 쓴 값은 `Redacted`로 감싼다. 그래도 새어 나가는 경로(OS 오류 문구 속 홈 경로 등)는 `Masker`가 출력 직전에 지운다.
-//! 텔레메트리(외부 전송)는 없다. 로그는 표준 오류로만 나간다(로그 파일·내보내기는 Phase 7).
-use std::{fmt, io};
+//! 텔레메트리(외부 전송)는 없다. 로그는 표준 오류와 앱 데이터 폴더의 로그 파일(크기 상한·회전)로만 나간다.
+use std::{
+    fmt, fs,
+    io::{self, Write as _},
+    path::{Path, PathBuf},
+    sync::Mutex,
+};
 use tracing_subscriber::fmt::MakeWriter;
 
 /// 값을 로그에 넣을 때 쓰는 감싸개. `Display`·`Debug` 모두 내용을 숨긴다.
@@ -24,7 +29,8 @@ impl<T> fmt::Debug for Redacted<T> {
 /// 홈 경로는 `~`로, 사용자 이름은 `<user>`로 바꾼다.
 #[derive(Debug, Clone, Default)]
 pub struct Masker {
-    home: Option<String>,
+    /// 홈 경로와 그 표기 변형.
+    homes: Vec<String>,
     user: Option<String>,
 }
 
@@ -36,24 +42,41 @@ impl Masker {
     /// 빈 값과 `/`는 무시한다. 한두 글자 사용자 이름은 다른 낱말을 망가뜨리므로 홈 경로로만 가린다.
     pub fn new(home: Option<&str>, user: Option<&str>) -> Self {
         let keep = |s: &&str| !s.is_empty() && *s != "/";
+        let mut homes = Vec::new();
+        if let Some(h) = home.filter(keep) {
+            let h = h.trim_end_matches(['/', '\\']).to_string();
+            // Windows 경로는 `Debug` 출력(`\\`)과 `/` 표기로도 나타난다.
+            if h.contains('\\') {
+                homes.push(h.replace('\\', "\\\\"));
+                homes.push(h.replace('\\', "/"));
+            }
+            homes.push(h);
+        }
         Self {
-            home: home
-                .filter(keep)
-                .map(|h| h.trim_end_matches('/').to_string()),
+            homes,
             user: user.filter(keep).map(str::to_string),
         }
     }
 
     pub fn from_env() -> Self {
-        let get = |k| std::env::var(k).ok();
-        Self::new(get("HOME").as_deref(), get("USER").as_deref())
+        Self::from_vars(|k| std::env::var(k).ok())
+    }
+
+    /// macOS·Linux는 `HOME`/`USER`, Windows는 `USERPROFILE`/`USERNAME`.
+    fn from_vars(get: impl Fn(&str) -> Option<String>) -> Self {
+        let user = get("USER").or_else(|| get("USERNAME"));
+        let mut masker = Self::new(get("USERPROFILE").as_deref(), user.as_deref());
+        masker
+            .homes
+            .extend(Self::new(get("HOME").as_deref(), None).homes);
+        masker
     }
 
     pub fn mask(&self, text: &str) -> String {
-        let mut out = match &self.home {
-            Some(h) if !h.is_empty() => text.replace(h.as_str(), "~"),
-            _ => text.to_string(),
-        };
+        let mut out = text.to_string();
+        for h in self.homes.iter().filter(|h| !h.is_empty()) {
+            out = out.replace(h.as_str(), "~");
+        }
         if let Some(u) = self.user.as_deref().filter(|u| u.chars().count() >= 3) {
             out = replace_word(&out, u, "<user>");
         }
@@ -134,9 +157,50 @@ where
         .finish()
 }
 
-/// 앱 전체 로그를 표준 오류로 내보낸다. 이미 설정되어 있으면 아무것도 하지 않는다.
-pub fn init() {
-    let _ = tracing::subscriber::set_global_default(subscriber(Masker::from_env(), io::stderr));
+/// 로그 파일 하나의 크기 상한. 넘으면 `hood.log.1`로 밀어내므로 모두 합쳐 두 배를 넘지 않는다.
+const MAX_LOG: u64 = 1024 * 1024;
+
+/// 표준 오류와 `path` 파일에 함께 쓴다. 로그 실패는 앱 동작을 막지 않는다.
+struct Tee {
+    path: Option<PathBuf>,
+    max: u64,
+}
+
+fn append(path: &Path, max: u64, buf: &[u8]) -> io::Result<()> {
+    static LOCK: Mutex<()> = Mutex::new(());
+    let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    if fs::metadata(path).is_ok_and(|m| m.len() + buf.len() as u64 > max) {
+        fs::rename(path, path.with_extension("log.1"))?;
+    }
+    fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)?
+        .write_all(buf)
+}
+
+impl io::Write for Tee {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        let _ = io::stderr().write_all(buf);
+        if let Some(path) = &self.path {
+            let _ = append(path, self.max, buf);
+        }
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+/// 앱 전체 로그를 표준 오류와 `dir/hood.log`로 내보낸다. 이미 설정되어 있으면 아무것도 하지 않는다.
+pub fn init(dir: &Path) {
+    let path = fs::create_dir_all(dir).ok().map(|()| dir.join("hood.log"));
+    let make = move || Tee {
+        path: path.clone(),
+        max: MAX_LOG,
+    };
+    let _ = tracing::subscriber::set_global_default(subscriber(Masker::from_env(), make));
 }
 
 #[cfg(test)]
@@ -201,6 +265,36 @@ mod tests {
         });
         assert!(out.contains("[redacted]"), "{out}");
         assert!(!out.contains("passwd") && !out.contains("OR '1'"), "{out}");
+    }
+
+    #[test]
+    fn windows_variables_are_masked() {
+        let m = Masker::from_vars(|k| match k {
+            "USERPROFILE" => Some(r"C:\Users\alice".to_string()),
+            "USERNAME" => Some("alice".to_string()),
+            _ => None,
+        });
+        assert_eq!(
+            m.mask(r#"C:\Users\alice\a "C:\\Users\\alice" C:/Users/alice by alice"#),
+            r#"~\a "~" ~ by <user>"#
+        );
+    }
+
+    #[test]
+    fn log_file_rotates_at_the_limit() {
+        let dir = std::env::temp_dir().join(format!("hood-log-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("hood.log");
+        for line in ["aaaa\n", "bbbb\n", "cccc\n", "dddd\n", "eeee\n"] {
+            append(&path, 10, line.as_bytes()).unwrap();
+        }
+        assert_eq!(fs::read_to_string(&path).unwrap(), "eeee\n");
+        assert_eq!(
+            fs::read_to_string(dir.join("hood.log.1")).unwrap(),
+            "cccc\ndddd\n"
+        );
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
