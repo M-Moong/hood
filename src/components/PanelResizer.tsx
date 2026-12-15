@@ -30,18 +30,17 @@ export function usePanelWidth(key = MISSION_KEY) {
 
 /**
  * 각 화면 CSS의 min-w·max-w와 같은 값(px).
- * 미션: 17rem ~ min(60%, 48rem, 남는 폭 - 터미널 최소 폭). 터미널 최소 폭은 index.css의 --term-min(60열).
+ * 미션: min(32rem, 남는 폭 - 터미널 최소 폭) ~ min(60%, 48rem, 남는 폭 - 터미널 최소 폭). 터미널 최소 폭은 index.css의 --term-min(60열).
  * 도감(right): 33rem(ls -l 한 줄이 접히지 않는 본문 폭. 창이 좁으면 카드 열 13rem을 남기고 줄어든다) ~ min(52rem, 남는 폭 - 카드 두 열 24rem).
  */
 function limits(panel: HTMLElement, right: boolean) {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const total = panel.parentElement?.clientWidth ?? 0;
   if (!right) {
-    const term = 60 * 0.62 * Math.max(15, rem) + 2 * rem;
-    return {
-      min: 17 * rem,
-      max: Math.max(17 * rem, Math.min(total * 0.6, 48 * rem, total - term)),
-    };
+    const term = 60 * 0.62 * Math.max(15, rem) + 3 * rem;
+    // 최소 폭 = ls -l 한 줄이 보이는 32rem(index.css --ls-panel). 터미널 60열이 먼저라 남는 폭이 모자라면 그만큼 줄어든다.
+    const min = Math.max(17 * rem, Math.min(32 * rem, total - term));
+    return { min, max: Math.max(min, Math.min(total * 0.6, 48 * rem, total - term)) };
   }
   const min = Math.min(33 * rem, Math.max(17 * rem, total - 13 * rem));
   return { min, max: Math.max(min, Math.min(total - 24 * rem, 52 * rem)) };

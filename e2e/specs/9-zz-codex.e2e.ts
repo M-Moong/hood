@@ -96,6 +96,32 @@ async function lsOneRowPerFile() {
   for (const r of await rows()) expect(r).toMatch(/\d\d:\d\d \S+\s*$/);
 }
 
+/** 미션 화면 개념 카드의 ls -l 코드 블록 넘침·막대 높이, 짧은 인라인 코드가 두 줄로 갈라졌는지, 터미널 열 수. */
+const missionLs = () =>
+  browser.execute(() => {
+    const pre = [...document.querySelectorAll<HTMLElement>("aside[aria-label] pre")].find((p) =>
+      /^-rw/m.test(p.textContent ?? ""),
+    )!;
+    const screen = document.querySelector<HTMLElement>(".xterm-screen")!;
+    const rows = document.querySelector<HTMLElement>(".xterm-rows")!;
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    ctx.font = `${getComputedStyle(rows).fontSize} ${getComputedStyle(rows).fontFamily}`;
+    return {
+      overflow: pre.scrollWidth - pre.clientWidth,
+      bar: pre.offsetHeight - pre.clientHeight,
+      cols: Math.floor(screen.offsetWidth / ctx.measureText("W").width),
+      shortCodeTall: [
+        ...document.querySelectorAll<HTMLElement>("aside[aria-label] :not(pre) > code"),
+      ]
+        .filter(
+          (c) =>
+            (c.textContent ?? "").length <= 12 &&
+            c.offsetHeight > 2.4 * parseFloat(getComputedStyle(c).fontSize),
+        )
+        .map((c) => c.textContent),
+    };
+  });
+
 describe("개념 도감", () => {
   before(async () => {
     await skipPluginWait();
@@ -260,7 +286,7 @@ describe("개념 도감", () => {
           .map((pre) => pre.scrollWidth - pre.clientWidth),
       );
       expect(Math.max(...overflow)).toBeLessThanOrEqual(0);
-      if (index === 4) await shot("nowrap-codex-1100x600-min");
+      if (index === 4) await shot("nowrap2-codex-1100x600-min");
     }
     await browser.execute(() => localStorage.removeItem("hood.codexPanelWidth"));
     for (let i = 0; i < 5; i++) await zoom("+");
@@ -322,7 +348,7 @@ describe("개념 도감", () => {
       await browser.execute(() =>
         document.querySelector("aside[aria-label] pre")!.scrollIntoView({ block: "center" }),
       );
-      await shot(`nowrap-mission-cards-${name}`);
+      await shot(`nowrap2-mission-cards-${name}`);
       expect(
         await browser.execute(() =>
           [...document.querySelectorAll("aside[aria-label] pre")].map(
@@ -330,8 +356,17 @@ describe("개념 도감", () => {
           ),
         ),
       ).not.toContain("pre-wrap");
+      const m = await missionLs();
+      // 1280·1920: ls -l 줄이 스크롤 없이 다 보이고 터미널은 60열 이상. 1100: 터미널 60열이 먼저라 블록이 스크롤되며 막대가 보인다.
+      expect(m.cols).toBeGreaterThanOrEqual(60);
+      expect(m.shortCodeTall).toEqual([]);
+      if (width >= 1280) expect(m.overflow).toBeLessThanOrEqual(0);
+      else {
+        expect(m.overflow).toBeGreaterThan(0);
+        expect(m.bar).toBeGreaterThan(4);
+      }
       await lsOneRowPerFile();
-      await shot(`nowrap-terminal-ls-${name}`);
+      await shot(`nowrap2-terminal-ls-${name}`);
       await go("개념 도감");
     }
     await resize(1100, 628);
@@ -341,7 +376,7 @@ describe("개념 도감", () => {
     await terminalReady();
     await browser.pause(1200);
     await lsOneRowPerFile();
-    await shot("nowrap-terminal-ls-1100x600-zoom150");
+    await shot("nowrap2-terminal-ls-1100x600-zoom150");
     await zoom("0");
   });
 });

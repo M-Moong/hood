@@ -281,7 +281,7 @@ function MissionView({ missionId }: { missionId: string }) {
           className={cn(
             "flex min-h-0 min-w-0 shrink-0 flex-col border-b border-border bg-panel @min-[56rem]:border-r @min-[56rem]:border-b-0",
             open
-              ? "@min-[56rem]:max-h-none @min-[56rem]:w-[var(--panel-w,min(40%,28.75rem))] @min-[56rem]:max-w-[min(60%,48rem,calc(100%-var(--term-min)))] @min-[56rem]:min-w-[17rem]"
+              ? "@min-[56rem]:max-h-none @min-[56rem]:w-[var(--panel-w,var(--ls-panel))] @min-[56rem]:max-w-[min(60%,48rem,calc(100%-var(--term-min)))] @min-[56rem]:min-w-[max(17rem,min(var(--ls-panel),calc(100%-var(--term-min))))]"
               : "@min-[56rem]:w-12",
             // 위아래로 쌓일 때만: 해설이 나오면 안내 쪽을 더 넓힌다.
             open && (result ? "max-h-[65%]" : "max-h-[45%]"),

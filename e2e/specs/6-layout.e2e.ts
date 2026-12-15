@@ -114,7 +114,7 @@ describe("반응형·한글 폭·화면 검수", () => {
     const width = () =>
       browser.execute(() => document.querySelector<HTMLElement>("main aside")!.offsetWidth);
     const before = await width();
-    expect(Math.abs(before - 460)).toBeLessThan(3);
+    expect(Math.abs(before - 512)).toBeLessThan(3); // 32rem: ls -l 한 줄이 보이는 폭.
     // 내장 WebDriver의 pointer 액션은 끌기를 만들지 못해 PointerEvent를 직접 보낸다.
     await browser.execute(() => {
       const handle = document.querySelector<HTMLElement>('[role="separator"]')!;
@@ -122,11 +122,11 @@ describe("반응형·한글 폭·화면 검수", () => {
       const fire = (el: EventTarget, type: string, clientX: number) =>
         el.dispatchEvent(new PointerEvent(type, { clientX, button: 0, bubbles: true }));
       fire(handle, "pointerdown", x);
-      fire(window, "pointermove", x + 120);
-      fire(window, "pointerup", x + 120);
+      fire(window, "pointermove", x + 40);
+      fire(window, "pointerup", x + 40);
     });
     const after = await width();
-    expect(after - before).toBeGreaterThan(100);
+    expect(after - before).toBeGreaterThan(20);
 
     await go("설정");
     await go("미션");

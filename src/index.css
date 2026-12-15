@@ -235,9 +235,11 @@ main:has(> div > [data-fill]) {
   }
 }
 
-/* 실습 터미널이 ls -l 한 줄(60열)을 접지 않는 최소 폭: 글자 폭 0.62em(터미널 글꼴은 15px 아래로 안 내려간다) + 여백·스크롤바. */
+/* 실습 터미널이 ls -l 한 줄(60열)을 접지 않는 최소 폭: 글자 폭 0.62em(터미널 글꼴은 15px 아래로 안 내려간다) + 여백·스크롤바(3rem). */
 :root {
-  --term-min: calc(60 * 0.62 * max(15px, 1rem) + 2rem);
+  --term-min: calc(60 * 0.62 * max(15px, 1rem) + 3rem);
+  /* 왼쪽 안내 칸: 카드 안 ls -l 한 줄(53자, 12px 글자 폭 0.62em)이 스크롤 없이 보이는 폭(칸·카드 여백 포함). */
+  --ls-panel: 32rem;
 }
 
 /* 개념 카드 본문·"더 보기": 제목 단계 h2 > h3, 코드는 더 어두운 바탕(--bg)으로 구분. */
@@ -299,17 +301,34 @@ main:has(> div > [data-fill]) {
     border-radius: 4px;
     padding: 0.1em 0.4em;
   }
+  /* 인라인 코드는 중간에서 끊기지 않는다. 칸보다 길 때만 칸 안에서 줄을 바꾼다(inline-block은 칸 폭까지만 커진다). */
+  :not(pre) > code {
+    display: inline-block;
+    max-width: 100%;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
   pre {
     /* 터미널 출력은 줄을 바꾸지 않는다(열이 깨지므로). 넘치면 이 블록만 가로로 스크롤한다. */
     white-space: pre;
     overflow-x: auto;
-    scrollbar-width: thin;
     background: var(--bg);
     border: 1px solid var(--border);
     border-radius: 6px;
     padding: 0.875em 0.75rem;
     font-size: 0.75rem;
     line-height: 1.6;
+  }
+  /* 넘칠 때만 가로 막대가 보여 옆으로 밀린다는 걸 알 수 있다(macOS 기본 막대는 숨겨진다). */
+  pre::-webkit-scrollbar {
+    height: 8px;
+  }
+  pre::-webkit-scrollbar-thumb {
+    background: var(--control-border);
+    border-radius: 4px;
+  }
+  pre::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted);
   }
   pre code {
     background: none;
