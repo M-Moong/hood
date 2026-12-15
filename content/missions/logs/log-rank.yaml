@@ -1,0 +1,144 @@
+title: 순위 매기기
+order: 6
+minutes: 6
+briefing: |
+  이번엔 웹 접속 기록 /var/log/access.log다. 줄 맨 앞이 IP지.
+  중복 없는 IP 목록은 ~/ips.txt, IP별 횟수 순위(많은 것부터)는 ~/rank.txt, 1위 IP는 ~/top.txt에 담아라.
+user: student
+cwd: /home/student
+groups:
+  - { name: student, gid: 1000 }
+  - { name: adm, gid: 4 }
+users:
+  - { name: student, uid: 1000, gid: 1000, groups: [adm] }
+files:
+  - { path: /home/student, dir: true }
+  - { path: /var/log, dir: true, owner: root, group: root }
+  - path: /var/log/access.log
+    owner: root
+    group: adm
+    mode: "640"
+    content: |
+      192.0.2.14 [09/Dec 00:00:00] "GET /" 200
+      192.0.2.14 [09/Dec 01:13:29] "GET /robots.txt" 200
+      192.0.2.14 [09/Dec 02:26:58] "GET /index.html" 200
+      203.0.113.77 [09/Dec 03:21:05] "GET /index.html" 200
+      203.0.113.77 [09/Dec 03:21:31] "GET /robots.txt" 200
+      203.0.113.77 [09/Dec 03:22:02] "GET /admin/" 403
+      203.0.113.77 [09/Dec 03:22:40] "GET /backup/" 200
+      203.0.113.77 [09/Dec 03:23:15] "GET /backup/db-2026-12-08.sql" 200
+      203.0.113.77 [09/Dec 03:24:01] "GET /index.html" 200
+      203.0.113.77 [09/Dec 03:24:30] "POST /login" 302
+      203.0.113.77 [09/Dec 03:25:12] "GET /menu.html" 200
+      203.0.113.77 [09/Dec 03:26:00] "GET /logo.png" 200
+      192.0.2.14 [09/Dec 03:39:27] "GET /menu.html" 200
+      192.0.2.14 [09/Dec 04:52:56] "GET /about.html" 200
+      192.0.2.14 [09/Dec 05:05:25] "GET /style.css" 200
+      192.0.2.14 [09/Dec 07:18:54] "GET /logo.png" 200
+      192.0.2.50 [09/Dec 08:03:10] "GET /index.html" 200
+      192.0.2.50 [09/Dec 08:03:11] "GET /logo.png" 200
+      192.0.2.50 [09/Dec 08:03:11] "GET /style.css" 200
+      192.0.2.50 [09/Dec 08:10:44] "GET /news.html" 200
+      192.0.2.14 [09/Dec 08:31:23] "GET /news.html" 200
+      198.51.100.61 [09/Dec 09:15:02] "GET /index.html" 200
+      198.51.100.61 [09/Dec 09:15:03] "GET /style.css" 200
+      198.51.100.61 [09/Dec 09:16:20] "GET /menu.html" 200
+      192.0.2.14 [09/Dec 09:44:52] "GET /faq.html" 200
+      192.0.2.80 [09/Dec 10:02:51] "GET /index.html" 200
+      192.0.2.80 [09/Dec 10:03:30] "GET /faq.html" 200
+      192.0.2.14 [09/Dec 10:57:21] "GET /contact.html" 200
+      192.0.2.14 [09/Dec 11:10:50] "GET /map.html" 200
+      198.51.100.23 [09/Dec 11:47:09] "GET /index.html" 200
+      192.0.2.14 [09/Dec 12:23:19] "GET /sitemap.xml" 200
+      198.51.100.23 [09/Dec 12:40:40] "GET /menu.html" 200
+      198.51.100.23 [09/Dec 12:41:02] "GET /contact.html" 200
+      198.51.100.23 [09/Dec 12:41:45] "GET /map.html" 200
+      198.51.100.61 [09/Dec 13:05:00] "GET /news.html" 200
+      192.0.2.80 [09/Dec 13:30:18] "GET /menu.html" 200
+      192.0.2.14 [09/Dec 14:36:48] "GET /old.html" 404
+      192.0.2.50 [09/Dec 15:22:07] "GET /index.html" 200
+      192.0.2.14 [09/Dec 15:49:17] "GET /test.html" 404
+      192.0.2.14 [09/Dec 16:02:46] "GET /tmp.html" 404
+      198.51.100.61 [09/Dec 16:08:33] "GET /about.html" 200
+      192.0.2.14 [09/Dec 17:15:15] "GET /news.html" 200
+      192.0.2.14 [09/Dec 18:28:44] "GET /menu.html" 200
+      192.0.2.50 [09/Dec 18:29:12] "GET /menu.html" 200
+      192.0.2.14 [09/Dec 19:41:13] "GET /index.html" 200
+  - path: /var/log/README.txt
+    owner: root
+    group: root
+    content: |
+      이 서버의 로그 폴더입니다. access.log는 웹 접속 기록입니다.
+  - path: /home/student/snack.txt
+    content: |
+      월 사과 1
+      화 귤 2
+      수 사과 1
+      목 감 3
+      금 사과 2
+goals:
+  - id: ips
+    text: "접속한 IP를 중복 없이 정렬해 ~/ips.txt에 저장하기"
+    check:
+      type: file_text
+      path: /home/student/ips.txt
+      equals: |
+        192.0.2.14
+        192.0.2.50
+        192.0.2.80
+        198.51.100.23
+        198.51.100.61
+        203.0.113.77
+    hint:
+      direction: "IP 칸만 오려 내고, 줄을 세운 뒤, 이어진 같은 줄을 합쳐라."
+      command: "`cut -d' ' -f1 파일 | sort | uniq` 꼴이다."
+      answer: ["cut -d' ' -f1 /var/log/access.log | sort | uniq > ~/ips.txt"]
+  - id: rank
+    text: "IP별 접속 횟수를 많은 순으로 ~/rank.txt에 저장하기"
+    check:
+      type: file_text
+      path: /home/student/rank.txt
+      equals: |2
+             18 192.0.2.14
+              9 203.0.113.77
+              6 192.0.2.50
+              5 198.51.100.61
+              4 198.51.100.23
+              3 192.0.2.80
+    hint:
+      direction: "합치면서 몇 번인지 세고, 그 숫자 크기로 거꾸로 다시 줄 세워라."
+      command: "`uniq -c` 뒤에 `sort -rn`을 잇는다."
+      answer: ["cut -d' ' -f1 /var/log/access.log | sort | uniq -c | sort -rn > ~/rank.txt"]
+  - id: top
+    text: "가장 많이 접속한 IP를 ~/top.txt에 적기"
+    check: { type: file_text, path: /home/student/top.txt, equals: "192.0.2.14" }
+    hint:
+      direction: "순위의 맨 윗줄을 봐라."
+      command: "`head -n 1 파일`로 보고 `echo IP > 파일`로 적는다."
+      answer: ["head -n 1 ~/rank.txt", "echo 192.0.2.14 > ~/top.txt"]
+mistakes:
+  - {
+      command: "uniq",
+      arg: "/var/log/access.log",
+      line: "`uniq`는 **이어진** 같은 줄만 합친다. 먼저 `sort`로 줄을 세워라.",
+    }
+  - {
+      command: "sort",
+      arg: "/var/log/access.log",
+      line: "줄 전체를 세워 봐야 소용없다. `cut`으로 IP 칸부터 오려라.",
+    }
+nudge: "손가락으로 순위를 매길 셈이냐? 힌트를 열어라."
+success:
+  line: "…흥. 수십 줄을 순위표 하나로 눌러 담았군."
+  assisted: "네 순위는 꼴찌다. `cut`, `sort`, `uniq -c`, `sort -rn` 순서를 외워라."
+  explain:
+    - "`cut -d' ' -f1`은 빈칸으로 나눈 첫째 칸, 곧 IP만 남겼다."
+    - "`uniq`는 이어진 같은 줄만 합치므로 `sort`가 먼저 와야 했다."
+    - "`uniq -c`가 센 횟수를 `sort -rn`이 큰 것부터 세웠다."
+cards:
+  - id: log-rank-pipe
+    title: "sort · uniq · cut"
+    body: |
+      `cut -d' ' -f1` 칸 오리기 · `sort` 줄 세우기 · `uniq -c` 세며 합치기.
+      `sort -rn`은 숫자가 큰 것부터.
+    more: log-sort-uniq

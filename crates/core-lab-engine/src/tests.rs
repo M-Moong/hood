@@ -821,3 +821,58 @@ fn root_path_denied_guidance() {
         assert!(!root(out), "{cmd}");
     }
 }
+
+#[test]
+fn sort_uniq_cut() {
+    let mut s = session();
+    run(
+        &mut s,
+        "echo -e '10.0.0.2 /a\\n10.0.0.1 /b\\n10.0.0.2 /c\\n10.0.0.2 /d' > access.log",
+    );
+    assert_eq!(
+        run(
+            &mut s,
+            "cut -d' ' -f1 access.log | sort | uniq -c | sort -rn"
+        ),
+        "      3 10.0.0.2\n      1 10.0.0.1\n"
+    );
+    assert_eq!(
+        run(&mut s, "cut -d ' ' -f 1 access.log | uniq"),
+        "10.0.0.2\n10.0.0.1\n10.0.0.2\n"
+    );
+
+    run(&mut s, "echo -e '9\\n10\\n-1\\nb\\nB\\n1.5' > n");
+    assert_eq!(run(&mut s, "sort n"), "-1\n1.5\n10\n9\nB\nb\n");
+    assert_eq!(run(&mut s, "sort -n n"), "-1\nB\nb\n1.5\n9\n10\n");
+    assert_eq!(run(&mut s, "cat n | sort -n -r"), "10\n9\n1.5\nb\nB\n-1\n");
+    assert_eq!(run(&mut s, "sort -r n | head -n 1"), "b\n");
+
+    run(&mut s, "echo a:b:c:d > f");
+    run(&mut s, "echo plain >> f");
+    assert_eq!(run(&mut s, "cut -d: -f2 f"), "b\nplain\n");
+    assert_eq!(run(&mut s, "cut -d : -f3,1 f"), "a:c\nplain\n");
+    assert_eq!(run(&mut s, "cut -d: -f2-3 f"), "b:c\nplain\n");
+    assert_eq!(run(&mut s, "cut -d: -f-2 f"), "a:b\nplain\n");
+    assert_eq!(run(&mut s, "cut -d: -f3- f"), "c:d\nplain\n");
+    assert_eq!(run(&mut s, "cut -d: -f9 f"), "\nplain\n");
+    assert_eq!(run(&mut s, "echo -e 'x\\ty' | cut -f2"), "y\n");
+
+    for line in ["sort -u n", "uniq -d n", "cut -c1 f", "cut -s -f1 f"] {
+        assert!(run(&mut s, line).contains("아직 지원하지 않는"), "{line}");
+    }
+    for (line, want) in [
+        ("cut f", "you must specify"),
+        ("cut -f0 f", "invalid field"),
+        ("cut -f3-1 f", "invalid field"),
+        ("cut -f- f", "invalid field"),
+        ("cut -dab -f1 f", "single character"),
+        ("cut -f", "requires an argument"),
+        ("uniq n f", "하나만"),
+        ("sort", "파일 이름"),
+        ("sort n nope", "No such file"),
+    ] {
+        let out = run(&mut s, line);
+        assert!(out.contains(want), "{line}: {out}");
+    }
+    assert!(!run(&mut s, "sort n nope").contains("10\n"));
+}

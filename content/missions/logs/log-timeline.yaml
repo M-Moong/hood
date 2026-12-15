@@ -1,0 +1,212 @@
+title: 두 기록 잇기
+order: 7
+minutes: 6
+briefing: |
+  203.0.113.77, 들어온 뒤에 뭘 했을까? 기록 하나로는 반쪽이다.
+  로그인 성공 줄과 웹 요청 줄을 차례로 ~/timeline.txt에 잇고, 가져간 백업 파일 경로를 ~/stolen.txt에 적어라.
+user: student
+cwd: /home/student
+groups:
+  - { name: student, gid: 1000 }
+  - { name: adm, gid: 4 }
+users:
+  - { name: student, uid: 1000, gid: 1000, groups: [adm] }
+files:
+  - { path: /home/student, dir: true }
+  - { path: /var/log, dir: true, owner: root, group: root }
+  - path: /var/log/auth.log
+    owner: root
+    group: adm
+    mode: "640"
+    content: |
+      Dec  9 00:17:01 hood-server CRON[1123]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec  9 00:17:01 hood-server CRON[1135]: pam_unix(cron:session): session closed for user root
+      Dec  9 01:17:01 hood-server CRON[1163]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec  9 01:17:01 hood-server CRON[1169]: pam_unix(cron:session): session closed for user root
+      Dec  9 02:17:01 hood-server CRON[1176]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec  9 02:17:01 hood-server CRON[1213]: pam_unix(cron:session): session closed for user root
+      Dec  9 03:12:22 hood-server sshd[1563]: Failed password for root from 203.0.113.77 port 40100 ssh2
+      Dec  9 03:12:28 hood-server sshd[1580]: Failed password for root from 203.0.113.77 port 40108 ssh2
+      Dec  9 03:12:43 hood-server sshd[1620]: Invalid user admin from 203.0.113.77 port 40116
+      Dec  9 03:12:44 hood-server sshd[1626]: Failed password for invalid user admin from 203.0.113.77 port 40116 ssh2
+      Dec  9 03:12:58 hood-server sshd[1666]: Invalid user test from 203.0.113.77 port 40124
+      Dec  9 03:12:59 hood-server sshd[1694]: Failed password for invalid user test from 203.0.113.77 port 40124 ssh2
+      Dec  9 03:13:04 hood-server sshd[1711]: Invalid user oracle from 203.0.113.77 port 40132
+      Dec  9 03:13:05 hood-server sshd[1716]: Failed password for invalid user oracle from 203.0.113.77 port 40132 ssh2
+      Dec  9 03:13:18 hood-server sshd[1727]: Invalid user ubuntu from 203.0.113.77 port 40140
+      Dec  9 03:13:19 hood-server sshd[1748]: Failed password for invalid user ubuntu from 203.0.113.77 port 40140 ssh2
+      Dec  9 03:13:30 hood-server sshd[1760]: Failed password for root from 203.0.113.77 port 40148 ssh2
+      Dec  9 03:13:43 hood-server sshd[1770]: Invalid user postgres from 203.0.113.77 port 40156
+      Dec  9 03:13:44 hood-server sshd[1809]: Failed password for invalid user postgres from 203.0.113.77 port 40156 ssh2
+      Dec  9 03:13:53 hood-server sshd[1847]: Failed password for deploy from 203.0.113.77 port 40164 ssh2
+      Dec  9 03:14:11 hood-server sshd[1861]: Invalid user user from 203.0.113.77 port 40172
+      Dec  9 03:14:12 hood-server sshd[1870]: Failed password for invalid user user from 203.0.113.77 port 40172 ssh2
+      Dec  9 03:14:26 hood-server sshd[1909]: Failed password for root from 203.0.113.77 port 40180 ssh2
+      Dec  9 03:14:41 hood-server sshd[1924]: Invalid user admin from 203.0.113.77 port 40188
+      Dec  9 03:14:42 hood-server sshd[1950]: Failed password for invalid user admin from 203.0.113.77 port 40188 ssh2
+      Dec  9 03:14:48 hood-server sshd[1988]: Invalid user git from 203.0.113.77 port 40196
+      Dec  9 03:14:49 hood-server sshd[1995]: Failed password for invalid user git from 203.0.113.77 port 40196 ssh2
+      Dec  9 03:15:03 hood-server sshd[2001]: Failed password for deploy from 203.0.113.77 port 40204 ssh2
+      Dec  9 03:15:17 hood-server sshd[2017]: Invalid user ftp from 203.0.113.77 port 40212
+      Dec  9 03:15:18 hood-server sshd[2051]: Failed password for invalid user ftp from 203.0.113.77 port 40212 ssh2
+      Dec  9 03:15:33 hood-server sshd[2088]: Failed password for root from 203.0.113.77 port 40220 ssh2
+      Dec  9 03:15:44 hood-server sshd[2111]: Invalid user www-data from 203.0.113.77 port 40228
+      Dec  9 03:15:45 hood-server sshd[2143]: Failed password for invalid user www-data from 203.0.113.77 port 40228 ssh2
+      Dec  9 03:15:59 hood-server sshd[2175]: Invalid user admin from 203.0.113.77 port 40236
+      Dec  9 03:16:00 hood-server sshd[2201]: Failed password for invalid user admin from 203.0.113.77 port 40236 ssh2
+      Dec  9 03:16:09 hood-server sshd[2219]: Invalid user pi from 203.0.113.77 port 40244
+      Dec  9 03:16:10 hood-server sshd[2233]: Failed password for invalid user pi from 203.0.113.77 port 40244 ssh2
+      Dec  9 03:16:26 hood-server sshd[2251]: Failed password for deploy from 203.0.113.77 port 40252 ssh2
+      Dec  9 03:16:32 hood-server sshd[2290]: Failed password for root from 203.0.113.77 port 40260 ssh2
+      Dec  9 03:16:41 hood-server sshd[2326]: Failed password for root from 203.0.113.77 port 40268 ssh2
+      Dec  9 03:16:53 hood-server sshd[2350]: Invalid user admin from 203.0.113.77 port 40276
+      Dec  9 03:16:54 hood-server sshd[2381]: Failed password for invalid user admin from 203.0.113.77 port 40276 ssh2
+      Dec  9 03:17:01 hood-server CRON[1222]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec  9 03:17:01 hood-server CRON[1248]: pam_unix(cron:session): session closed for user root
+      Dec  9 03:17:03 hood-server sshd[2388]: Invalid user test from 203.0.113.77 port 40284
+      Dec  9 03:17:04 hood-server sshd[2398]: Failed password for invalid user test from 203.0.113.77 port 40284 ssh2
+      Dec  9 03:17:17 hood-server sshd[2427]: Invalid user oracle from 203.0.113.77 port 40292
+      Dec  9 03:17:18 hood-server sshd[2440]: Failed password for invalid user oracle from 203.0.113.77 port 40292 ssh2
+      Dec  9 03:17:35 hood-server sshd[2464]: Invalid user ubuntu from 203.0.113.77 port 40300
+      Dec  9 03:17:36 hood-server sshd[2476]: Failed password for invalid user ubuntu from 203.0.113.77 port 40300 ssh2
+      Dec  9 03:17:55 hood-server sshd[2510]: Failed password for root from 203.0.113.77 port 40308 ssh2
+      Dec  9 03:18:06 hood-server sshd[2515]: Invalid user postgres from 203.0.113.77 port 40316
+      Dec  9 03:18:07 hood-server sshd[2522]: Failed password for invalid user postgres from 203.0.113.77 port 40316 ssh2
+      Dec  9 03:18:24 hood-server sshd[2560]: Failed password for deploy from 203.0.113.77 port 40324 ssh2
+      Dec  9 03:18:38 hood-server sshd[2583]: Invalid user user from 203.0.113.77 port 40332
+      Dec  9 03:18:39 hood-server sshd[2607]: Failed password for invalid user user from 203.0.113.77 port 40332 ssh2
+      Dec  9 03:18:55 hood-server sshd[2632]: Failed password for root from 203.0.113.77 port 40340 ssh2
+      Dec  9 03:19:09 hood-server sshd[2666]: Invalid user admin from 203.0.113.77 port 40348
+      Dec  9 03:19:10 hood-server sshd[2706]: Failed password for invalid user admin from 203.0.113.77 port 40348 ssh2
+      Dec  9 03:19:27 hood-server sshd[2738]: Invalid user git from 203.0.113.77 port 40356
+      Dec  9 03:19:28 hood-server sshd[2745]: Failed password for invalid user git from 203.0.113.77 port 40356 ssh2
+      Dec  9 03:19:46 hood-server sshd[2753]: Failed password for deploy from 203.0.113.77 port 40364 ssh2
+      Dec  9 03:20:00 hood-server sshd[2773]: Accepted password for deploy from 203.0.113.77 port 40888 ssh2
+      Dec  9 03:20:00 hood-server sshd[2806]: pam_unix(sshd:session): session opened for user deploy(uid=1001) by (uid=0)
+      Dec  9 04:17:01 hood-server CRON[1288]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec  9 04:17:01 hood-server CRON[1294]: pam_unix(cron:session): session closed for user root
+      Dec  9 05:17:01 hood-server CRON[1329]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec  9 05:17:01 hood-server CRON[1345]: pam_unix(cron:session): session closed for user root
+      Dec  9 08:02:11 hood-server sshd[1350]: Accepted password for student from 192.0.2.50 port 51022 ssh2
+      Dec  9 08:02:11 hood-server sshd[1358]: pam_unix(sshd:session): session opened for user student(uid=1000) by (uid=0)
+      Dec  9 12:40:03 hood-server sshd[1388]: Failed password for student from 198.51.100.23 port 44012 ssh2
+      Dec  9 12:40:09 hood-server sshd[1417]: Failed password for student from 198.51.100.23 port 44014 ssh2
+      Dec  9 12:40:15 hood-server sshd[1424]: Failed password for student from 198.51.100.23 port 44018 ssh2
+      Dec  9 12:40:31 hood-server sshd[1442]: Accepted password for student from 198.51.100.23 port 44020 ssh2
+      Dec  9 14:05:44 hood-server sshd[1450]: Invalid user guest from 192.0.2.14 port 38811
+      Dec  9 14:05:46 hood-server sshd[1488]: Failed password for invalid user guest from 192.0.2.14 port 38811 ssh2
+      Dec  9 14:06:02 hood-server sshd[1518]: Failed password for invalid user guest from 192.0.2.14 port 38815 ssh2
+      Dec  9 18:30:00 hood-server sshd[1524]: Received disconnect from 192.0.2.50 port 51022:11: disconnected by user
+  - path: /var/log/access.log
+    owner: root
+    group: adm
+    mode: "640"
+    content: |
+      192.0.2.14 [09/Dec 00:00:00] "GET /" 200
+      192.0.2.14 [09/Dec 01:13:29] "GET /robots.txt" 200
+      192.0.2.14 [09/Dec 02:26:58] "GET /index.html" 200
+      203.0.113.77 [09/Dec 03:21:05] "GET /index.html" 200
+      203.0.113.77 [09/Dec 03:21:31] "GET /robots.txt" 200
+      203.0.113.77 [09/Dec 03:22:02] "GET /admin/" 403
+      203.0.113.77 [09/Dec 03:22:40] "GET /backup/" 200
+      203.0.113.77 [09/Dec 03:23:15] "GET /backup/db-2026-12-08.sql" 200
+      203.0.113.77 [09/Dec 03:24:01] "GET /index.html" 200
+      203.0.113.77 [09/Dec 03:24:30] "POST /login" 302
+      203.0.113.77 [09/Dec 03:25:12] "GET /menu.html" 200
+      203.0.113.77 [09/Dec 03:26:00] "GET /logo.png" 200
+      192.0.2.14 [09/Dec 03:39:27] "GET /menu.html" 200
+      192.0.2.14 [09/Dec 04:52:56] "GET /about.html" 200
+      192.0.2.14 [09/Dec 05:05:25] "GET /style.css" 200
+      192.0.2.14 [09/Dec 07:18:54] "GET /logo.png" 200
+      192.0.2.50 [09/Dec 08:03:10] "GET /index.html" 200
+      192.0.2.50 [09/Dec 08:03:11] "GET /logo.png" 200
+      192.0.2.50 [09/Dec 08:03:11] "GET /style.css" 200
+      192.0.2.50 [09/Dec 08:10:44] "GET /news.html" 200
+      192.0.2.14 [09/Dec 08:31:23] "GET /news.html" 200
+      198.51.100.61 [09/Dec 09:15:02] "GET /index.html" 200
+      198.51.100.61 [09/Dec 09:15:03] "GET /style.css" 200
+      198.51.100.61 [09/Dec 09:16:20] "GET /menu.html" 200
+      192.0.2.14 [09/Dec 09:44:52] "GET /faq.html" 200
+      192.0.2.80 [09/Dec 10:02:51] "GET /index.html" 200
+      192.0.2.80 [09/Dec 10:03:30] "GET /faq.html" 200
+      192.0.2.14 [09/Dec 10:57:21] "GET /contact.html" 200
+      192.0.2.14 [09/Dec 11:10:50] "GET /map.html" 200
+      198.51.100.23 [09/Dec 11:47:09] "GET /index.html" 200
+      192.0.2.14 [09/Dec 12:23:19] "GET /sitemap.xml" 200
+      198.51.100.23 [09/Dec 12:40:40] "GET /menu.html" 200
+      198.51.100.23 [09/Dec 12:41:02] "GET /contact.html" 200
+      198.51.100.23 [09/Dec 12:41:45] "GET /map.html" 200
+      198.51.100.61 [09/Dec 13:05:00] "GET /news.html" 200
+      192.0.2.80 [09/Dec 13:30:18] "GET /menu.html" 200
+      192.0.2.14 [09/Dec 14:36:48] "GET /old.html" 404
+      192.0.2.50 [09/Dec 15:22:07] "GET /index.html" 200
+      192.0.2.14 [09/Dec 15:49:17] "GET /test.html" 404
+      192.0.2.14 [09/Dec 16:02:46] "GET /tmp.html" 404
+      198.51.100.61 [09/Dec 16:08:33] "GET /about.html" 200
+      192.0.2.14 [09/Dec 17:15:15] "GET /news.html" 200
+      192.0.2.14 [09/Dec 18:28:44] "GET /menu.html" 200
+      192.0.2.50 [09/Dec 18:29:12] "GET /menu.html" 200
+      192.0.2.14 [09/Dec 19:41:13] "GET /index.html" 200
+  - path: /var/log/README.txt
+    owner: root
+    group: root
+    content: |
+      이 서버의 로그 폴더입니다. auth.log는 로그인, access.log는 웹 접속 기록입니다.
+goals:
+  - id: timeline
+    text: "203.0.113.77의 Accepted 줄 다음에 웹 요청 줄을 이어 ~/timeline.txt 만들기"
+    check:
+      type: file_text
+      path: /home/student/timeline.txt
+      equals: |
+        Dec  9 03:20:00 hood-server sshd[2773]: Accepted password for deploy from 203.0.113.77 port 40888 ssh2
+        203.0.113.77 [09/Dec 03:21:05] "GET /index.html" 200
+        203.0.113.77 [09/Dec 03:21:31] "GET /robots.txt" 200
+        203.0.113.77 [09/Dec 03:22:02] "GET /admin/" 403
+        203.0.113.77 [09/Dec 03:22:40] "GET /backup/" 200
+        203.0.113.77 [09/Dec 03:23:15] "GET /backup/db-2026-12-08.sql" 200
+        203.0.113.77 [09/Dec 03:24:01] "GET /index.html" 200
+        203.0.113.77 [09/Dec 03:24:30] "POST /login" 302
+        203.0.113.77 [09/Dec 03:25:12] "GET /menu.html" 200
+        203.0.113.77 [09/Dec 03:26:00] "GET /logo.png" 200
+    hint:
+      direction: "먼저 로그인 성공 줄을 담고, 웹 기록은 덮어쓰지 말고 뒤에 붙여라."
+      command: "`grep ... > 파일` 다음에 `grep ... >> 파일`이다."
+      answer:
+        [
+          "grep 203.0.113.77 /var/log/auth.log | grep Accepted > ~/timeline.txt",
+          "grep 203.0.113.77 /var/log/access.log >> ~/timeline.txt",
+        ]
+  - id: stolen
+    text: "그 IP가 가져간 백업 파일의 경로를 ~/stolen.txt에 적기"
+    check: { type: file_text, path: /home/student/stolen.txt, equals: "/backup/db-2026-12-08.sql" }
+    hint:
+      direction: "이은 기록에서 백업처럼 보이는 파일을 받아 간 줄을 찾아라. 뒤의 숫자 200은 성공이다."
+      command: "`cat ~/timeline.txt`로 읽고 `echo 경로 > 파일`로 적는다."
+      answer: ["cat ~/timeline.txt", "echo /backup/db-2026-12-08.sql > ~/stolen.txt"]
+mistakes:
+  - {
+      command: "echo",
+      arg: "/backup/",
+      line: "거긴 폴더 목록일 뿐이다. 실제로 받아 간 **파일** 경로를 적어라.",
+    }
+  - {
+      command: "echo",
+      arg: "/admin/",
+      line: "문 앞에서 거절당했다(403). 가져간 것은 200이 붙은 줄이다.",
+    }
+nudge: "시간 순서대로 생각하면 된다. 그게 안 되면 힌트를 열어라."
+success:
+  line: "…흥. 들어온 문과 들고 나간 짐까지 이었군. 이제 진짜를 상대해 봐라."
+  assisted: "두 줄 잇는 것도 남의 손을 빌렸군. `>` 다음은 `>>`다."
+  explain:
+    - "`>`로 로그인 성공 줄을 먼저 담고 `>>`로 웹 요청을 뒤에 붙였다."
+    - "같은 IP를 두 기록에서 찾으면 들어온 시각과 그 뒤의 행동이 이어진다."
+    - "백업 파일 요청에 `200`이 붙었으니 실제로 가져간 것이다."
+cards:
+  - id: log-join
+    title: "기록 잇기"
+    body: |
+      같은 IP를 여러 로그에서 찾아 **시간 순서**로 늘어놓는다.
+      웹 기록 끝의 `200`은 성공, `403`은 거절, `404`는 없음.
+    more: log-brute-force

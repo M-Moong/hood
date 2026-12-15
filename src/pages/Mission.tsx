@@ -213,8 +213,9 @@ function MissionView({ missionId }: { missionId: string }) {
   const boss = mission.placement;
 
   const info = overview && findMission(overview, missionId);
-  const next = overview && nextMission(overview)?.mission;
   const track = overview?.tracks.find((t) => t.missions.some((m) => m.id === missionId));
+  // 다음 스테이지는 지금 챕터 안에서만 찾는다: 다른 챕터로 튀지 않는다.
+  const next = overview && track && nextMission({ ...overview, tracks: [track] })?.mission;
   const bossName = track && ko.chapter.boss[track.id];
   const gate = overview ? stageNumber(overview, missionId) : 0;
   const current = done.findIndex((d) => !d);

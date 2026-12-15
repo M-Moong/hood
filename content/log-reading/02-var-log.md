@@ -8,7 +8,8 @@ Linux는 로그를 한곳에 모아 둡니다. 보통 `/var/log` 폴더입니다
 
 ```bash
 $ ls /var/log
-README.txt  auth.log
+auth.log
+README.txt
 ```
 
 실제 서버에는 파일이 훨씬 많습니다. 자주 보는 것들입니다.
@@ -27,7 +28,7 @@ README.txt  auth.log
 
 ```bash
 $ ls -l /var/log/auth.log
--rw-r----- 1 root adm 5321 Dec  9 18:30 /var/log/auth.log
+-rw-r----- 1 root adm 7912 Dec  9 09:00 /var/log/auth.log
 ```
 
 - 주인은 `root`, 그룹은 `adm`
@@ -41,7 +42,7 @@ $ ls -l /var/log/auth.log
 
 ```bash
 $ wc -l /var/log/auth.log
-79 /var/log/auth.log
+78 /var/log/auth.log
 ```
 
 ## 정리

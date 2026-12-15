@@ -35,7 +35,8 @@ Dec  9 10:00:09 hood-server sshd[3011]: Failed password for root from 198.51.100
 실패가 많았다는 사실보다 **결국 성공했는가**가 더 중요합니다. 같은 IP를 성공 기록에서도 확인합니다.
 
 ```bash
-$ grep Accepted /var/log/auth.log | grep 198.51.100.200
+$ grep Accepted /var/log/auth.log | grep 198.51.100.23
+Dec  9 12:40:31 hood-server sshd[1442]: Accepted password for student from 198.51.100.23 port 44020 ssh2
 ```
 
 결과가 있으면 그 IP가 **실제로 로그인에 성공**한 것입니다. `for` 뒤의 계정이 뚫린 계정입니다. 결과가 없으면 막아 낸 것입니다.
@@ -50,7 +51,3 @@ $ grep Accepted /var/log/auth.log | grep 198.51.100.200
 ## 실제 대응은?
 
 이 과정은 **읽고 알아내는 것**까지 다룹니다. 실제 서버라면 비밀번호 변경, 해당 IP 차단, 접속 방식 점검 등을 이어서 합니다. 확인 없이 계정을 지우거나 다른 사람 서버를 조사하는 일은 하지 않습니다. **내가 관리하는 서버의 로그만** 봅니다.
-
-## 다음 단계
-
-배운 것을 실습에서 써 봅니다. **로그 읽기 — auth.log에서 무차별 대입 흔적 찾기** 실습에서 가짜 서버의 로그를 직접 조사해 보세요. 어느 IP에 실패가 몰렸는지, 그 IP가 결국 들어왔는지를 찾는 것이 목표입니다.

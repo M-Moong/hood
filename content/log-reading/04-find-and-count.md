@@ -23,8 +23,10 @@ minutes: 10
 `grep 글자 파일`은 그 글자가 들어 있는 **줄만** 보여 줍니다.
 
 ```bash
-$ grep Failed /var/log/auth.log
-Dec  9 09:01:10 hood-server sshd[2301]: Failed password for bob from 198.51.100.200 port 40001 ssh2
+$ grep "Failed password for student" /var/log/auth.log
+Dec  9 12:40:03 hood-server sshd[1388]: Failed password for student from 198.51.100.23 port 44012 ssh2
+Dec  9 12:40:09 hood-server sshd[1417]: Failed password for student from 198.51.100.23 port 44014 ssh2
+Dec  9 12:40:15 hood-server sshd[1424]: Failed password for student from 198.51.100.23 port 44018 ssh2
 ```
 
 - 대소문자를 구별합니다. 구별하지 않으려면 `-i`를 붙입니다: `grep -i failed 파일`
@@ -37,7 +39,7 @@ Dec  9 09:01:10 hood-server sshd[2301]: Failed password for bob from 198.51.100.
 
 ```bash
 $ wc -l /var/log/auth.log
-79 /var/log/auth.log
+78 /var/log/auth.log
 ```
 
 ## 파이프 `|`: 결과를 다음 명령에 넘기기
@@ -46,12 +48,14 @@ $ wc -l /var/log/auth.log
 
 ```bash
 $ grep Failed /var/log/auth.log | wc -l
+39
 ```
 
 "실패 줄만 뽑아서, 그 줄 수를 센다"는 뜻입니다. 몇 개든 이어 붙일 수 있습니다.
 
 ```bash
-$ grep Failed /var/log/auth.log | grep 198.51.100.200 | wc -l
+$ grep Failed /var/log/auth.log | grep 198.51.100.23 | wc -l
+3
 ```
 
 첫 `grep`이 실패 줄을 거르고, 두 번째 `grep`이 그중 특정 IP가 든 줄만 남기고, `wc -l`이 센다는 뜻입니다. 이렇게 조건을 하나씩 더해 범위를 좁히는 것이 로그 분석의 기본기입니다.

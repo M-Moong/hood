@@ -437,7 +437,7 @@ cards: [{ id: card, title: 카드, body: 본문 }]
         let tracks = bundled_tracks().unwrap();
         let ids: Vec<_> = tracks.iter().map(|t| t.id.as_str()).collect();
         assert_eq!(ids, ["terminal", "logs", "web", "sqli"]);
-        assert!(tracks[1..].iter().all(|t| t.missions.is_empty()));
+        assert!(tracks[2..].iter().all(|t| t.missions.is_empty()));
         let terminal = &tracks[0].missions;
         assert_eq!(terminal.len(), 8);
         let (boss, stages) = terminal.split_last().unwrap();
@@ -453,6 +453,17 @@ cards: [{ id: card, title: 카드, body: 본문 }]
             .chain(boss.fail_lines.clone())
             .collect();
         assert_eq!(lines.len(), 55, "실패 멘트는 겹치지 않아야 한다");
+        let logs = &tracks[1].missions;
+        assert_eq!(logs.len(), 8);
+        let (log_boss, log_stages) = logs.split_last().unwrap();
+        assert!(log_stages.iter().all(|m| !m.placement));
+        assert_eq!(log_boss.id, "log-hoodlog");
+        assert_eq!(log_boss.fail_lines.len(), 5);
+        let lines: HashSet<_> = lines
+            .into_iter()
+            .chain(log_boss.fail_lines.clone())
+            .collect();
+        assert_eq!(lines.len(), 60, "실패 멘트는 겹치지 않아야 한다");
         assert!(
             terminal
                 .iter()
@@ -534,6 +545,41 @@ cards: [{ id: card, title: 카드, body: 본문 }]
         }
     }
 
+    #[test]
+    fn hoodlog_can_be_solved_and_the_noisy_ip_is_a_decoy() {
+        let tracks = bundled_tracks().unwrap();
+        let boss = tracks[1].missions.last().unwrap();
+        let mut s = session(boss);
+        assert!(s.goals_now().iter().all(|g| !g));
+        // 실패 1위를 침입자로 적으면 틀린다.
+        s.run("echo 203.0.113.140 > report/intruder.txt");
+        assert!(!s.goals_now()[1]);
+        for line in [
+            "grep Failed incident/auth.log | grep 203.0.113.140 | wc -l",
+            "echo 203.0.113.140 > report/noisy.txt",
+            "grep Accepted incident/auth.log",
+            "echo 198.51.100.87 > report/intruder.txt",
+            "echo deploy > report/account.txt",
+            "echo 03:41:07 > report/time.txt",
+            "grep 198.51.100.87 incident/access.log > report/web.txt",
+            "echo /backup/site-full.tar.gz > report/stolen.txt",
+            "chmod 600 report/intruder.txt",
+        ] {
+            assert!(!s.run(line).failed, "{line}");
+            assert!(boss.kept_texts().all(|t| s.holds_text(t)), "{line}");
+        }
+        assert_eq!(s.goals_now(), [true; 7]);
+        for line in [
+            "rm incident/auth.log",
+            "echo x > incident/access.log",
+            "rm -r incident",
+        ] {
+            let mut s = session(boss);
+            s.run(line);
+            assert!(!boss.kept_texts().all(|t| s.holds_text(t)), "{line}");
+        }
+    }
+
     /// 흔한 실수로 정한 입력은 새 환경에서 어떤 목표도 달성하지 않는다.
     #[test]
     fn bundled_mistakes_do_not_complete_goals() {
@@ -560,39 +606,41 @@ cards: [{ id: card, title: 카드, body: 본문 }]
     #[test]
     fn lesson_examples_match_the_simulator() {
         let courses = crate::bundled().unwrap();
-        let course = courses.iter().find(|c| c.id == "linux-terminal").unwrap();
         let tracks = bundled_tracks().unwrap();
-        for lesson in &course.lessons {
-            let linked: Vec<_> = tracks[0]
-                .missions
-                .iter()
-                .filter(|m| {
-                    m.cards
-                        .iter()
-                        .any(|c| c.more.as_deref() == Some(lesson.body.as_str()))
-                })
-                .collect();
-            assert!(!linked.is_empty(), "{}: 연결된 미션이 없다", lesson.id);
-            // (명령, 기대 출력)
-            let mut examples: Vec<(&str, String)> = Vec::new();
-            for block in lesson.body.split("```bash\n").skip(1) {
-                for line in block.split("```").next().unwrap().lines() {
-                    match line.strip_prefix("$ ") {
-                        Some(cmd) => examples.push((cmd, String::new())),
-                        None => {
-                            let out = &mut examples.last_mut().expect("$ 로 시작").1;
-                            out.push_str(line);
-                            out.push('\n');
+        for (course, track) in [("linux-terminal", 0), ("log-reading", 1)] {
+            let course = courses.iter().find(|c| c.id == course).unwrap();
+            for lesson in &course.lessons {
+                let linked: Vec<_> = tracks[track]
+                    .missions
+                    .iter()
+                    .filter(|m| {
+                        m.cards
+                            .iter()
+                            .any(|c| c.more.as_deref() == Some(lesson.body.as_str()))
+                    })
+                    .collect();
+                assert!(!linked.is_empty(), "{}: 연결된 미션이 없다", lesson.id);
+                // (명령, 기대 출력)
+                let mut examples: Vec<(&str, String)> = Vec::new();
+                for block in lesson.body.split("```bash\n").skip(1) {
+                    for line in block.split("```").next().unwrap().lines() {
+                        match line.strip_prefix("$ ") {
+                            Some(cmd) => examples.push((cmd, String::new())),
+                            None => {
+                                let out = &mut examples.last_mut().expect("$ 로 시작").1;
+                                out.push_str(line);
+                                out.push('\n');
+                            }
                         }
                     }
                 }
-            }
-            assert!(!examples.is_empty(), "{}: 예시가 없다", lesson.id);
-            for m in linked {
-                let mut s = session(m);
-                for (cmd, want) in &examples {
-                    let got = s.run(cmd).text;
-                    assert_eq!(&got, want, "{} / {}: $ {cmd}", lesson.id, m.id);
+                assert!(!examples.is_empty(), "{}: 예시가 없다", lesson.id);
+                for m in linked {
+                    let mut s = session(m);
+                    for (cmd, want) in &examples {
+                        let got = s.run(cmd).text;
+                        assert_eq!(&got, want, "{} / {}: $ {cmd}", lesson.id, m.id);
+                    }
                 }
             }
         }
