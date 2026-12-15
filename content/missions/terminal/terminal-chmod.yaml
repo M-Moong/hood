@@ -4,45 +4,45 @@ minutes: 5
 briefing: |
   내 비밀 메모를 아무나 읽을 수 있게 두다니, 누구 짓이냐.
   메모는 잠그고, 계획서는 남이 못 고치게, 스크립트는 주인이 실행할 수 있게 해라.
-user: student
-cwd: /home/student
+user: rookie
+cwd: /home/rookie
 groups:
-  - { name: student, gid: 1000 }
+  - { name: rookie, gid: 1000 }
 users:
-  - { name: student, uid: 1000, gid: 1000 }
+  - { name: rookie, uid: 1000, gid: 1000 }
 files:
-  - { path: /home/student, dir: true }
-  - path: /home/student/secret.txt
+  - { path: /home/rookie, dir: true }
+  - path: /home/rookie/secret.txt
     content: |
       HoodMan의 약점: 칭찬
-  - path: /home/student/plan.txt
+  - path: /home/rookie/plan.txt
     mode: "666"
     content: |
       세계 정복 계획 (초안)
-  - path: /home/student/hello.sh
+  - path: /home/rookie/hello.sh
     content: |
       echo hello
 goals:
   - id: lock-secret
     text: secret.txt는 주인만 읽고 쓰기 (600)
-    required_files: [/home/student/secret.txt]
-    check: { type: mode, path: /home/student/secret.txt, mode: "600" }
+    required_files: [/home/rookie/secret.txt]
+    check: { type: mode, path: /home/rookie/secret.txt, mode: "600" }
     hint:
       direction: 읽기 4, 쓰기 2를 더해 소유자·그룹·그 외 순서로 세 자리를 만들어라.
       command: "`chmod 숫자 파일` 꼴이다."
       answer: ["chmod 600 ~/secret.txt"]
   - id: protect-plan
     text: plan.txt는 남들이 읽기만 하게 (644)
-    required_files: [/home/student/plan.txt]
-    check: { type: mode, path: /home/student/plan.txt, mode: "644" }
+    required_files: [/home/rookie/plan.txt]
+    check: { type: mode, path: /home/rookie/plan.txt, mode: "644" }
     hint:
       direction: 주인은 읽고 쓰고, 나머지는 읽기만.
       command: "`chmod`로 숫자를 주거나 `go-w`로 쓰기를 빼라."
       answer: ["chmod 644 ~/plan.txt"]
   - id: run-script
     text: hello.sh에 주인 실행 권한만 더하기
-    required_files: [/home/student/hello.sh]
-    check: { type: mode, path: /home/student/hello.sh, mode: "744" }
+    required_files: [/home/rookie/hello.sh]
+    check: { type: mode, path: /home/rookie/hello.sh, mode: "744" }
     hint:
       direction: 숫자 말고 '누구에게 + 무엇을' 방식이 편하다.
       command: "`chmod u+x 파일`이다. u는 소유자, x는 실행."

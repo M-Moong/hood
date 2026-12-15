@@ -4,15 +4,15 @@ minutes: 5
 briefing: |
   새벽에 누가 문을 두드렸다. 감으로 말하지 말고 세어라.
   실패가 몰린 IP는 ~/suspect.txt, 그 IP의 Failed 줄 수는 ~/count.txt, 그 IP가 뚫은 계정은 ~/account.txt다.
-user: student
-cwd: /home/student
+user: rookie
+cwd: /home/rookie
 groups:
-  - { name: student, gid: 1000 }
+  - { name: rookie, gid: 1000 }
   - { name: adm, gid: 4 }
 users:
-  - { name: student, uid: 1000, gid: 1000, groups: [adm] }
+  - { name: rookie, uid: 1000, gid: 1000, groups: [adm] }
 files:
-  - { path: /home/student, dir: true }
+  - { path: /home/rookie, dir: true }
   - { path: /var/log, dir: true, owner: root, group: root }
   - path: /var/log/auth.log
     owner: root
@@ -87,12 +87,12 @@ files:
       Dec  9 04:17:01 hood-server CRON[1294]: pam_unix(cron:session): session closed for user root
       Dec  9 05:17:01 hood-server CRON[1329]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
       Dec  9 05:17:01 hood-server CRON[1345]: pam_unix(cron:session): session closed for user root
-      Dec  9 08:02:11 hood-server sshd[1350]: Accepted password for student from 192.0.2.50 port 51022 ssh2
-      Dec  9 08:02:11 hood-server sshd[1358]: pam_unix(sshd:session): session opened for user student(uid=1000) by (uid=0)
-      Dec  9 12:40:03 hood-server sshd[1388]: Failed password for student from 198.51.100.23 port 44012 ssh2
-      Dec  9 12:40:09 hood-server sshd[1417]: Failed password for student from 198.51.100.23 port 44014 ssh2
-      Dec  9 12:40:15 hood-server sshd[1424]: Failed password for student from 198.51.100.23 port 44018 ssh2
-      Dec  9 12:40:31 hood-server sshd[1442]: Accepted password for student from 198.51.100.23 port 44020 ssh2
+      Dec  9 08:02:11 hood-server sshd[1350]: Accepted password for rookie from 192.0.2.50 port 51022 ssh2
+      Dec  9 08:02:11 hood-server sshd[1358]: pam_unix(sshd:session): session opened for user rookie(uid=1000) by (uid=0)
+      Dec  9 12:40:03 hood-server sshd[1388]: Failed password for rookie from 198.51.100.23 port 44012 ssh2
+      Dec  9 12:40:09 hood-server sshd[1417]: Failed password for rookie from 198.51.100.23 port 44014 ssh2
+      Dec  9 12:40:15 hood-server sshd[1424]: Failed password for rookie from 198.51.100.23 port 44018 ssh2
+      Dec  9 12:40:31 hood-server sshd[1442]: Accepted password for rookie from 198.51.100.23 port 44020 ssh2
       Dec  9 14:05:44 hood-server sshd[1450]: Invalid user guest from 192.0.2.14 port 38811
       Dec  9 14:05:46 hood-server sshd[1488]: Failed password for invalid user guest from 192.0.2.14 port 38811 ssh2
       Dec  9 14:06:02 hood-server sshd[1518]: Failed password for invalid user guest from 192.0.2.14 port 38815 ssh2
@@ -105,21 +105,21 @@ files:
 goals:
   - id: suspect
     text: "로그인 실패가 몰린 IP를 ~/suspect.txt에 적기"
-    check: { type: file_text, path: /home/student/suspect.txt, equals: "203.0.113.77" }
+    check: { type: file_text, path: /home/rookie/suspect.txt, equals: "203.0.113.77" }
     hint:
       direction: "실패 줄만 거른 다음, 어느 IP가 줄줄이 나오는지 봐라."
       command: "`grep Failed 파일`로 보고 `echo IP > 파일`로 적는다."
       answer: ["grep Failed /var/log/auth.log", "echo 203.0.113.77 > ~/suspect.txt"]
   - id: count
     text: "그 IP의 Failed 줄 수를 ~/count.txt에 적기"
-    check: { type: file_text, path: /home/student/count.txt, equals: "34" }
+    check: { type: file_text, path: /home/rookie/count.txt, equals: "34" }
     hint:
       direction: "두 번 거른 다음 줄 수를 세라. 눈으로 세지 마라."
       command: "`grep Failed 파일 | grep IP | wc -l` 꼴이다."
       answer: ["grep Failed /var/log/auth.log | grep 203.0.113.77 | wc -l > ~/count.txt"]
   - id: account
     text: "그 IP가 로그인에 성공한 계정을 ~/account.txt에 적기"
-    check: { type: file_text, path: /home/student/account.txt, equals: "deploy" }
+    check: { type: file_text, path: /home/rookie/account.txt, equals: "deploy" }
     hint:
       direction: "두드리기만 했나, 들어왔나? 성공 기록에서 같은 IP를 찾아라."
       command: "`grep Accepted 파일 | grep IP` 꼴이다."

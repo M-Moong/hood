@@ -42,7 +42,7 @@ fn terminal_basics_can_be_solved() {
     // 목표는 하나씩 늘어난다.
     let counts: Vec<_> = out.iter().map(|o| o.1).collect();
     assert_eq!(counts, [0, 0, 1, 2, 2, 3, 4, 4, 5]);
-    assert!(out[7].0.contains("-rw-r--r-- 1 student student"));
+    assert!(out[7].0.contains("-rw-r--r-- 1 rookie rookie"));
     assert!(
         env.input(&id, "ls -l ../Documents/secret.txt")
             .unwrap()
@@ -108,13 +108,13 @@ fn auth_log_hunt_wrong_answers_do_not_complete() {
         &id,
         &[
             "echo 198.51.100.23 > answer.txt",
-            "echo student > account.txt",
+            "echo rookie > account.txt",
         ],
     );
     let r = env.input(&id, "ls").unwrap();
     assert_eq!(r.goals, [true, true, false, false]);
     assert!(!r.completed);
-    // 로그는 읽기만 가능: student는 adm 그룹이라 읽을 수 있지만 쓸 수는 없다.
+    // 로그는 읽기만 가능: rookie는 adm 그룹이라 읽을 수 있지만 쓸 수는 없다.
     assert!(
         env.input(&id, "echo x >> /var/log/auth.log")
             .unwrap()
@@ -142,7 +142,7 @@ fn every_lab_has_working_hints_and_can_be_reset_mid_way() {
         env.input(&id, "touch junk.txt").unwrap();
         env.input(&id, "cd /").unwrap();
         let v = env.reset(&id).unwrap();
-        assert_eq!(v.prompt, "student@hood:~$ ");
+        assert_eq!(v.prompt, "rookie@hoodlab:~$ ");
         assert!(!env.input(&id, "ls -a").unwrap().output.contains("junk.txt"));
     }
 }

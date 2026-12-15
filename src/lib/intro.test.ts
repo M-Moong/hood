@@ -14,7 +14,7 @@ it("2~3초 안에 접속 줄, 로고, 제목, 프롬프트가 남는다", () => 
     const { ms, text } = play(80, title);
     expect(ms).toBeGreaterThanOrEqual(2000);
     expect(ms).toBeLessThanOrEqual(3000);
-    expect(text).toContain("connecting to hood... [ok]");
+    expect(text).toContain("connecting to hoodlab... [ok]");
     expect(text).toContain("██╗");
     expect(text).toContain(title);
     expect(text.endsWith("$ \x1b[?25h")).toBe(true);

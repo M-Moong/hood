@@ -4,15 +4,15 @@ minutes: 5
 briefing: |
   화면에 쏟아지는 글을 눈으로 세고 있나? 애송이답군.
   visitors.log에서 fail 줄만 뽑아 파일로 담고, 몇 줄인지도 적어라. memo.txt는 지우지 말고 이어 써라.
-user: student
-cwd: /home/student
+user: rookie
+cwd: /home/rookie
 groups:
-  - { name: student, gid: 1000 }
+  - { name: rookie, gid: 1000 }
 users:
-  - { name: student, uid: 1000, gid: 1000 }
+  - { name: rookie, uid: 1000, gid: 1000 }
 files:
-  - { path: /home/student, dir: true }
-  - path: /home/student/visitors.log
+  - { path: /home/rookie, dir: true }
+  - path: /home/rookie/visitors.log
     content: |
       09:00 ok imp
       09:02 fail stranger
@@ -21,16 +21,16 @@ files:
       09:09 ok ghost
       09:11 fail stranger
       09:15 ok imp
-  - path: /home/student/memo.txt
+  - path: /home/rookie/memo.txt
     content: |
       문지기 메모
 goals:
   - id: save-fails
     text: fail이 든 줄만 fails.txt에 저장하기
-    required_files: [/home/student/visitors.log]
+    required_files: [/home/rookie/visitors.log]
     check:
       type: file_text
-      path: /home/student/fails.txt
+      path: /home/rookie/fails.txt
       equals: |
         09:02 fail stranger
         09:07 fail stranger
@@ -41,18 +41,18 @@ goals:
       answer: ["grep fail ~/visitors.log > ~/fails.txt"]
   - id: count-fails
     text: fail 줄 수를 count.txt에 적기
-    required_files: [/home/student/visitors.log]
-    check: { type: file_text, path: /home/student/count.txt, equals: "3" }
+    required_files: [/home/rookie/visitors.log]
+    check: { type: file_text, path: /home/rookie/count.txt, equals: "3" }
     hint:
       direction: 거른 결과를 줄 세는 명령에 그대로 넘겨라.
       command: "`|`로 `grep`과 `wc -l`을 잇고 `>`로 저장한다."
       answer: ["grep fail ~/visitors.log | wc -l > ~/count.txt"]
   - id: append-memo
     text: memo.txt 끝에 done 한 줄 덧붙이기
-    required_files: [/home/student/memo.txt]
+    required_files: [/home/rookie/memo.txt]
     check:
       type: file_text
-      path: /home/student/memo.txt
+      path: /home/rookie/memo.txt
       equals: |
         문지기 메모
         done

@@ -13,17 +13,17 @@ intro: |
   - 로그 파일은 길어요. `head`(앞부분), `tail`(끝부분), `grep`(글자가 든 줄 찾기), `wc`(개수 세기)로 필요한 부분만 골라 보세요.
   - 이 로그는 **가짜**입니다. IP 주소는 문서용으로 예약된 주소라 실제 누구의 것도 아니에요.
   - 답은 홈 폴더(`~`)에 파일로 적습니다. 예: `echo 값 > 파일이름`
-user: student
-cwd: /home/student
+user: rookie
+cwd: /home/rookie
 groups:
-  - { name: student, gid: 1000 }
+  - { name: rookie, gid: 1000 }
   - { name: adm, gid: 4 }
   - { name: deploy, gid: 1001 }
 users:
-  - { name: student, uid: 1000, gid: 1000, groups: [adm] }
+  - { name: rookie, uid: 1000, gid: 1000, groups: [adm] }
   - { name: deploy, uid: 1001, gid: 1001 }
 files:
-  - { path: /home/student, dir: true }
+  - { path: /home/rookie, dir: true }
   - { path: /var/log, dir: true, owner: root, group: root }
   - path: /var/log/auth.log
     owner: root
@@ -98,12 +98,12 @@ files:
       Dec  9 04:17:01 hood-server CRON[1294]: pam_unix(cron:session): session closed for user root
       Dec  9 05:17:01 hood-server CRON[1329]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
       Dec  9 05:17:01 hood-server CRON[1345]: pam_unix(cron:session): session closed for user root
-      Dec  9 08:02:11 hood-server sshd[1350]: Accepted password for student from 192.0.2.50 port 51022 ssh2
-      Dec  9 08:02:11 hood-server sshd[1358]: pam_unix(sshd:session): session opened for user student(uid=1000) by (uid=0)
-      Dec  9 12:40:03 hood-server sshd[1388]: Failed password for student from 198.51.100.23 port 44012 ssh2
-      Dec  9 12:40:09 hood-server sshd[1417]: Failed password for student from 198.51.100.23 port 44014 ssh2
-      Dec  9 12:40:15 hood-server sshd[1424]: Failed password for student from 198.51.100.23 port 44018 ssh2
-      Dec  9 12:40:31 hood-server sshd[1442]: Accepted password for student from 198.51.100.23 port 44020 ssh2
+      Dec  9 08:02:11 hood-server sshd[1350]: Accepted password for rookie from 192.0.2.50 port 51022 ssh2
+      Dec  9 08:02:11 hood-server sshd[1358]: pam_unix(sshd:session): session opened for user rookie(uid=1000) by (uid=0)
+      Dec  9 12:40:03 hood-server sshd[1388]: Failed password for rookie from 198.51.100.23 port 44012 ssh2
+      Dec  9 12:40:09 hood-server sshd[1417]: Failed password for rookie from 198.51.100.23 port 44014 ssh2
+      Dec  9 12:40:15 hood-server sshd[1424]: Failed password for rookie from 198.51.100.23 port 44018 ssh2
+      Dec  9 12:40:31 hood-server sshd[1442]: Accepted password for rookie from 198.51.100.23 port 44020 ssh2
       Dec  9 14:05:44 hood-server sshd[1450]: Invalid user guest from 192.0.2.14 port 38811
       Dec  9 14:05:46 hood-server sshd[1488]: Failed password for invalid user guest from 192.0.2.14 port 38811 ssh2
       Dec  9 14:06:02 hood-server sshd[1518]: Failed password for invalid user guest from 192.0.2.14 port 38815 ssh2
@@ -122,10 +122,10 @@ goals:
     check: { type: ran, command: grep, arg: failed }
   - id: find-ip
     text: "실패가 가장 많이 몰린 IP를 ~/answer.txt에 적는다"
-    check: { type: file_text, path: /home/student/answer.txt, equals: 203.0.113.77 }
+    check: { type: file_text, path: /home/rookie/answer.txt, equals: 203.0.113.77 }
   - id: find-account
     text: "그 IP가 로그인에 성공한 계정 이름을 ~/account.txt에 적는다"
-    check: { type: file_text, path: /home/student/account.txt, equals: deploy }
+    check: { type: file_text, path: /home/rookie/account.txt, equals: deploy }
 hints:
   - "먼저 `ls /var/log`로 로그 폴더를 보거라. 우리가 볼 파일은 `auth.log`, 누가 로그인하려 했는지의 기록이다."
   - "전부 읽으려 들지 말거라. `head -n 5 /var/log/auth.log`로 앞부분, `tail -n 5 /var/log/auth.log`로 끝부분만 먼저 보거라. 한 줄이 어떤 모양인지 익히거라."

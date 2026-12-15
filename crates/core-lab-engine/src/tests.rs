@@ -34,11 +34,11 @@ pub(crate) fn lab() -> LabDef {
         order: 1,
         minutes: 1,
         intro: "i".into(),
-        user: "student".into(),
-        cwd: "/home/student".into(),
+        user: "rookie".into(),
+        cwd: "/home/rookie".into(),
         groups: vec![
             GroupDef {
-                name: "student".into(),
+                name: "rookie".into(),
                 gid: 1000,
             },
             GroupDef {
@@ -52,7 +52,7 @@ pub(crate) fn lab() -> LabDef {
         ],
         users: vec![
             UserDef {
-                name: "student".into(),
+                name: "rookie".into(),
                 uid: 1000,
                 gid: 1000,
                 groups: vec!["adm".into()],
@@ -65,22 +65,22 @@ pub(crate) fn lab() -> LabDef {
             },
         ],
         files: vec![
-            dir("/home/student", "755", "student", "student"),
+            dir("/home/rookie", "755", "rookie", "rookie"),
             file(
-                "/home/student/a.txt",
+                "/home/rookie/a.txt",
                 "hello\nworld\nHello again\n",
                 "644",
-                "student",
-                "student",
+                "rookie",
+                "rookie",
             ),
-            file("/home/student/.hidden", "h\n", "644", "student", "student"),
-            dir("/home/student/docs", "755", "student", "student"),
+            file("/home/rookie/.hidden", "h\n", "644", "rookie", "rookie"),
+            dir("/home/rookie/docs", "755", "rookie", "rookie"),
             file(
-                "/home/student/docs/n.txt",
+                "/home/rookie/docs/n.txt",
                 "Foo\nbar\nfoo\n",
                 "644",
-                "student",
-                "student",
+                "rookie",
+                "rookie",
             ),
             dir("/srv", "755", "root", "root"),
             file("/srv/private.txt", "root only\n", "600", "root", "root"),
@@ -93,13 +93,13 @@ pub(crate) fn lab() -> LabDef {
             goal(
                 "moved",
                 Check::FileExists {
-                    path: "/home/student/docs/a.txt".into(),
+                    path: "/home/rookie/docs/a.txt".into(),
                 },
             ),
             goal(
                 "mode",
                 Check::Mode {
-                    path: "/home/student/docs/a.txt".into(),
+                    path: "/home/rookie/docs/a.txt".into(),
                     mode: "600".into(),
                 },
             ),
@@ -127,17 +127,17 @@ fn run(s: &mut Session, line: &str) -> String {
 #[test]
 fn basics_prompt_identity() {
     let mut s = session();
-    assert_eq!(s.prompt(), "student@hood:~$ ");
-    assert_eq!(run(&mut s, "pwd"), "/home/student\n");
-    assert_eq!(run(&mut s, "whoami"), "student\n");
+    assert_eq!(s.prompt(), "rookie@hoodlab:~$ ");
+    assert_eq!(run(&mut s, "pwd"), "/home/rookie\n");
+    assert_eq!(run(&mut s, "whoami"), "rookie\n");
     assert_eq!(
         run(&mut s, "id"),
-        "uid=1000(student) gid=1000(student) groups=1000(student),4(adm)\n"
+        "uid=1000(rookie) gid=1000(rookie) groups=1000(rookie),4(adm)\n"
     );
     run(&mut s, "cd docs");
-    assert_eq!(s.prompt(), "student@hood:~/docs$ ");
+    assert_eq!(s.prompt(), "rookie@hoodlab:~/docs$ ");
     run(&mut s, "cd /srv");
-    assert_eq!(s.prompt(), "student@hood:/srv$ ");
+    assert_eq!(s.prompt(), "rookie@hoodlab:/srv$ ");
     assert_eq!(run(&mut s, ""), "");
     assert_eq!(run(&mut s, "   "), "");
 }
@@ -151,11 +151,11 @@ fn ls_variants() {
     let lines: Vec<_> = long.lines().collect();
     assert_eq!(
         lines[0],
-        "-rw-r--r-- 1 student student   24 Dec  9 09:00 a.txt"
+        "-rw-r--r-- 1 rookie rookie   24 Dec  9 09:00 a.txt"
     );
     assert_eq!(
         lines[1],
-        "drwxr-xr-x 2 student student 4096 Dec  9 09:00 docs"
+        "drwxr-xr-x 2 rookie rookie 4096 Dec  9 09:00 docs"
     );
     assert_eq!(run(&mut s, "ls -la docs | wc -l"), "3\n");
     assert_eq!(run(&mut s, "ls a.txt docs"), "a.txt\n\ndocs:\nn.txt\n");
@@ -172,19 +172,19 @@ fn ls_variants() {
 fn cd_and_paths() {
     let mut s = session();
     run(&mut s, "cd docs");
-    assert_eq!(run(&mut s, "pwd"), "/home/student/docs\n");
+    assert_eq!(run(&mut s, "pwd"), "/home/rookie/docs\n");
     run(&mut s, "cd ..");
     run(&mut s, "cd ./docs/../docs/.");
-    assert_eq!(run(&mut s, "pwd"), "/home/student/docs\n");
+    assert_eq!(run(&mut s, "pwd"), "/home/rookie/docs\n");
     run(&mut s, "cd");
-    assert_eq!(run(&mut s, "pwd"), "/home/student\n");
+    assert_eq!(run(&mut s, "pwd"), "/home/rookie\n");
     run(&mut s, "cd /");
     run(&mut s, "cd ~/docs");
-    assert_eq!(run(&mut s, "pwd"), "/home/student/docs\n");
+    assert_eq!(run(&mut s, "pwd"), "/home/rookie/docs\n");
     assert!(run(&mut s, "cd /nope").contains("No such file"));
     assert!(run(&mut s, "cd /srv/locked").contains("Permission denied"));
     assert!(run(&mut s, "cd n.txt").contains("Not a directory"));
-    assert_eq!(run(&mut s, "pwd"), "/home/student/docs\n");
+    assert_eq!(run(&mut s, "pwd"), "/home/rookie/docs\n");
     run(&mut s, "cd ../../..");
     assert_eq!(run(&mut s, "pwd"), "/\n");
     run(&mut s, "cd ../..");
@@ -276,7 +276,7 @@ fn mkdir_touch_cp_mv_rm() {
     assert!(run(&mut s, "rm -rf /").contains("지울 수 없어요"));
     assert!(run(&mut s, "rm -rf .").contains("지울 수 없어요"));
     assert!(run(&mut s, "rm -rf ../..").contains("지울 수 없어요"));
-    assert!(run(&mut s, "mv ../student /tmpx").contains("옮길 수 없어요"));
+    assert!(run(&mut s, "mv ../rookie /tmpx").contains("옮길 수 없어요"));
     assert!(run(&mut s, "rm /srv/private.txt").contains("Permission denied"));
     assert!(run(&mut s, "rm").contains("지울 대상"));
 }
@@ -438,7 +438,7 @@ fn ls_cat_echo_cd_options() {
 
     assert!(run(&mut s, "cd -").contains("OLDPWD"));
     run(&mut s, "cd t");
-    assert_eq!(run(&mut s, "cd -"), "/home/student\n");
+    assert_eq!(run(&mut s, "cd -"), "/home/rookie\n");
     assert!(run(&mut s, "cd -").ends_with("/t\n"));
 }
 
@@ -599,7 +599,7 @@ fn sessions_are_isolated_and_reset_recreates() {
     run(&mut a, "cd docs");
     assert!(run(&mut b, "ls").contains("a.txt"));
     assert!(!run(&mut b, "ls").contains("only-a"));
-    assert_eq!(run(&mut b, "pwd"), "/home/student\n");
+    assert_eq!(run(&mut b, "pwd"), "/home/rookie\n");
     assert_eq!(
         run(&mut b, "history"),
         "    1  ls\n    2  ls\n    3  pwd\n    4  history\n"
@@ -658,7 +658,7 @@ fn bad_definitions_are_rejected() {
     assert!(check(|d| d.goals[1].id = d.goals[0].id.clone()).contains("중복"));
     assert!(check(|d| d.files[1].mode = Some("999".into())).contains("mode"));
     assert!(check(|d| d.files[1].owner = Some("ghost".into())).contains("owner"));
-    assert!(check(|d| d.files[1].path = "/home/student/docs/n.txt".into()).contains("n.txt"));
+    assert!(check(|d| d.files[1].path = "/home/rookie/docs/n.txt".into()).contains("n.txt"));
     assert!(check(|d| d.files[1].path = "no-slash".into()).contains("no-slash"));
     assert!(check(|d| d.users[0].uid = 0).contains("사용자"));
     assert!(check(|d| d.users[0].groups = vec!["ghost".into()]).contains("ghost"));
@@ -812,8 +812,8 @@ fn root_path_denied_guidance() {
         "mkdir -p /home/other/b/c",
         "touch ../../srv/new",
         "cp /srv/private.txt .",
-        "cp /srv/private.txt /home/student/x",
-        "mv /srv/adm.txt /home/student",
+        "cp /srv/private.txt /home/rookie/x",
+        "mv /srv/adm.txt /home/rookie",
         "cat /srv/private.txt",
     ] {
         let out = run(&mut s, cmd);

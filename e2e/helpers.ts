@@ -31,7 +31,7 @@ export async function go(label: keyof typeof menu) {
 }
 
 export const term = () => $(".xterm-rows");
-const prompts = async () => ((await term().getText()).match(/student@/g) ?? []).length;
+const prompts = async () => ((await term().getText()).match(/rookie@/g) ?? []).length;
 
 export async function terminalReady() {
   await term().waitForExist({ timeout: 10_000 });

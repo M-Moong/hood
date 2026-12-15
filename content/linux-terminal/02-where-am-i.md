@@ -10,7 +10,7 @@ Linux의 파일은 **폴더**(디렉터리라고도 부릅니다) 안에 나무 
 
 ```bash
 $ pwd
-/home/student
+/home/rookie
 ```
 
 ## ls: 여기에 무엇이 있나
@@ -38,10 +38,10 @@ photo-list.txt
 ```bash
 $ cd Documents
 $ pwd
-/home/student/Documents
+/home/rookie/Documents
 $ cd ..
 $ pwd
-/home/student
+/home/rookie
 ```
 
 `cd`만 입력하면 어디에 있든 홈 폴더로 돌아갑니다.

@@ -4,27 +4,27 @@ minutes: 5
 briefing: |
   share 폴더에 아무나 고칠 수 있는 파일이 하나 굴러다닌다. 한심하긴.
   그 파일 이름을 홈의 answer.txt에, master.key의 주인 이름을 owner.txt에 적어 와라.
-user: student
-cwd: /home/student
+user: rookie
+cwd: /home/rookie
 groups:
-  - { name: student, gid: 1000 }
+  - { name: rookie, gid: 1000 }
 users:
-  - { name: student, uid: 1000, gid: 1000 }
+  - { name: rookie, uid: 1000, gid: 1000 }
 files:
-  - { path: /home/student, dir: true }
-  - { path: /home/student/share, dir: true }
-  - path: /home/student/share/menu.txt
+  - { path: /home/rookie, dir: true }
+  - { path: /home/rookie/share, dir: true }
+  - path: /home/rookie/share/menu.txt
     content: |
       오늘의 메뉴: 영혼 수프
-  - path: /home/student/share/plan.txt
+  - path: /home/rookie/share/plan.txt
     mode: "666"
     content: |
       세계 정복 계획 (초안)
-  - path: /home/student/share/diary.txt
+  - path: /home/rookie/share/diary.txt
     mode: "600"
     content: |
       오늘도 애송이를 가르쳤다.
-  - path: /home/student/share/master.key
+  - path: /home/rookie/share/master.key
     mode: "600"
     owner: root
     content: |
@@ -32,16 +32,16 @@ files:
 goals:
   - id: find-open-file
     text: 누구나 고칠 수 있는 파일 이름을 ~/answer.txt에 적기
-    required_files: [/home/student/share/plan.txt]
-    check: { type: file_text, path: /home/student/answer.txt, equals: plan.txt }
+    required_files: [/home/rookie/share/plan.txt]
+    check: { type: file_text, path: /home/rookie/answer.txt, equals: plan.txt }
     hint:
       direction: 자세한 목록의 첫 10글자를 봐라. 맨 뒤 세 글자가 '그 외 모두'의 권한이다.
       command: "`ls -l`로 보고 `echo 이름 > ~/answer.txt`로 적어라."
       answer: ["ls -l ~/share", "echo plan.txt > ~/answer.txt"]
   - id: find-owner
     text: master.key의 주인 이름을 ~/owner.txt에 적기
-    required_files: [/home/student/share/master.key]
-    check: { type: file_text, path: /home/student/owner.txt, equals: root }
+    required_files: [/home/rookie/share/master.key]
+    check: { type: file_text, path: /home/rookie/owner.txt, equals: root }
     hint:
       direction: 자세한 목록에서 파일마다 주인 이름이 적힌 칸이 있다.
       command: "`ls -l`의 세 번째 칸이 주인이다."
@@ -59,7 +59,7 @@ success:
   explain:
     - "`ls -l`의 첫 글자는 종류, 다음 아홉 글자는 소유자·그룹·그 외의 권한이다."
     - "`plan.txt`는 `-rw-rw-rw-`라서 그 외 사용자에게도 `w`(쓰기)가 있었다."
-    - "`master.key`는 주인이 `root`이고 `600`이라 student는 읽을 수 없다."
+    - "`master.key`는 주인이 `root`이고 `600`이라 rookie는 읽을 수 없다."
 cards:
   - id: permission-letters
     title: 권한 10글자 읽기

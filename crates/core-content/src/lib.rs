@@ -258,7 +258,7 @@ mod tests {
             ),
             (
                 "labs/terminal-basics.yaml",
-                lab.replace("user: student", "user: nobody"),
+                lab.replace("user: rookie", "user: nobody"),
             ),
             (
                 "labs/terminal-basics.yaml",

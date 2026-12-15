@@ -4,15 +4,15 @@ minutes: 5
 briefing: |
   암호처럼 보이나? 한 줄은 시간, 호스트, 서비스, 메시지 순서일 뿐이다.
   가장 먼저 성공한 로그인(Accepted)을 찾아 계정은 ~/account.txt, IP는 ~/ip.txt, 시각(시:분:초)은 ~/time.txt에 적어라.
-user: student
-cwd: /home/student
+user: rookie
+cwd: /home/rookie
 groups:
-  - { name: student, gid: 1000 }
+  - { name: rookie, gid: 1000 }
   - { name: adm, gid: 4 }
 users:
-  - { name: student, uid: 1000, gid: 1000, groups: [adm] }
+  - { name: rookie, uid: 1000, gid: 1000, groups: [adm] }
 files:
-  - { path: /home/student, dir: true }
+  - { path: /home/rookie, dir: true }
   - { path: /var/log, dir: true, owner: root, group: root }
   - path: /var/log/auth.log
     owner: root
@@ -87,12 +87,12 @@ files:
       Dec  9 04:17:01 hood-server CRON[1294]: pam_unix(cron:session): session closed for user root
       Dec  9 05:17:01 hood-server CRON[1329]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
       Dec  9 05:17:01 hood-server CRON[1345]: pam_unix(cron:session): session closed for user root
-      Dec  9 08:02:11 hood-server sshd[1350]: Accepted password for student from 192.0.2.50 port 51022 ssh2
-      Dec  9 08:02:11 hood-server sshd[1358]: pam_unix(sshd:session): session opened for user student(uid=1000) by (uid=0)
-      Dec  9 12:40:03 hood-server sshd[1388]: Failed password for student from 198.51.100.23 port 44012 ssh2
-      Dec  9 12:40:09 hood-server sshd[1417]: Failed password for student from 198.51.100.23 port 44014 ssh2
-      Dec  9 12:40:15 hood-server sshd[1424]: Failed password for student from 198.51.100.23 port 44018 ssh2
-      Dec  9 12:40:31 hood-server sshd[1442]: Accepted password for student from 198.51.100.23 port 44020 ssh2
+      Dec  9 08:02:11 hood-server sshd[1350]: Accepted password for rookie from 192.0.2.50 port 51022 ssh2
+      Dec  9 08:02:11 hood-server sshd[1358]: pam_unix(sshd:session): session opened for user rookie(uid=1000) by (uid=0)
+      Dec  9 12:40:03 hood-server sshd[1388]: Failed password for rookie from 198.51.100.23 port 44012 ssh2
+      Dec  9 12:40:09 hood-server sshd[1417]: Failed password for rookie from 198.51.100.23 port 44014 ssh2
+      Dec  9 12:40:15 hood-server sshd[1424]: Failed password for rookie from 198.51.100.23 port 44018 ssh2
+      Dec  9 12:40:31 hood-server sshd[1442]: Accepted password for rookie from 198.51.100.23 port 44020 ssh2
       Dec  9 14:05:44 hood-server sshd[1450]: Invalid user guest from 192.0.2.14 port 38811
       Dec  9 14:05:46 hood-server sshd[1488]: Failed password for invalid user guest from 192.0.2.14 port 38811 ssh2
       Dec  9 14:06:02 hood-server sshd[1518]: Failed password for invalid user guest from 192.0.2.14 port 38815 ssh2
@@ -105,21 +105,21 @@ files:
 goals:
   - id: account
     text: "첫 로그인 성공의 계정 이름을 ~/account.txt에 적기"
-    check: { type: file_text, path: /home/student/account.txt, equals: "deploy" }
+    check: { type: file_text, path: /home/rookie/account.txt, equals: "deploy" }
     hint:
       direction: "성공한 줄에는 Accepted가 적힌다. 가장 위의 것이 가장 먼저 일어난 일이다. 계정은 for 뒤다."
       command: "`grep Accepted 파일`로 거르고 `echo 값 > 파일`로 적는다."
       answer: ["grep Accepted /var/log/auth.log", "echo deploy > ~/account.txt"]
   - id: ip
     text: "그 로그인의 IP 주소를 ~/ip.txt에 적기"
-    check: { type: file_text, path: /home/student/ip.txt, equals: "203.0.113.77" }
+    check: { type: file_text, path: /home/rookie/ip.txt, equals: "203.0.113.77" }
     hint:
       direction: "같은 줄에서 from 뒤를 읽어라."
       command: "`echo IP > ~/ip.txt` 꼴이다."
       answer: ["echo 203.0.113.77 > ~/ip.txt"]
   - id: time
     text: "그 로그인의 시각(시:분:초)을 ~/time.txt에 적기"
-    check: { type: file_text, path: /home/student/time.txt, equals: "03:20:00" }
+    check: { type: file_text, path: /home/rookie/time.txt, equals: "03:20:00" }
     hint:
       direction: "같은 줄 맨 앞의 날짜 뒤에 있다."
       command: "`echo 시:분:초 > ~/time.txt` 꼴이다."

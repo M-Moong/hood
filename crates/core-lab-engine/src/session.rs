@@ -59,7 +59,7 @@ impl Session {
         })
     }
 
-    /// `student@hood:~/Downloads$ ` 꼴 프롬프트.
+    /// `rookie@hoodlab:~/Downloads$ ` 꼴 프롬프트.
     pub fn prompt(&self) -> String {
         let place = match self.cwd.strip_prefix(self.home.as_slice()) {
             Some([]) => "~".to_string(),
@@ -68,7 +68,7 @@ impl Session {
         };
         let name = self.acc.user_name(self.uid).unwrap_or("?");
         format!(
-            "{name}@hood:{place}{} ",
+            "{name}@hoodlab:{place}{} ",
             if self.uid == 0 { '#' } else { '$' }
         )
     }

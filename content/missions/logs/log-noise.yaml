@@ -4,15 +4,15 @@ minutes: 5
 briefing: |
   CRON이 떠드는 소리까지 다 읽을 셈이냐? 필요 없는 줄은 치워라.
   CRON 뺀 기록은 ~/clean.txt, 대소문자 안 가린 invalid 줄은 ~/invalid.txt, 줄 번호 붙인 Accepted 줄은 ~/accepted.txt다.
-user: student
-cwd: /home/student
+user: rookie
+cwd: /home/rookie
 groups:
-  - { name: student, gid: 1000 }
+  - { name: rookie, gid: 1000 }
   - { name: adm, gid: 4 }
 users:
-  - { name: student, uid: 1000, gid: 1000, groups: [adm] }
+  - { name: rookie, uid: 1000, gid: 1000, groups: [adm] }
 files:
-  - { path: /home/student, dir: true }
+  - { path: /home/rookie, dir: true }
   - { path: /var/log, dir: true, owner: root, group: root }
   - path: /var/log/auth.log
     owner: root
@@ -87,12 +87,12 @@ files:
       Dec  9 04:17:01 hood-server CRON[1294]: pam_unix(cron:session): session closed for user root
       Dec  9 05:17:01 hood-server CRON[1329]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
       Dec  9 05:17:01 hood-server CRON[1345]: pam_unix(cron:session): session closed for user root
-      Dec  9 08:02:11 hood-server sshd[1350]: Accepted password for student from 192.0.2.50 port 51022 ssh2
-      Dec  9 08:02:11 hood-server sshd[1358]: pam_unix(sshd:session): session opened for user student(uid=1000) by (uid=0)
-      Dec  9 12:40:03 hood-server sshd[1388]: Failed password for student from 198.51.100.23 port 44012 ssh2
-      Dec  9 12:40:09 hood-server sshd[1417]: Failed password for student from 198.51.100.23 port 44014 ssh2
-      Dec  9 12:40:15 hood-server sshd[1424]: Failed password for student from 198.51.100.23 port 44018 ssh2
-      Dec  9 12:40:31 hood-server sshd[1442]: Accepted password for student from 198.51.100.23 port 44020 ssh2
+      Dec  9 08:02:11 hood-server sshd[1350]: Accepted password for rookie from 192.0.2.50 port 51022 ssh2
+      Dec  9 08:02:11 hood-server sshd[1358]: pam_unix(sshd:session): session opened for user rookie(uid=1000) by (uid=0)
+      Dec  9 12:40:03 hood-server sshd[1388]: Failed password for rookie from 198.51.100.23 port 44012 ssh2
+      Dec  9 12:40:09 hood-server sshd[1417]: Failed password for rookie from 198.51.100.23 port 44014 ssh2
+      Dec  9 12:40:15 hood-server sshd[1424]: Failed password for rookie from 198.51.100.23 port 44018 ssh2
+      Dec  9 12:40:31 hood-server sshd[1442]: Accepted password for rookie from 198.51.100.23 port 44020 ssh2
       Dec  9 14:05:44 hood-server sshd[1450]: Invalid user guest from 192.0.2.14 port 38811
       Dec  9 14:05:46 hood-server sshd[1488]: Failed password for invalid user guest from 192.0.2.14 port 38811 ssh2
       Dec  9 14:06:02 hood-server sshd[1518]: Failed password for invalid user guest from 192.0.2.14 port 38815 ssh2
@@ -107,7 +107,7 @@ goals:
     text: "CRON이 든 줄을 뺀 나머지를 ~/clean.txt에 저장하기"
     check:
       type: file_text
-      path: /home/student/clean.txt
+      path: /home/rookie/clean.txt
       equals: |
         Dec  9 03:12:22 hood-server sshd[1563]: Failed password for root from 203.0.113.77 port 40100 ssh2
         Dec  9 03:12:28 hood-server sshd[1580]: Failed password for root from 203.0.113.77 port 40108 ssh2
@@ -165,12 +165,12 @@ goals:
         Dec  9 03:19:46 hood-server sshd[2753]: Failed password for deploy from 203.0.113.77 port 40364 ssh2
         Dec  9 03:20:00 hood-server sshd[2773]: Accepted password for deploy from 203.0.113.77 port 40888 ssh2
         Dec  9 03:20:00 hood-server sshd[2806]: pam_unix(sshd:session): session opened for user deploy(uid=1001) by (uid=0)
-        Dec  9 08:02:11 hood-server sshd[1350]: Accepted password for student from 192.0.2.50 port 51022 ssh2
-        Dec  9 08:02:11 hood-server sshd[1358]: pam_unix(sshd:session): session opened for user student(uid=1000) by (uid=0)
-        Dec  9 12:40:03 hood-server sshd[1388]: Failed password for student from 198.51.100.23 port 44012 ssh2
-        Dec  9 12:40:09 hood-server sshd[1417]: Failed password for student from 198.51.100.23 port 44014 ssh2
-        Dec  9 12:40:15 hood-server sshd[1424]: Failed password for student from 198.51.100.23 port 44018 ssh2
-        Dec  9 12:40:31 hood-server sshd[1442]: Accepted password for student from 198.51.100.23 port 44020 ssh2
+        Dec  9 08:02:11 hood-server sshd[1350]: Accepted password for rookie from 192.0.2.50 port 51022 ssh2
+        Dec  9 08:02:11 hood-server sshd[1358]: pam_unix(sshd:session): session opened for user rookie(uid=1000) by (uid=0)
+        Dec  9 12:40:03 hood-server sshd[1388]: Failed password for rookie from 198.51.100.23 port 44012 ssh2
+        Dec  9 12:40:09 hood-server sshd[1417]: Failed password for rookie from 198.51.100.23 port 44014 ssh2
+        Dec  9 12:40:15 hood-server sshd[1424]: Failed password for rookie from 198.51.100.23 port 44018 ssh2
+        Dec  9 12:40:31 hood-server sshd[1442]: Accepted password for rookie from 198.51.100.23 port 44020 ssh2
         Dec  9 14:05:44 hood-server sshd[1450]: Invalid user guest from 192.0.2.14 port 38811
         Dec  9 14:05:46 hood-server sshd[1488]: Failed password for invalid user guest from 192.0.2.14 port 38811 ssh2
         Dec  9 14:06:02 hood-server sshd[1518]: Failed password for invalid user guest from 192.0.2.14 port 38815 ssh2
@@ -183,7 +183,7 @@ goals:
     text: "invalid가 든 줄을 대소문자 가리지 않고 ~/invalid.txt에 저장하기"
     check:
       type: file_text
-      path: /home/student/invalid.txt
+      path: /home/rookie/invalid.txt
       equals: |
         Dec  9 03:12:43 hood-server sshd[1620]: Invalid user admin from 203.0.113.77 port 40116
         Dec  9 03:12:44 hood-server sshd[1626]: Failed password for invalid user admin from 203.0.113.77 port 40116 ssh2
@@ -236,11 +236,11 @@ goals:
     text: "Accepted 줄을 줄 번호와 함께 ~/accepted.txt에 저장하기"
     check:
       type: file_text
-      path: /home/student/accepted.txt
+      path: /home/rookie/accepted.txt
       equals: |
         63:Dec  9 03:20:00 hood-server sshd[2773]: Accepted password for deploy from 203.0.113.77 port 40888 ssh2
-        69:Dec  9 08:02:11 hood-server sshd[1350]: Accepted password for student from 192.0.2.50 port 51022 ssh2
-        74:Dec  9 12:40:31 hood-server sshd[1442]: Accepted password for student from 198.51.100.23 port 44020 ssh2
+        69:Dec  9 08:02:11 hood-server sshd[1350]: Accepted password for rookie from 192.0.2.50 port 51022 ssh2
+        74:Dec  9 12:40:31 hood-server sshd[1442]: Accepted password for rookie from 198.51.100.23 port 44020 ssh2
     hint:
       direction: "몇 번째 줄인지 앞에 붙이는 옵션이 있다. number의 첫 글자다."
       command: "`grep -n 글자 파일` 꼴이다."

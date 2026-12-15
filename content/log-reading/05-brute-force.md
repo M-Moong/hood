@@ -36,7 +36,7 @@ Dec  9 10:00:09 hood-server sshd[3011]: Failed password for root from 198.51.100
 
 ```bash
 $ grep Accepted /var/log/auth.log | grep 198.51.100.23
-Dec  9 12:40:31 hood-server sshd[1442]: Accepted password for student from 198.51.100.23 port 44020 ssh2
+Dec  9 12:40:31 hood-server sshd[1442]: Accepted password for rookie from 198.51.100.23 port 44020 ssh2
 ```
 
 결과가 있으면 그 IP가 **실제로 로그인에 성공**한 것입니다. `for` 뒤의 계정이 뚫린 계정입니다. 결과가 없으면 막아 낸 것입니다.

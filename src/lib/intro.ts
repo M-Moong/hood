@@ -14,7 +14,7 @@ const LOGO = [
 const LOGO_WIDTH = Math.max(...LOGO.map((l) => l.length));
 const SMALL_LOGO = ["[ HOOD ]"];
 
-const CONNECT = ["connecting to hood", "loading mission", "mounting sandbox"];
+const CONNECT = ["connecting to hoodlab", "loading mission", "mounting sandbox"];
 
 const RED = "\x1b[31m";
 const OFF = "\x1b[0m";

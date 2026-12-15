@@ -13,7 +13,7 @@ fn lifecycle_start_input_reset_stop() {
     let mut e = env(1);
     let v = e.start("terminal-basics").unwrap();
     assert_eq!(v.lab_id, "terminal-basics");
-    assert_eq!(v.prompt, "student@hood:~$ ");
+    assert_eq!(v.prompt, "rookie@hoodlab:~$ ");
     assert!(v.goals.iter().all(|g| !g));
     assert_eq!(e.state(&v.session), Some(State::Ready));
 
@@ -56,7 +56,7 @@ fn sessions_do_not_share_state() {
     e.input(&a, "rm -r Documents").unwrap();
     e.input(&a, "cd Downloads").unwrap();
     assert!(e.input(&b, "ls").unwrap().output.contains("Documents"));
-    assert_eq!(e.input(&b, "pwd").unwrap().output, "/home/student\n");
+    assert_eq!(e.input(&b, "pwd").unwrap().output, "/home/rookie\n");
     assert!(
         e.input(&c, "ls /var/log")
             .unwrap()

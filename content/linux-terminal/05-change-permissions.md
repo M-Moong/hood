@@ -14,9 +14,9 @@ minutes: 10
 $ chmod u+x hello.sh
 $ chmod o-w plan.txt
 $ ls -l
--rwxr--r-- 1 student student 11 Dec  9 09:00 hello.sh
--rw-rw-r-- 1 student student 30 Dec  9 09:00 plan.txt
--rw-r--r-- 1 student student 26 Dec  9 09:00 secret.txt
+-rwxr--r-- 1 rookie rookie 11 Dec  9 09:00 hello.sh
+-rw-rw-r-- 1 rookie rookie 30 Dec  9 09:00 plan.txt
+-rw-r--r-- 1 rookie rookie 26 Dec  9 09:00 secret.txt
 ```
 
 첫 줄은 소유자에게 실행 권한을 더하고, 둘째 줄은 그 외 사용자의 쓰기 권한을 뺍니다. `ls -l`로 바뀐 결과를 확인합니다.
@@ -35,9 +35,9 @@ $ ls -l
 $ chmod 600 secret.txt
 $ chmod 755 hello.sh
 $ ls -l
--rwxr-xr-x 1 student student 11 Dec  9 09:00 hello.sh
--rw-rw-r-- 1 student student 30 Dec  9 09:00 plan.txt
--rw------- 1 student student 26 Dec  9 09:00 secret.txt
+-rwxr-xr-x 1 rookie rookie 11 Dec  9 09:00 hello.sh
+-rw-rw-r-- 1 rookie rookie 30 Dec  9 09:00 plan.txt
+-rw------- 1 rookie rookie 26 Dec  9 09:00 secret.txt
 ```
 
 `600`은 소유자만 읽고 쓰기, `755`는 소유자는 전부에 나머지는 읽기·실행입니다.
