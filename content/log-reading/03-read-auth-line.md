@@ -39,7 +39,13 @@ Accepted password for alice from 192.0.2.99 port 50122 ssh2
 
 ```bash
 $ head -n 3 /var/log/auth.log
+Dec  9 00:17:01 hood-server CRON[1123]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+Dec  9 00:17:01 hood-server CRON[1135]: pam_unix(cron:session): session closed for user root
+Dec  9 01:17:01 hood-server CRON[1163]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
 $ tail -n 3 /var/log/auth.log
+Dec  9 14:05:46 hood-server sshd[1488]: Failed password for invalid user guest from 192.0.2.14 port 38811 ssh2
+Dec  9 14:06:02 hood-server sshd[1518]: Failed password for invalid user guest from 192.0.2.14 port 38815 ssh2
+Dec  9 18:30:00 hood-server sshd[1524]: Received disconnect from 192.0.2.50 port 51022:11: disconnected by user
 ```
 
 처음 보는 로그는 이렇게 몇 줄만 열어 **한 줄의 모양**부터 익히세요. 모양을 알아야 어떤 글자로 찾을지 정할 수 있습니다.
