@@ -187,6 +187,7 @@ test("보스: 힌트 없이 확인으로만 채점한다. 실패하면 멘트, �
   vi.mocked(api.checkMission).mockResolvedValueOnce({
     type: "failed",
     line: "애송이.",
+    met: 1,
     restarted: boss,
   });
   await click("확인");
@@ -199,7 +200,7 @@ test("보스: 힌트 없이 확인으로만 채점한다. 실패하면 멘트, �
 
   await click("확인");
   await click("채점");
-  expect(reaction()).toHaveTextContent("애송이.");
+  expect(reaction()).toHaveTextContent("목표 2개 중 1개 달성. 애송이.");
 
   vi.mocked(api.checkMission).mockResolvedValueOnce({
     type: "cleared",

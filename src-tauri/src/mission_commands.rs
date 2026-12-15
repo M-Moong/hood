@@ -238,6 +238,8 @@ pub enum Checked {
     /// 새 환경에서 처음부터.
     Failed {
         line: String,
+        /// 채운 목표 수. 어느 목표인지는 알려 주지 않는다.
+        met: usize,
         restarted: Box<MissionStarted>,
     },
 }
@@ -539,19 +541,14 @@ fn fail_line(app: &AppState, pool: &[&String]) -> String {
 /// 보스 "확인": 지금 상태가 모든 목표를 만족하면 격파, 아니면 새 환경에서 처음부터.
 fn check(app: &AppState, missions: &MissionState, session: &str) -> Result<Checked, String> {
     let mut inner = missions.lock();
-    let passed = inner
-        .env
-        .shell(session)
-        .map_err(code)?
-        .goals_now()
-        .iter()
-        .all(|&d| d);
+    let goals = inner.env.shell(session).map_err(code)?.goals_now();
+    let met = goals.iter().filter(|&&d| d).count();
     let run = run_of(&mut inner.run, session)?;
     let m = missions.mission(&run.mission)?;
     if !m.placement {
         return Err("invalid_input".to_string());
     }
-    if passed {
+    if met == goals.len() {
         run.cleared = true;
         let _ = app.store().delete_run(&m.id);
         let save_failed = app
@@ -576,6 +573,7 @@ fn check(app: &AppState, missions: &MissionState, session: &str) -> Result<Check
     let pool: Vec<&String> = missions.fail_lines.iter().chain(&m.fail_lines).collect();
     Ok(Checked::Failed {
         line: fail_line(app, &pool),
+        met,
         restarted,
     })
 }
@@ -914,7 +912,10 @@ mod tests {
         let mut seen = std::collections::HashSet::new();
         for i in 0..55 {
             input(&app, &ms, &session, "touch leftover").unwrap();
-            let Checked::Failed { line, restarted } = check(&app, &ms, &session).unwrap() else {
+            let Checked::Failed {
+                line, restarted, ..
+            } = check(&app, &ms, &session).unwrap()
+            else {
                 panic!("실패해야 한다");
             };
             assert!(seen.insert(line), "{i}번째에 겹쳤다");
@@ -938,6 +939,26 @@ mod tests {
             check(&app, &ms, &first.session).unwrap_err(),
             "invalid_input"
         );
+    }
+
+    #[test]
+    fn failed_check_tells_only_how_many_goals_are_met() {
+        let (app, ms) = state();
+        let met_after = |lines: &[&str]| {
+            let s = start(&app, &ms, BOSS).unwrap().session;
+            for line in lines {
+                input(&app, &ms, &s, line).unwrap();
+            }
+            match check(&app, &ms, &s).unwrap() {
+                Checked::Failed { met, .. } => met,
+                Checked::Cleared { .. } => panic!("실패해야 한다"),
+            }
+        };
+        let none = met_after(&[]);
+        // 마지막 정리(.x11-cache 삭제)만 빼면 목표 하나가 빈다.
+        let almost = met_after(&SOLUTION[..SOLUTION.len() - 1]);
+        assert_eq!(almost, 6);
+        assert!(none < almost);
     }
 
     #[test]

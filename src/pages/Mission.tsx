@@ -153,7 +153,7 @@ function MissionView({ missionId }: { missionId: string }) {
         void client.invalidateQueries({ queryKey: ["missions"] });
       } else {
         fresh(c.restarted);
-        setReaction(c.line);
+        setReaction(`${ko.mission.bossScore(c.restarted.goals.length, c.met)} ${c.line}`);
         setGeneration((g) => g + 1);
       }
       body.current?.scrollTo?.({ top: 0 });
