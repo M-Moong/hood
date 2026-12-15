@@ -24,7 +24,7 @@ describe("스테이지 클리어", () => {
     await $("button=계속").click();
     await $("button=모두 삭제").click();
     await expect($("button=전체 초기화")).toBeDisplayed();
-    await go("홈");
+    await go("미션");
     await $("button=첫 미션 시작").click();
     await terminalReady();
 
@@ -97,7 +97,7 @@ describe("스테이지 클리어", () => {
     await browser.pause(300);
     await shot("stamp-final");
     // 한 번 보여 줬으면 비워진다.
-    await go("홈");
+    await go("설정");
     await go("미션");
     await expect($('section[aria-label="터미널"]')).toBeDisplayed();
     await expect($$(".mark-slam")).toBeElementsArrayOfSize(0);

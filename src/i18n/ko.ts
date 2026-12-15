@@ -4,12 +4,11 @@ const mod = /Mac/.test(navigator.userAgent) ? "Cmd" : "Ctrl";
 export const ko = {
   appName: "Hood",
   nav: {
-    home: "홈",
     missions: "미션",
     codex: "개념 도감",
     settings: "설정",
   },
-  navShort: { home: "홈", missions: "미션", codex: "도감", settings: "설정" },
+  navShort: { missions: "미션", codex: "도감", settings: "설정" },
   common: {
     loading: "불러오는 중…",
     loadError: "불러오지 못했습니다.",

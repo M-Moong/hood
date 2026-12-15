@@ -5,7 +5,7 @@ describe("힌트 3단계", () => {
   before(skipPluginWait);
 
   it("정답까지 보면 훈수 받음으로 남는다", async () => {
-    await go("홈");
+    await go("미션");
     await $("a=이어하기").click();
     await expect($("h1")).toHaveText("숨긴 쪽지 찾기");
     await terminalReady();

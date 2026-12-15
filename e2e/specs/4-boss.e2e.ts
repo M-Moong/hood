@@ -45,14 +45,16 @@ describe("보스 HOODINAL", () => {
     await $("button=모두 삭제").click();
     await expect($("button=전체 초기화")).toBeDisplayed();
     await go("미션");
-    expect(await trackCount("터미널")).toBe("0/7");
-    await expect($(BOSS)).not.toExist();
-    await go("홈");
     await expect($("button=첫 미션 시작")).toBeDisplayed();
   });
 
   it("STAGE 07까지 다 깨면 보스가 열린다", async () => {
     await $("button=첫 미션 시작").click();
+    // 첫 실행 화면에는 지도가 없다. 시작한 뒤에 0/7과 잠긴 보스를 본다.
+    await go("미션");
+    expect(await trackCount("터미널")).toBe("0/7");
+    await expect($(BOSS)).not.toExist();
+    await $("a=이어하기").click();
     for (const [i, commands] of STAGES.entries()) {
       await expect($(`p=STAGE 0${i + 1}`)).toBeDisplayed();
       await terminalReady();

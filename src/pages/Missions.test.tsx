@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { vi } from "vitest";
 import * as api from "@/lib/api";
 import { useJustCleared } from "@/lib/justCleared";
@@ -81,4 +81,40 @@ test("잠긴 미션과 보스는 링크가 아니고, 보스 해금 조건은 �
     "title",
     "STAGE를 모두 깨면 열려요.",
   );
+});
+
+test("첫 실행: 소개에서 첫 미션을 시작한다", async () => {
+  vi.mocked(api.getMissions).mockResolvedValue(overview([], false));
+  vi.mocked(api.markIntroSeen).mockResolvedValue(undefined);
+  const router = createMemoryRouter([
+    { path: "/", element: <Missions /> },
+    { path: "/missions/:id", element: <p>미션 화면</p> },
+  ]);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "첫 미션 시작" }));
+  expect(await screen.findByText("미션 화면")).toBeInTheDocument();
+  expect(router.state.location.pathname).toBe("/missions/a");
+  expect(api.markIntroSeen).toHaveBeenCalled();
+});
+
+test("이어하기 줄은 다음 스테이지, 보스 차례면 보스, 모두 끝내면 안내를 보여 준다", async () => {
+  localStorage.clear();
+  open([["a"]]);
+  expect(await screen.findByRole("link", { name: "이어하기" })).toHaveAttribute(
+    "href",
+    "/missions/b",
+  );
+  expect(screen.getByText(/STAGE 02, 약/)).toBeInTheDocument();
+  cleanup();
+  open([["a"], ["b"]]);
+  expect(await screen.findByRole("heading", { name: "HOODINAL" })).toBeInTheDocument();
+  expect(screen.getByText(/BOSS STAGE, 약/)).toBeInTheDocument();
+  cleanup();
+  open([["a"], ["b"], ["p"]]);
+  expect(await screen.findByText(/모두 마쳤어요/)).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "이어하기" })).not.toBeInTheDocument();
 });

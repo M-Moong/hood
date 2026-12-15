@@ -40,10 +40,10 @@ describe("반응형·한글 폭·화면 검수", () => {
   it("사이드바 아이콘·라벨·로고·버전이 레일 가로 정중앙에 있다", async () => {
     for (const [width, height, name] of [
       [1920, 1108, "home-1920"],
-      [1100, 628, "home-min"],
+      [1100, 628, "home-1100x600"],
     ] as const) {
       await resize(width, height);
-      await go("홈");
+      await go("미션");
       const offsets = await browser.execute(() => {
         const center = (el: Element) => {
           const r = el.getBoundingClientRect();
@@ -54,7 +54,7 @@ describe("반응형·한글 폭·화면 검수", () => {
           (el) => center(el) - center(nav),
         );
       });
-      expect(offsets).toHaveLength(14);
+      expect(offsets).toHaveLength(11);
       for (const d of offsets) expect(Math.abs(d)).toBeLessThanOrEqual(1);
       console.log(name, "sidebar offsets", JSON.stringify(offsets));
       await shot(name);
@@ -107,7 +107,7 @@ describe("반응형·한글 폭·화면 검수", () => {
     const after = await width();
     expect(after - before).toBeGreaterThan(100);
 
-    await go("홈");
+    await go("설정");
     await go("미션");
     await $('a[href="/missions/terminal-files"]').click();
     await terminalReady();
@@ -118,13 +118,13 @@ describe("반응형·한글 폭·화면 검수", () => {
 
   it("미션 칸이 가장 좁아도 힌트·다시하기는 한 줄이고 캡션은 오른쪽 아래다", async () => {
     await resize(1280, 800);
-    await go("홈");
+    await go("설정");
     await go("미션");
     await $('a[href="/missions/terminal-files"]').click();
     await terminalReady();
     await shot("mission-panel");
     await browser.execute(() => localStorage.setItem("hood.missionPanelWidth", "1"));
-    await go("홈");
+    await go("설정");
     await go("미션");
     await $('a[href="/missions/terminal-files"]').click();
     await terminalReady();

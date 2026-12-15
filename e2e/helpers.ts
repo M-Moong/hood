@@ -18,7 +18,6 @@ export const skipPluginWait = () =>
   });
 
 const menu = {
-  홈: "/",
   미션: "/missions",
   "개념 도감": "/codex",
   설정: "/settings",
@@ -27,7 +26,8 @@ const menu = {
 /** 사이드바 라벨은 짧게 줄여 쓰므로 글자 대신 주소로 고른다. */
 export async function go(label: keyof typeof menu) {
   await $(`nav[aria-label="주 메뉴"] a[href="${menu[label]}"]`).click();
-  await expect($("h1")).toHaveText(label);
+  // 미션 지도의 h1은 화면에 안 보여(sr-only) getText 대신 textContent로 본다.
+  await expect($("h1")).toHaveElementProperty("textContent", label);
 }
 
 export const term = () => $(".xterm-rows");

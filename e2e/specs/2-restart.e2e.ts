@@ -28,18 +28,18 @@ describe("같은 데이터 폴더로 다시 실행", () => {
     await browser.waitUntil(async () => (await rootFontSize()) === 16);
   });
 
-  it("홈의 이어하기가 다음 미션을 가리키고 진행이 남아 있다", async () => {
-    await go("홈");
+  it("이어하기가 다음 미션을 가리키고 진행이 남아 있다", async () => {
+    await go("미션");
     await expect($("a=이어하기")).toHaveAttribute("href", "/missions/terminal-paths");
     expect(await trackCount("터미널")).toBe("1/7");
-    await shot("home");
+    await shot("home-progress");
     await go("개념 도감");
     await expect($("h3=터미널과 프롬프트")).toBeDisplayed();
     await shot("codex");
   });
 
   it("이어하기 하면 터미널 내역과 명령 기록이 남아 있다", async () => {
-    await go("홈");
+    await go("미션");
     await $("a=이어하기").click();
     await terminalReady();
     await expect(term()).toHaveText(expect.stringContaining("echo resume-check"));
