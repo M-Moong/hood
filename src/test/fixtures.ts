@@ -26,11 +26,11 @@ export const overview = (done: [string, boolean?][] = [], introSeen = true): Ove
   tracks: [
     {
       id: "terminal",
-      title: "터미널",
+      title: "Terminal",
       description: "설명",
       missions: [mission("a"), mission("b"), mission("p", { placement: true })],
     },
-    { id: "logs", title: "로그 읽기", description: "설명", missions: [] },
+    { id: "logs", title: "Log", description: "설명", missions: [] },
   ],
   completions: done.map(([missionId, assisted = false]): Completion => ({
     missionId,

@@ -99,7 +99,7 @@ describe("스테이지 클리어", () => {
     // 한 번 보여 줬으면 비워진다.
     await go("설정");
     await go("미션");
-    await expect($('section[aria-label="터미널"]')).toBeDisplayed();
+    await expect($('section[aria-label="Terminal"]')).toBeDisplayed();
     await expect($$(".mark-slam")).toBeElementsArrayOfSize(0);
     await expect($$(".unlock-to")).toBeElementsArrayOfSize(0);
   });
