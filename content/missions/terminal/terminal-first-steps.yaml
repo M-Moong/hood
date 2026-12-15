@@ -58,7 +58,7 @@ success:
 cards:
   - id: shell-and-prompt
     title: 터미널과 프롬프트
-    command: "rookie@hoodlab:~$"
+    command: "rookie@hoodlab"
     figure:
       - { text: "rookie", label: "사용자" }
       - { text: "@hoodlab", label: "컴퓨터" }
