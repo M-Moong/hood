@@ -82,7 +82,9 @@ describe("보스 HOODINAL", () => {
   it("덜 풀고 확인하면 실패 멘트와 함께 새 환경이 된다", async () => {
     await $("button=확인").click();
     await $("button=채점").click();
-    await expect($('[data-testid="hoodman-reaction"]')).toBeDisplayed();
+    await expect($('[data-testid="hoodman-reaction"]')).toHaveText(
+      expect.stringMatching(/^목표 7개 중 \d개 달성\./),
+    );
     await terminalReady();
     await run("ls");
     await expect($(".xterm-rows")).not.toHaveText(expect.stringContaining("evidence\n"));

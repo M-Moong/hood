@@ -83,6 +83,7 @@ export const ko = {
     notAchieved: "아직",
     bossGoals: (n: number) => `목표 ${n}개`,
     bossCheck: "확인",
+    bossScore: (total: number, met: number) => `목표 ${total}개 중 ${met}개 달성.`,
     bossCheckNote: "목표를 하나라도 못 채웠으면 새 환경에서 처음부터예요.",
     bossCheckError: "확인하지 못했습니다.",
     bossAsk: "정말 끝났다고? 틀리면 처음부터다, 애송이.",

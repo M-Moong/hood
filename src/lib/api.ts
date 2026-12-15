@@ -113,7 +113,7 @@ export interface MissionReply {
 export type Checked =
   | { type: "cleared"; result: MissionResult }
   /** 새 환경에서 처음부터. */
-  | { type: "failed"; line: string; restarted: MissionStarted };
+  | { type: "failed"; line: string; met: number; restarted: MissionStarted };
 export interface Hint {
   /** 목표 순번(0부터) */
   goal: number;
