@@ -206,6 +206,11 @@ success:
 cards:
   - id: log-join
     title: "기록 잇기"
+    command: "03:20 → 03:23"
+    figure:
+      - { text: "03:20:00 Accepted", label: "auth.log: 들어옴" }
+      - { text: "03:22:02 /admin/ 403", label: "access.log: 거절" }
+      - { text: "03:23:15 /backup/… 200", label: "access.log: 가져감", accent: true }
     body: |
       같은 IP를 여러 로그에서 찾아 **시간 순서**로 늘어놓는다.
       웹 기록 끝의 `200`은 성공, `403`은 거절, `404`는 없음.

@@ -91,6 +91,12 @@ success:
 cards:
   - id: pipe-and-redirect
     title: 파이프와 리다이렉션
+    command: "grep | wc -l"
+    figure:
+      - { text: "grep fail visitors.log", label: "줄 거르기" }
+      - { text: "|", label: "넘기기", accent: true }
+      - { text: "wc -l", label: "줄 세기" }
+      - { text: "> count.txt", label: "파일에 담기" }
     body: |
       `|` 앞 명령의 출력을 뒤 명령에 넘긴다 · `>` 파일에 덮어쓰기 · `>>` 이어 쓰기.
       `grep 글자`는 줄 거르기, `wc -l`은 줄 세기.

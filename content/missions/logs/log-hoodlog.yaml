@@ -208,6 +208,13 @@ success:
 cards:
   - id: log-recap
     title: 로그 조사 순서
+    command: "grep Accepted"
+    figure:
+      - { text: "grep Failed", label: "두드린 IP" }
+      - { text: "grep Accepted", label: "들어온 IP", accent: true }
+      - { text: "cp", label: "원본 보존" }
+      - { text: "sort", label: "시간 순서" }
+      - { text: "> report", label: "보고" }
     body: |
       많이 두드린 IP와 **들어온** IP는 다를 수 있다. `Accepted`로 확인한다.
       원본 보존, 시간 순서, 그다음 보고.

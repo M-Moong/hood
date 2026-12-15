@@ -65,8 +65,8 @@ describe("첫 실행", () => {
 
   it("개념 도감에 카드가 추가된다", async () => {
     await go("개념 도감");
-    await expect($("h3=터미널과 프롬프트")).toBeDisplayed();
-    await expect($("summary=더 보기")).toBeDisplayed();
+    await expect($("aside article > h2")).toHaveText("터미널과 프롬프트");
+    await expect($("aside").$("a=STAGE 01 다시 풀기")).toBeExisting();
   });
 
   it("다음 미션에 입력해 두고 앱을 끈다(2번에서 복원 확인)", async () => {

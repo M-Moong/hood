@@ -138,6 +138,12 @@ success:
 cards:
   - id: log-rank-pipe
     title: "sort · uniq · cut"
+    command: "uniq -c"
+    figure:
+      - { text: "cut -d' ' -f1 /var/log/access.log", label: "IP 칸만" }
+      - { text: "| sort", label: "같은 것끼리" }
+      - { text: "| uniq -c", label: "세며 합치기", accent: true }
+      - { text: "| sort -rn", label: "많은 것부터" }
     body: |
       `cut -d' ' -f1` 칸 오리기 · `sort` 줄 세우기 · `uniq -c` 세며 합치기.
       `sort -rn`은 숫자가 큰 것부터.

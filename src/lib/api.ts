@@ -26,10 +26,19 @@ export const getStartupNotice = () => invoke<StartupNotice | null>("startup_noti
 export const checkUpdate = () => invoke<string | null>("check_update");
 export const installUpdate = () => invoke<void>("install_update");
 
+export interface Piece {
+  text: string;
+  label: string;
+  /** 그림마다 하나. */
+  accent: boolean;
+}
 export interface Card {
   id: string;
   title: string;
   body: string;
+  /** 도감 카드에 보이는 대표 명령 한 줄. */
+  command: string;
+  figure: Piece[];
   /** "더 보기" 본문(마크다운). */
   more: string | null;
 }

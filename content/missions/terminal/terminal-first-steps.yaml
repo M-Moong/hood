@@ -58,6 +58,12 @@ success:
 cards:
   - id: shell-and-prompt
     title: 터미널과 프롬프트
+    command: "student@hood:~$"
+    figure:
+      - { text: "student", label: "사용자" }
+      - { text: "@hood", label: "컴퓨터" }
+      - { text: ":~", label: "지금 위치", accent: true }
+      - { text: "$", label: "명령 입력" }
     body: |
       `student@hood:~$` 는 **누가 @ 어느 컴퓨터 : 어디에** 있는지 알려 준다.
       `$` 뒤에 명령을 치고 Enter. 명령은 대소문자를 가린다.

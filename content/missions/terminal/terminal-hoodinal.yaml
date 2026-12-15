@@ -123,6 +123,13 @@ success:
 cards:
   - id: terminal-recap
     title: 침입 뒤 정리 순서
+    command: "cp mv chmod rm"
+    figure:
+      - { text: "cp", label: "증거 보존", accent: true }
+      - { text: "mv", label: "격리" }
+      - { text: "chmod 600", label: "잠금" }
+      - { text: "grep | wc -l", label: "추적" }
+      - { text: "rm -r", label: "청소" }
     body: |
       증거 보존 `cp` · 격리 `mv`, `chmod 600` · 추적 `grep | wc -l` · 청소 `rm -r`.
       지우기 전에 보존이 먼저다.

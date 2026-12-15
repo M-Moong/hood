@@ -5,7 +5,19 @@ const mission = (id: string, extra: Partial<Mission> = {}): Mission => ({
   title: `미션 ${id}`,
   minutes: 5,
   placement: false,
-  cards: [{ id: `card-${id}`, title: `카드 ${id}`, body: "본문", more: "## 레슨 본문" }],
+  cards: [
+    {
+      id: `card-${id}`,
+      title: `카드 ${id}`,
+      body: "본문",
+      command: `cmd ${id}`,
+      figure: [
+        { text: "rw-", label: "소유자", accent: true },
+        { text: "r--", label: "그룹", accent: false },
+      ],
+      more: "## 레슨 본문",
+    },
+  ],
   ...extra,
 });
 

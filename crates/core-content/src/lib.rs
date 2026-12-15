@@ -6,7 +6,7 @@ mod missions;
 pub use core_lab_engine::LabDef;
 use core_lab_engine::{LabSession, Limits};
 pub use missions::{
-    Card, Hint, Mission, MissionGoal, Success, Track, bundled_fail_lines, bundled_tracks,
+    Card, Hint, Mission, MissionGoal, Piece, Success, Track, bundled_fail_lines, bundled_tracks,
     load_tracks,
 };
 use serde::{Deserialize, Serialize};

@@ -34,7 +34,7 @@ describe("같은 데이터 폴더로 다시 실행", () => {
     expect(await trackCount("터미널")).toBe("1/7");
     await shot("home");
     await go("개념 도감");
-    await expect($("h3=터미널과 프롬프트")).toBeDisplayed();
+    await expect($("aside article > h2")).toHaveText("터미널과 프롬프트");
     await shot("codex");
   });
 

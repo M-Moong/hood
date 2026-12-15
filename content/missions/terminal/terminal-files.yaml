@@ -62,6 +62,11 @@ success:
 cards:
   - id: make-and-move
     title: 만들고 옮기기
+    command: "mv a.txt docs/"
+    figure:
+      - { text: "mv", label: "옮기기", accent: true }
+      - { text: "Downloads/report.txt", label: "무엇을" }
+      - { text: "Documents/reports/", label: "어디로" }
     body: |
       `mkdir` 폴더 만들기 · `touch` 빈 파일 · `mv` 옮기기/이름 바꾸기 · `cp` 복사.
       `>`는 덮어쓰기, `>>`는 이어 쓰기.

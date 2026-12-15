@@ -63,7 +63,13 @@ success:
 cards:
   - id: permission-letters
     title: 권한 10글자 읽기
+    command: "-rw-r-----"
+    figure:
+      - { text: "-", label: "종류" }
+      - { text: "rw-", label: "소유자", accent: true }
+      - { text: "r--", label: "그룹" }
+      - { text: "---", label: "그 외" }
     body: |
-      `-rw-r-----` = 종류 `-` · 소유자 `rw-` · 그룹 `r--` · 그 외 `---`.
-      `r` 읽기, `w` 쓰기, `x` 실행.
+      `ls -l` 맨 앞 10글자를 종류 · 소유자 · 그룹 · 그 외로 끊어 읽는다.
+      `r` 읽기, `w` 쓰기, `x` 실행, `-` 없음.
     more: permissions-read

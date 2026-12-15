@@ -267,6 +267,12 @@ success:
 cards:
   - id: log-grep-options
     title: "grep 옵션"
+    command: "grep -v CRON"
+    figure:
+      - { text: "grep", label: "줄 거르기" }
+      - { text: "-v", label: "그 글자가 든 줄은 빼기", accent: true }
+      - { text: "CRON", label: "뺄 글자" }
+      - { text: "/var/log/auth.log", label: "원본은 그대로" }
     body: |
       `-v` 빼기 · `-i` 대소문자 무시 · `-n` 줄 번호.
       원본은 그대로 두고 결과만 새 파일에 담는다.

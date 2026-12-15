@@ -142,12 +142,22 @@ success:
 cards:
   - id: log-what
     title: "로그"
+    command: "cat auth.log"
+    figure:
+      - { text: "00:17:01 … session opened", label: "먼저 일어난 일이 위" }
+      - { text: "18:30:00 … disconnected", label: "나중 일이 아래", accent: true }
     body: |
       **로그**는 프로그램이 자동으로 남기는 기록 파일이다.
       한 줄이 사건 하나이고, 오래된 줄이 위에 있다.
     more: log-what-is
   - id: log-folder
     title: "/var/log와 권한"
+    command: "ls -l /var/log"
+    figure:
+      - { text: "-rw-r-----", label: "권한" }
+      - { text: "root", label: "주인" }
+      - { text: "adm", label: "읽을 수 있는 그룹", accent: true }
+      - { text: "auth.log", label: "로그인 기록" }
     body: |
       로그는 `/var/log`에 모인다. `auth.log`는 로그인 기록이다.
       민감한 기록이라 `root`와 `adm` 그룹만 읽는다.

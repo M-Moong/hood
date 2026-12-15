@@ -146,12 +146,23 @@ success:
 cards:
   - id: log-brute
     title: "무차별 대입"
+    command: "Failed × 34"
+    figure:
+      - { text: "203.0.113.77", label: "같은 IP" }
+      - { text: "03:12:22 → 03:12:28", label: "몇 초 간격" }
+      - { text: "root, admin", label: "흔한 계정" }
+      - { text: "Accepted", label: "들어왔는가", accent: true }
     body: |
       같은 IP, 짧은 간격, 흔한 계정 이름.
       가장 중요한 질문은 **들어왔는가**다.
     more: log-brute-force
   - id: log-pipes-count
     title: "거르고 세기"
+    command: "grep | wc -l"
+    figure:
+      - { text: "grep Failed /var/log/auth.log", label: "실패 줄" }
+      - { text: "| grep 203.0.113.77", label: "그중 이 IP" }
+      - { text: "| wc -l", label: "몇 줄인가", accent: true }
     body: |
       `grep A 파일 | grep B | wc -l`
       A와 B가 모두 든 줄의 수.

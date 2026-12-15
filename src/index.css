@@ -222,6 +222,19 @@ section:has(.stamp-slam) {
   border-radius: 3px;
 }
 
+/* 도감(data-fill)은 본문 칸을 여백 없이 꽉 채우고 안에서 따로 스크롤한다. */
+main:has(> div > [data-fill]) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  > div:last-child {
+    flex: 1;
+    min-height: 0;
+    max-width: none;
+  }
+}
+
 /* 개념 카드 본문·"더 보기": 제목 단계 h2 > h3, 코드는 더 어두운 바탕(--bg)으로 구분. */
 .markdown {
   font-size: 0.9375rem;

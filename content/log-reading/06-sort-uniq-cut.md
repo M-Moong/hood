@@ -42,9 +42,3 @@ $ cut -d' ' -f2 snack.txt | sort | uniq -c | sort -rn
       1 귤
       1 감
 ```
-
-## 정리
-
-- `cut -d' ' -f1`: 첫째 칸 오리기
-- `sort | uniq -c`: 값마다 횟수 세기
-- `| sort -rn`: 많은 것부터 순위

@@ -153,6 +153,11 @@ success:
 cards:
   - id: log-ends
     title: "head와 tail"
+    command: "tail -n 3"
+    figure:
+      - { text: "tail", label: "끝에서부터", accent: true }
+      - { text: "-n 3", label: "3줄만" }
+      - { text: "/var/log/auth.log", label: "읽을 파일" }
     body: |
       `head -n N 파일` 앞 N줄 · `tail -n N 파일` 뒤 N줄.
       처음 보는 로그는 몇 줄만 열어 모양부터 익힌다.

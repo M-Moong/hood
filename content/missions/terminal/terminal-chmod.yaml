@@ -63,12 +63,25 @@ success:
 cards:
   - id: chmod-numbers
     title: chmod 숫자와 기호
+    command: "chmod 640"
+    figure:
+      - { text: "chmod", label: "권한 바꾸기" }
+      - { text: "6", label: "소유자 4+2", accent: true }
+      - { text: "4", label: "그룹 읽기" }
+      - { text: "0", label: "그 외 없음" }
+      - { text: "secret.txt", label: "대상" }
     body: |
       `r=4`, `w=2`, `x=1`을 더해 소유자·그룹·그 외 순서. `600`, `644`, `755`.
       기호로는 `u+x`, `go-w` 처럼 필요한 것만 바꾼다.
     more: permissions-change
   - id: least-privilege
     title: 최소 권한 원칙
+    command: "chmod 600"
+    figure:
+      - { text: "-", label: "파일" }
+      - { text: "rw-", label: "주인만 읽고 쓰기", accent: true }
+      - { text: "---", label: "그룹 없음" }
+      - { text: "---", label: "그 외 없음" }
     body: |
       필요한 사람에게 필요한 권한만 준다. `chmod 777`은 **누구나** 읽고 고치고
       실행하게 만든다. 급하다고 쓰지 말 것.

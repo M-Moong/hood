@@ -105,9 +105,23 @@ pub struct Card {
     pub id: String,
     pub title: String,
     pub body: String,
+    /// 도감 카드에 보이는 대표 명령 한 줄.
+    pub command: String,
+    /// 조각 그림: 명령이나 로그 한 줄을 나눈 것.
+    pub figure: Vec<Piece>,
     /// 파일에는 레슨 id를 적고, 로드할 때 그 레슨 본문으로 바꾼다("더 보기").
     #[serde(default)]
     pub more: Option<String>,
+}
+
+/// 조각 하나: 글자와 그 뜻. `accent`는 그림마다 하나.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Piece {
+    pub text: String,
+    pub label: String,
+    #[serde(default)]
+    pub accent: bool,
 }
 
 impl Mission {
@@ -322,6 +336,20 @@ pub fn load_tracks(files: &[(&str, &str)]) -> Result<Vec<Track>, ContentError> {
             check_id(file, &card.id)?;
             check_text(file, "cards.title", &card.title)?;
             check_text(file, "cards.body", &card.body)?;
+            check_text(file, "cards.command", &card.command)?;
+            if card.command.trim().contains('\n') {
+                return Err(err(file, "cards.command는 한 줄이어야 합니다"));
+            }
+            if !(2..=6).contains(&card.figure.len()) {
+                return Err(err(file, "cards.figure는 2~6조각이어야 합니다"));
+            }
+            for piece in &card.figure {
+                check_text(file, "cards.figure.text", &piece.text)?;
+                check_text(file, "cards.figure.label", &piece.label)?;
+            }
+            if card.figure.iter().filter(|p| p.accent).count() != 1 {
+                return Err(err(file, "cards.figure의 강조는 하나여야 합니다"));
+            }
             if !card_ids.insert(card.id.clone()) {
                 return Err(err(file, format!("중복된 카드 id: {}", card.id)));
             }
@@ -376,7 +404,7 @@ mistakes:
   - { command: rm, arg: /, line: 뿌리 }
 nudge: n
 success: { line: l, assisted: a, explain: [x, y, z] }
-cards: [{ id: card, title: 카드, body: 본문 }]
+cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: ls, label: 목록, accent: true }, { text: -a, label: 전부 }] }]
 "#;
 
     fn mission(text: &str) -> Result<Vec<Track>, ContentError> {
@@ -415,6 +443,11 @@ cards: [{ id: card, title: 카드, body: 본문 }]
             MISSION.replace("user: s\n", "user: nobody\n"),
             MISSION.replace("body: 본문", "body: 본문, more: no-lesson"),
             MISSION.replace("  - { id: b,", "  # { id: b,"),
+            MISSION.replace("command: ls, figure", "command: \"\", figure"),
+            MISSION.replace("label: 전부", "label: \" \""),
+            MISSION.replace(", { text: -a, label: 전부 }", ""),
+            MISSION.replace(", accent: true", ""),
+            MISSION.replace("label: 전부", "label: 전부, accent: true"),
         ];
         for text in &cases {
             let e = mission(text).unwrap_err();
@@ -469,6 +502,18 @@ cards: [{ id: card, title: 카드, body: 본문 }]
                 .iter()
                 .any(|m| m.cards.iter().any(|c| c.more.is_some()))
         );
+    }
+
+    #[test]
+    fn every_bundled_card_has_a_figure() {
+        let tracks = bundled_tracks().unwrap();
+        let cards: Vec<_> = tracks
+            .iter()
+            .flat_map(|t| &t.missions)
+            .flat_map(|m| &m.cards)
+            .collect();
+        assert_eq!(cards.len(), 19);
+        assert!(cards.iter().all(|c| c.figure.len() >= 2));
     }
 
     /// 정답 힌트를 차례로 치면 모든 번들 미션이 끝나고, 시작하자마자 달성되는 목표는 없다.

@@ -142,6 +142,14 @@ success:
 cards:
   - id: log-anatomy
     title: "auth.log 한 줄"
+    command: "for … from …"
+    figure:
+      - { text: "Dec  9 03:20:00", label: "시간" }
+      - { text: "hood-server", label: "컴퓨터" }
+      - { text: "sshd[2773]:", label: "서비스[번호]" }
+      - { text: "Accepted password", label: "성공" }
+      - { text: "for deploy", label: "계정" }
+      - { text: "from 203.0.113.77", label: "접속한 IP", accent: true }
     body: |
       `시간 호스트 서비스[번호]: 메시지`
       `for` 뒤는 계정, `from` 뒤는 IP.
