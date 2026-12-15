@@ -13,13 +13,15 @@ $ cat notes.txt
 회의는 금요일 3시
 ```
 
-긴 파일은 `less`로 한 화면씩 봅니다. 나갈 때는 `q`를 누릅니다.
+긴 파일은 `head`로 앞부분만, `tail`로 뒷부분만 봅니다.
 
 ## 만들기
 
+`mkdir`은 폴더를, `touch`는 빈 파일을 만듭니다.
+
 ```bash
-$ mkdir practice            # 폴더 만들기
-$ touch practice/memo.txt   # 빈 파일 만들기
+$ mkdir practice
+$ touch practice/memo.txt
 $ echo "첫 메모" > practice/memo.txt
 $ cat practice/memo.txt
 첫 메모
@@ -29,9 +31,11 @@ $ cat practice/memo.txt
 
 ## 복사하고 옮기기
 
+`cp`는 복사, `mv`는 이동하거나 이름을 바꿉니다.
+
 ```bash
-$ cp practice/memo.txt practice/memo.bak    # 복사
-$ mv practice/memo.bak practice/old.txt     # 이름 바꾸기(또는 이동)
+$ cp practice/memo.txt practice/memo.bak
+$ mv practice/memo.bak practice/old.txt
 ```
 
 ## 지우기 (주의)

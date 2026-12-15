@@ -134,6 +134,14 @@ export function Settings() {
         <ResetAll />
       </fieldset>
       <Updates />
+      <fieldset className="mb-4 rounded-md border border-border bg-panel p-4 break-keep">
+        <legend className="px-1 text-muted">{ko.about.legend}</legend>
+        <p className="mb-2">{ko.legal}</p>
+        <p>{ko.about.report}</p>
+        <p className="break-all select-text">
+          <code>{ko.about.issuesUrl}</code>
+        </p>
+      </fieldset>
       {import.meta.env.DEV && <DevTools />}
     </section>
   );

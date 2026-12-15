@@ -230,3 +230,15 @@ test("보스: 되돌릴 수 없는 실수는 게임오버, 처음부터 다시 �
   await click("처음부터 다시");
   expect(screen.getByRole("button", { name: "확인" })).toBeInTheDocument();
 });
+
+test("힌트를 누를 때 세션이 만료됐으면 알리고 다시 시작한다", async () => {
+  await open();
+  vi.mocked(api.missionHint).mockRejectedValueOnce("unknown_session");
+  fireEvent.click(screen.getByRole("button", { name: ko.mission.hintButton }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(ko.mission.expired);
+  vi.mocked(api.startMission).mockClear();
+  fireEvent.click(screen.getByRole("button", { name: ko.mission.restart }));
+  await screen.findByRole("button", { name: "입력" });
+  expect(api.startMission).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("alert")).toBeNull();
+});

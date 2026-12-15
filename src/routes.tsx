@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from "react-router";
 import { Layout } from "./components/Layout";
+import { RouteError } from "./components/RouteError";
 import { Codex } from "./pages/Codex";
 import { Home } from "./pages/Home";
 import { Missions } from "./pages/Missions";
@@ -8,6 +9,7 @@ import { Settings } from "./pages/Settings";
 export const routes: RouteObject[] = [
   {
     element: <Layout />,
+    errorElement: <RouteError />,
     children: [
       { index: true, element: <Home /> },
       { path: "missions", element: <Missions /> },

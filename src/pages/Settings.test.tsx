@@ -18,11 +18,11 @@ function open() {
   );
 }
 
-test("확대는 단축키 안내 한 줄뿐이고 설정 묶음은 내 데이터·업데이트다", async () => {
+test("확대는 단축키 안내 한 줄뿐이고 설정 묶음은 내 데이터·업데이트·안내다", async () => {
   open();
-  expect(screen.getByText("확대·축소: Cmd +/-, 초기화: Cmd 0")).toBeInTheDocument();
+  expect(screen.getByText("확대·축소: Ctrl +/-, 초기화: Ctrl 0")).toBeInTheDocument();
   expect(screen.queryByRole("radio")).not.toBeInTheDocument();
-  expect(screen.getAllByRole("group")).toHaveLength(2);
+  expect(screen.getAllByRole("group")).toHaveLength(3);
 });
 
 test("내보내면 저장한 파일 경로를 알려 준다", async () => {

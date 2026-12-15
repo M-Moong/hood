@@ -1,4 +1,6 @@
 // UI 문자열 리소스(한국어). 명령어·도구 이름은 원문 유지.
+const mod = /Mac/.test(navigator.userAgent) ? "Cmd" : "Ctrl";
+
 export const ko = {
   appName: "Hood",
   nav: {
@@ -26,6 +28,8 @@ export const ko = {
     ],
     start: "첫 미션 시작",
   },
+  legal:
+    "직접 허락받지 않은 시스템에는 절대 쓰지 마세요. 허락 없이 남의 시스템에 접속을 시도하면 불법입니다.",
   track: {
     soon: "준비 중",
     placementNote: "STAGE를 모두 깨면 열려요.",
@@ -141,6 +145,8 @@ export const ko = {
     connectionLost: "실습 환경과 연결이 끊겼습니다. 다시 시작해 주세요.",
     restart: "다시 시작",
     inputError: "명령을 처리하지 못했습니다.",
+    expired: "30분 동안 쓰지 않아 실습 환경이 만료됐어요. 다시 시작해 주세요.",
+    tabNote: "Tab 키는 자동완성이 아니라 다음 버튼으로 포커스를 옮겨요.",
   },
   reset: {
     button: "전체 초기화",
@@ -153,12 +159,21 @@ export const ko = {
     error: "초기화하지 못했습니다.",
   },
   settings: {
-    zoomHint: "확대·축소: Cmd +/-, 초기화: Cmd 0",
+    zoomHint: `확대·축소: ${mod} +/-, 초기화: ${mod} 0`,
     saveError: "설정을 저장하지 못했습니다.",
     data: "내 데이터",
     export: "JSON 내보내기",
     exported: "저장한 파일:",
     exportError: "내보내지 못했습니다.",
+  },
+  about: {
+    legend: "안내",
+    report: "버그 신고는 GitHub Issues에 남겨 주세요. 아래 주소를 브라우저에 입력하면 됩니다.",
+    issuesUrl: "https://github.com/M-Moong/hood/issues",
+  },
+  routeError: {
+    title: "화면을 표시하지 못했습니다.",
+    reload: "다시 불러오기",
   },
   update: {
     legend: "업데이트",

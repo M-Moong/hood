@@ -54,7 +54,8 @@ function MissionView({ missionId }: { missionId: string }) {
   const [missing, setMissing] = useState(false);
   const [result, setResult] = useState<MissionResult | null>(null);
   const [generation, setGeneration] = useState(0);
-  const [lost, setLost] = useState(false);
+  /** 세션을 더 쓸 수 없는 까닭. 다시 시작 버튼과 함께 보여 준다. */
+  const [lost, setLost] = useState<string | null>(null);
   const [over, setOver] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -77,7 +78,7 @@ function MissionView({ missionId }: { missionId: string }) {
     setMissing(s.missing);
     setNudged(false);
     setResult(null);
-    setLost(false);
+    setLost(null);
     setOver(false);
     setConfirming(false);
     setAsking(false);
@@ -116,17 +117,29 @@ function MissionView({ missionId }: { missionId: string }) {
     return () => clearTimeout(timer);
   }, [mission, doneCount, completed, missing]);
 
+  // 30분 넘게 쓰지 않으면 코어가 세션을 버린다.
+  const expired = (e: unknown) => {
+    if (e !== "unknown_session") return false;
+    setLost(ko.mission.expired);
+    return true;
+  };
+
   const hint = useMutation({
     mutationFn: () => missionHint(mission!.session),
     onSuccess: (h) => {
       if (h) setHints((prev) => [...prev, h]);
     },
+    onError: expired,
   });
   const reset = useMutation({
     mutationFn: () => resetMission(mission!.session),
     onSuccess: (s) => {
       fresh(s);
       setGeneration((g) => g + 1);
+    },
+    // 게임오버 화면에는 알림 자리가 없고 저장된 진행도 이미 지워졌으니 바로 새로 시작한다.
+    onError: (e) => {
+      if (expired(e) && over) restart();
     },
   });
   const check = useMutation({
@@ -145,7 +158,15 @@ function MissionView({ missionId }: { missionId: string }) {
       }
       body.current?.scrollTo?.({ top: 0 });
     },
+    onError: expired,
   });
+  const restart = () => {
+    hint.reset();
+    check.reset();
+    reset.reset();
+    setMission(null);
+    setAttempt((a) => a + 1);
+  };
   const cancelReset = () => {
     setConfirming(false);
     // 확인 칸이 사라지면 포커스가 잃히므로 처음 누른 버튼으로 돌려보낸다.
@@ -239,8 +260,8 @@ function MissionView({ missionId }: { missionId: string }) {
       // 왼쪽 HoodMan 칸과 터미널이 같은 한마디를 한다.
       setResult({ ...r.result, line: quip });
       return { ...r, cleared: { quip, done: () => setSummary(true) } };
-    } catch {
-      setLost(true);
+    } catch (e) {
+      if (!expired(e)) setLost(ko.mission.connectionLost);
       return { output: `${ko.mission.inputError}\n`, clear: false };
     }
   };
@@ -448,7 +469,7 @@ function MissionView({ missionId }: { missionId: string }) {
                       {ko.mission.bossCheck}
                     </Button>
                     <p className="mt-1 text-muted">{ko.mission.bossCheckNote}</p>
-                    {check.isError && (
+                    {check.isError && !lost && (
                       <p role="alert" className="mt-1 text-danger">
                         {ko.mission.bossCheckError}
                       </p>
@@ -525,7 +546,7 @@ function MissionView({ missionId }: { missionId: string }) {
                     {!result && hints.length === 0 && (
                       <p className="mt-1 text-muted">{ko.mission.hintNote}</p>
                     )}
-                    {hint.isError && (
+                    {hint.isError && !lost && (
                       <p role="alert" className="mt-1 text-danger">
                         {ko.mission.hintError}
                       </p>
@@ -536,7 +557,7 @@ function MissionView({ missionId }: { missionId: string }) {
                 )}
               </>
             )}
-            {reset.isError && (
+            {reset.isError && !lost && (
               <p role="alert" className="mt-2 text-danger">
                 {ko.mission.resetError}
               </p>
@@ -562,16 +583,9 @@ function MissionView({ missionId }: { missionId: string }) {
           {lost && (
             <div className="flex items-center gap-3 border-b border-danger bg-panel p-2">
               <p role="alert" className="text-danger">
-                {ko.mission.connectionLost}
+                {lost}
               </p>
-              <Button
-                onClick={() => {
-                  setMission(null);
-                  setAttempt((a) => a + 1);
-                }}
-              >
-                {ko.mission.restart}
-              </Button>
+              <Button onClick={restart}>{ko.mission.restart}</Button>
             </div>
           )}
           {asking && (
@@ -672,6 +686,7 @@ function MissionView({ missionId }: { missionId: string }) {
               />
             )}
           </div>
+          <p className="shrink-0 px-3 py-1 text-[0.6875rem] text-muted">{ko.mission.tabNote}</p>
         </section>
       </div>
     </div>
