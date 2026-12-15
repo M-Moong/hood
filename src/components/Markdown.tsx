@@ -4,19 +4,15 @@ import ReactMarkdown, { type Components } from "react-markdown";
 const components: Components = {
   a: ({ children }) => <span>{children}</span>,
   img: ({ alt }) => <span>{alt}</span>,
-};
-
-// 가로로 스크롤하는 코드 블록은 키보드로 잡을 수 있어야 한다.
-const scrolling: Components = {
-  ...components,
+  // 코드 블록은 줄을 바꾸지 않고 좁으면 가로로 스크롤하므로 키보드로 잡을 수 있어야 한다.
   pre: ({ children }) => <pre tabIndex={0}>{children}</pre>,
 };
 
-/** 원시 HTML은 렌더링하지 않는다(rehype-raw 없음, skipHtml). scrollCode: 코드 줄을 바꾸지 않는다. */
-export function Markdown({ children, scrollCode }: { children: string; scrollCode?: boolean }) {
+/** 원시 HTML은 렌더링하지 않는다(rehype-raw 없음, skipHtml). */
+export function Markdown({ children }: { children: string }) {
   return (
-    <div className={scrollCode ? "markdown scroll-code" : "markdown"}>
-      <ReactMarkdown skipHtml components={scrollCode ? scrolling : components}>
+    <div className="markdown">
+      <ReactMarkdown skipHtml components={components}>
         {children}
       </ReactMarkdown>
     </div>

@@ -273,22 +273,22 @@ function MissionView({ missionId }: { missionId: string }) {
   return (
     <div className="@container h-full">
       {/* 넓으면 왼쪽 안내 + 오른쪽 터미널, 좁으면 위아래. 컨테이너 기준이라 화면 크기 확대에도 맞는다. */}
-      <div className="flex h-full flex-col overflow-y-auto @min-[46rem]:flex-row @min-[46rem]:overflow-hidden">
+      <div className="flex h-full flex-col overflow-y-auto @min-[56rem]:flex-row @min-[56rem]:overflow-hidden">
         <aside
           ref={panel}
           style={width ? ({ "--panel-w": `${width}px` } as CSSProperties) : undefined}
           aria-label={ko.mission.panel}
           className={cn(
-            "flex min-h-0 min-w-0 shrink-0 flex-col border-b border-border bg-panel @min-[46rem]:border-r @min-[46rem]:border-b-0",
+            "flex min-h-0 min-w-0 shrink-0 flex-col border-b border-border bg-panel @min-[56rem]:border-r @min-[56rem]:border-b-0",
             open
-              ? "@min-[46rem]:max-h-none @min-[46rem]:w-[var(--panel-w,min(40%,28.75rem))] @min-[46rem]:max-w-[min(60%,48rem)] @min-[46rem]:min-w-[17rem]"
-              : "@min-[46rem]:w-12",
+              ? "@min-[56rem]:max-h-none @min-[56rem]:w-[var(--panel-w,min(40%,28.75rem))] @min-[56rem]:max-w-[min(60%,48rem,calc(100%-var(--term-min)))] @min-[56rem]:min-w-[17rem]"
+              : "@min-[56rem]:w-12",
             // 위아래로 쌓일 때만: 해설이 나오면 안내 쪽을 더 넓힌다.
             open && (result ? "max-h-[65%]" : "max-h-[45%]"),
           )}
         >
           <div className="flex shrink-0 items-center gap-2 px-2 py-1.5">
-            <div className={cn("min-w-0 flex-1 pl-2", !open && "@min-[46rem]:sr-only")}>
+            <div className={cn("min-w-0 flex-1 pl-2", !open && "@min-[56rem]:sr-only")}>
               {(info?.placement || gate > 0) && (
                 <p
                   className={cn(
@@ -306,7 +306,7 @@ function MissionView({ missionId }: { missionId: string }) {
             {/* 목표 달성을 스크린리더에 알린다. 접힌 좁은 화면에서는 눈에도 보인다. */}
             <span
               role="status"
-              className={open ? "sr-only" : "shrink-0 text-secondary @min-[46rem]:sr-only"}
+              className={open ? "sr-only" : "shrink-0 text-secondary @min-[56rem]:sr-only"}
             >
               {boss
                 ? ko.mission.bossGoals(done.length)
@@ -336,7 +336,7 @@ function MissionView({ missionId }: { missionId: string }) {
             <div
               className={cn(
                 !result &&
-                  "gap-3 @min-[30rem]:@max-[46rem]:grid @min-[30rem]:@max-[46rem]:grid-cols-2",
+                  "gap-3 @min-[30rem]:@max-[56rem]:grid @min-[30rem]:@max-[56rem]:grid-cols-2",
               )}
             >
               <div
@@ -422,7 +422,7 @@ function MissionView({ missionId }: { missionId: string }) {
                   tabIndex={-1}
                   className={cn(
                     "mt-4 mb-1 font-semibold",
-                    !result && "@min-[30rem]:@max-[46rem]:mt-0",
+                    !result && "@min-[30rem]:@max-[56rem]:mt-0",
                   )}
                 >
                   {boss
@@ -579,7 +579,7 @@ function MissionView({ missionId }: { missionId: string }) {
 
         <section
           aria-label={ko.mission.terminal}
-          className="flex min-h-[14rem] min-w-0 flex-1 flex-col @min-[46rem]:min-h-0"
+          className="flex min-h-[14rem] min-w-0 flex-1 flex-col @min-[56rem]:min-h-0"
         >
           {lost && (
             <div className="flex items-center gap-3 border-b border-danger bg-panel p-2">

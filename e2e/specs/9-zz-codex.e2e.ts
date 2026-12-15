@@ -1,6 +1,6 @@
 // 9-missing 뒤에 돈다: 진행 기록을 통째로 바꾼다.
 import { $, $$, browser, expect } from "@wdio/globals";
-import { go, shot, skipPluginWait, zoom } from "../helpers";
+import { go, send, shot, skipPluginWait, terminalReady, zoom } from "../helpers";
 
 const terminal = [
   "first-steps",
@@ -82,6 +82,20 @@ const layout = () =>
     };
   });
 
+/** ls -l을 실행해, 권한 줄마다 파일 이름까지 한 행에 들어 있는지(이어진 조각 행이 없는지) 본다. */
+async function lsOneRowPerFile() {
+  await send("ls -l ~/share");
+  // 확대하면 터미널이 낮아 프롬프트가 화면 밖으로 밀리므로, 프롬프트 수 대신 파일 줄을 기다린다.
+  const rows = () =>
+    browser.execute(() =>
+      [...document.querySelectorAll(".xterm-rows > div")]
+        .map((r) => r.textContent ?? "")
+        .filter((r) => /^[-d][rwx-]{9} /.test(r)),
+    );
+  await browser.waitUntil(async () => (await rows()).length > 0, { timeoutMsg: "ls -l 출력 없음" });
+  for (const r of await rows()) expect(r).toMatch(/\d\d:\d\d \S+\s*$/);
+}
+
 describe("개념 도감", () => {
   before(async () => {
     await skipPluginWait();
@@ -140,7 +154,7 @@ describe("개념 도감", () => {
         0,
       ]);
       expect(m.columns).toBeGreaterThanOrEqual(2);
-      // 기본 폭: 도감 영역의 절반, 최대 52rem.
+      // 기본 폭: 도감 영역의 절반, 최소 33rem, 최대 52rem.
       expect(
         await browser.execute(() => {
           const p = document.querySelector("main aside")!.parentElement!;
@@ -150,7 +164,7 @@ describe("개념 도감", () => {
             p.parentElement!.offsetWidth,
           ];
         }),
-      ).toEqual([null, Math.min(Math.round(m.total / 2), 832), m.total]);
+      ).toEqual([null, Math.min(Math.max(Math.round(m.total / 2), 528), 832), m.total]);
       await shot(name);
     }
     for (const [width, height, name] of [
@@ -162,7 +176,8 @@ describe("개념 도감", () => {
       await browser.pause(1200); // 배율 토스트가 사라질 때까지.
       const m = await layout();
       expect([name, m.wide, m.cut, m.heights.length, m.page]).toEqual([name, [], [], 1, 0]);
-      expect(m.columns).toBeGreaterThanOrEqual(2);
+      // 본문 칸이 33rem 아래로 못 좁아져 확대하면 카드 열이 한 줄까지 줄 수 있다.
+      expect(m.columns).toBeGreaterThanOrEqual(1);
       await shot(name);
       await zoom("0");
     }
@@ -180,18 +195,18 @@ describe("개념 도감", () => {
       const fire = (el: EventTarget, type: string, clientX: number) =>
         el.dispatchEvent(new PointerEvent(type, { clientX, button: 0, bubbles: true }));
       fire(handle, "pointerdown", x);
-      fire(window, "pointermove", x + 120);
-      fire(window, "pointerup", x + 120);
+      fire(window, "pointermove", x + 80);
+      fire(window, "pointerup", x + 80);
     });
     const dragged = await width();
-    expect(half - dragged).toBeGreaterThan(100);
+    expect(half - dragged).toBeGreaterThan(60);
     await browser.keys(["ArrowLeft"]);
     expect((await width()) - dragged).toBe(16);
     await browser.keys(["End"]);
     expect((await layout()).columns).toBe(2);
     await browser.keys(["Home"]);
     const smallest = await width();
-    expect(smallest).toBe(272);
+    expect(smallest).toBe(528); // 33rem: ls -l 한 줄(60자)이 접히지 않는 최소 폭.
 
     await go("설정");
     await go("개념 도감");
@@ -202,7 +217,7 @@ describe("개념 도감", () => {
     await go("개념 도감");
   });
 
-  it("1280x800에서 ls -l 예시는 한 줄에 한 파일이고, 좁으면 코드 블록만 스크롤한다", async () => {
+  it("ls -l 예시는 한 줄에 한 파일이고, 줄을 바꾸지 않으며, 좁으면 코드 블록만 스크롤한다", async () => {
     await resize(1280, 828);
     await browser.pause(1200); // 배율 토스트가 사라질 때까지.
     // [카드 순번, 파일 이름]: 권한 읽기, chmod, /var/log.
@@ -219,12 +234,35 @@ describe("개념 도감", () => {
       );
       expect(overflow.length).toBeGreaterThan(0);
       expect(Math.max(...overflow)).toBeLessThanOrEqual(0);
+      expect(
+        await browser.execute(() =>
+          [...document.querySelectorAll("main aside pre")].map(
+            (p) => getComputedStyle(p).whiteSpace,
+          ),
+        ),
+      ).not.toContain("pre-wrap");
       await browser.execute(() =>
         document.querySelector("main aside pre")!.scrollIntoView({ block: "center" }),
       );
       await shot(`codex-ls-${name}`);
     }
+    // 경계선을 가장 좁게 끌어도(Home) 1100x600에서 ls -l 한 줄은 접히지 않는다.
     await resize(1100, 628);
+    await browser.execute(() =>
+      document.querySelector<HTMLElement>('main [role="separator"]')!.focus(),
+    );
+    await browser.keys(["Home"]);
+    for (const index of [4, 5, 10]) {
+      await (await $$("main section button").getElements())[index]!.click();
+      const overflow = await browser.execute(() =>
+        [...document.querySelectorAll("main aside pre")]
+          .filter((pre) => /^-[r-]/m.test(pre.textContent ?? ""))
+          .map((pre) => pre.scrollWidth - pre.clientWidth),
+      );
+      expect(Math.max(...overflow)).toBeLessThanOrEqual(0);
+      if (index === 4) await shot("nowrap-codex-1100x600-min");
+    }
+    await browser.execute(() => localStorage.removeItem("hood.codexPanelWidth"));
     for (let i = 0; i < 5; i++) await zoom("+");
     const scrolled = await browser.execute(() => {
       const pre = [...document.querySelectorAll<HTMLElement>("main aside pre")].find((el) =>
@@ -264,5 +302,46 @@ describe("개념 도감", () => {
       expect((await layout()).wide).toEqual([]);
       await shot(`codex-fig-${String(i + 1).padStart(2, "0")}`);
     }
+  });
+
+  it("미션 화면: 안내 칸 코드 블록은 줄을 바꾸지 않고, 실습 터미널은 ls -l 한 줄이 접히지 않는다", async () => {
+    await browser.execute(() => localStorage.removeItem("hood.missionPanelWidth"));
+    for (const [width, height, name] of [
+      [1100, 628, "1100x600"],
+      [1280, 828, "1280x800"],
+      [1920, 1108, "1920x1080"],
+    ] as const) {
+      await resize(width, height);
+      await go("개념 도감");
+      await (await $$("main section button").getElements())[4]!.click();
+      await $("aside").$("a=STAGE 05 다시 풀기").click();
+      await terminalReady();
+      await $("button*=개념 카드").click();
+      await $("button=더 보기").click();
+      await browser.pause(400); // 펼침 전환.
+      await browser.execute(() =>
+        document.querySelector("aside[aria-label] pre")!.scrollIntoView({ block: "center" }),
+      );
+      await shot(`nowrap-mission-cards-${name}`);
+      expect(
+        await browser.execute(() =>
+          [...document.querySelectorAll("aside[aria-label] pre")].map(
+            (p) => getComputedStyle(p).whiteSpace,
+          ),
+        ),
+      ).not.toContain("pre-wrap");
+      await lsOneRowPerFile();
+      await shot(`nowrap-terminal-ls-${name}`);
+      await go("개념 도감");
+    }
+    await resize(1100, 628);
+    for (let i = 0; i < 5; i++) await zoom("+");
+    await (await $$("main section button").getElements())[4]!.click();
+    await $("aside").$("a=STAGE 05 다시 풀기").click();
+    await terminalReady();
+    await browser.pause(1200);
+    await lsOneRowPerFile();
+    await shot("nowrap-terminal-ls-1100x600-zoom150");
+    await zoom("0");
   });
 });

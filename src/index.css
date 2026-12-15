@@ -235,6 +235,11 @@ main:has(> div > [data-fill]) {
   }
 }
 
+/* 실습 터미널이 ls -l 한 줄(60열)을 접지 않는 최소 폭: 글자 폭 0.62em(터미널 글꼴은 15px 아래로 안 내려간다) + 여백·스크롤바. */
+:root {
+  --term-min: calc(60 * 0.62 * max(15px, 1rem) + 2rem);
+}
+
 /* 개념 카드 본문·"더 보기": 제목 단계 h2 > h3, 코드는 더 어두운 바탕(--bg)으로 구분. */
 .markdown {
   font-size: 0.9375rem;
@@ -295,14 +300,15 @@ main:has(> div > [data-fill]) {
     padding: 0.1em 0.4em;
   }
   pre {
-    /* 좁은 패널에서도 가로 스크롤이 생기지 않게 줄을 바꾼다. */
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+    /* 터미널 출력은 줄을 바꾸지 않는다(열이 깨지므로). 넘치면 이 블록만 가로로 스크롤한다. */
+    white-space: pre;
+    overflow-x: auto;
+    scrollbar-width: thin;
     background: var(--bg);
     border: 1px solid var(--border);
     border-radius: 6px;
-    padding: 0.875em 1.125em;
-    font-size: 0.8125rem;
+    padding: 0.875em 0.75rem;
+    font-size: 0.75rem;
     line-height: 1.6;
   }
   pre code {
@@ -310,14 +316,6 @@ main:has(> div > [data-fill]) {
     border: 0;
     padding: 0;
     font-size: inherit;
-  }
-  /* 도감 본문: ls -l 같은 열이 깨지지 않게 줄을 바꾸지 않고, 좁으면 코드 블록만 가로로 스크롤한다. */
-  &.scroll-code pre {
-    white-space: pre;
-    overflow-wrap: normal;
-    overflow-x: auto;
-    padding-inline: 0.75rem;
-    font-size: 0.75rem;
   }
   /* 핵심 요약 상자 */
   blockquote {

@@ -15,7 +15,8 @@ async function resize(width: number, height: number) {
 const measure = () =>
   browser.execute(() => {
     const wide = [...document.querySelectorAll<HTMLElement>("body *")]
-      .filter((el) => !el.closest(".xterm, .sr-only"))
+      // 코드 블록(pre)은 줄을 바꾸지 않으므로 좁으면 스크롤해도 된다.
+      .filter((el) => !el.closest(".xterm, .sr-only, pre"))
       .filter((el) => {
         const x = getComputedStyle(el).overflowX;
         return (x === "auto" || x === "scroll") && el.scrollWidth > el.clientWidth + 1;

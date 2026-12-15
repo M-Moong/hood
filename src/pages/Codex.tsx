@@ -66,7 +66,7 @@ export function Codex() {
       <PanelResizer panel={panel} onResize={setWidth} right />
       <div
         ref={panel}
-        className="flex w-1/2 max-w-[max(17rem,min(52rem,calc(100%-24rem)))] min-w-[17rem] shrink-0"
+        className="flex w-1/2 max-w-[max(min(33rem,max(17rem,calc(100%-13rem))),min(52rem,calc(100%-24rem)))] min-w-[min(33rem,max(17rem,calc(100%-13rem)))] shrink-0"
         style={width ? { width } : undefined}
       >
         {/* key: 다른 카드를 고르면 본문이 맨 위에서 시작한다. */}
@@ -154,7 +154,7 @@ function Reader({ entry: { card, mission, stage } }: { entry: Entry }) {
       <Markdown>{card.body}</Markdown>
       {card.more && (
         <div className="border-t border-border pt-4">
-          <Markdown scrollCode>{card.more}</Markdown>
+          <Markdown>{card.more}</Markdown>
         </div>
       )}
       <Button asChild variant="outline" className="mt-2 justify-self-start">
