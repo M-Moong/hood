@@ -370,11 +370,14 @@ fn start(
     let mut done = started.done.clone();
     let mut log = Vec::new();
     let mut used = Vec::new();
+    // 계정 이름이 student이던 때의 기록. 옛 홈 경로의 `cd`가 실패하면 뒤 명령이 다른 폴더에서 돈다.
+    let mut stale = false;
     for line in &saved.lines {
         let Ok(r) = inner.env.input(&session, line) else {
             break;
         };
         done = r.goals;
+        stale |= r.failed && line.contains("student");
         note_used(&mut inner.env, &session, &mut used)?;
         log.push(LogEntry {
             prompt: std::mem::replace(&mut prompt, r.prompt),
@@ -384,7 +387,8 @@ fn start(
         });
     }
     // 콘텐츠가 바뀌어 다시 실행할 수 없거나 이미 끝나는 기록은 버리고 처음부터.
-    if log.len() != saved.lines.len()
+    if stale
+        || log.len() != saved.lines.len()
         || saved.hints.len() != m.goals.len()
         || saved.hints.iter().any(|&l| l > ANSWER)
         || (!m.placement && done.iter().all(|&d| d))
@@ -878,6 +882,26 @@ mod tests {
         "chmod 600 /srv/site/config.env",
         "rm -r /tmp/.x11-cache",
     ];
+
+    #[test]
+    fn runs_saved_under_the_old_account_start_over_only_when_they_no_longer_fit() {
+        let (app, ms) = state();
+        let s = start(&app, &ms, FIRST).unwrap();
+        solve(&app, &ms, &s.session);
+        let save = |line: &str| {
+            let json = format!(r#"{{"lines":["{line}","mkdir made"],"hints":[0,0,0]}}"#);
+            app.store().save_run("terminal-files", &json).unwrap();
+        };
+
+        save("cd /home/student/Documents");
+        let s = start(&app, &ms, "terminal-files").unwrap();
+        assert!(!s.resumed && s.log.is_empty() && s.done.iter().all(|d| !d));
+        assert!(app.store().run("terminal-files").unwrap().is_none());
+
+        save("cd Documents");
+        assert!(start(&app, &ms, "terminal-files").unwrap().resumed);
+        assert_eq!(overview(&app, &ms).unwrap().completions.len(), 1);
+    }
 
     #[test]
     fn boss_is_graded_only_by_check_and_records_solo() {

@@ -20,7 +20,7 @@ Hood의 터미널은 앱 안의 **시뮬레이션**입니다. 진짜 Linux 명�
 
 ```bash
 $ whoami
-student
+rookie
 ```
 
 예제의 `$`는 프롬프트 표시이므로 입력하지 않습니다.

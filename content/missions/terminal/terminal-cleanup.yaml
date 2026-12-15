@@ -4,53 +4,53 @@ minutes: 5
 briefing: |
   쓰레기를 치워라. 단, 지운 건 두 번 다시 돌아오지 않는다.
   겁이 있다면 중요한 장부(Documents/ledger.txt)부터 ledger.bak으로 복사해 둬라.
-user: student
-cwd: /home/student
+user: rookie
+cwd: /home/rookie
 groups:
-  - { name: student, gid: 1000 }
+  - { name: rookie, gid: 1000 }
 users:
-  - { name: student, uid: 1000, gid: 1000 }
+  - { name: rookie, uid: 1000, gid: 1000 }
 files:
-  - { path: /home/student, dir: true }
-  - { path: /home/student/Documents, dir: true }
-  - path: /home/student/Documents/ledger.txt
+  - { path: /home/rookie, dir: true }
+  - { path: /home/rookie/Documents, dir: true }
+  - path: /home/rookie/Documents/ledger.txt
     content: |
       영혼 장부
       애송이 1호: 외상
-  - { path: /home/student/Downloads, dir: true }
-  - path: /home/student/Downloads/junk.tmp
+  - { path: /home/rookie/Downloads, dir: true }
+  - path: /home/rookie/Downloads/junk.tmp
     content: |
       쓰레기
-  - { path: /home/student/Downloads/cache, dir: true }
-  - path: /home/student/Downloads/cache/page1.tmp
+  - { path: /home/rookie/Downloads/cache, dir: true }
+  - path: /home/rookie/Downloads/cache/page1.tmp
     content: |
       임시 파일
-  - path: /home/student/Downloads/cache/page2.tmp
+  - path: /home/rookie/Downloads/cache/page2.tmp
     content: |
       임시 파일
 goals:
   - id: backup-ledger
     text: Documents/ledger.txt를 ledger.bak으로 복사하기
-    required_files: [/home/student/Documents/ledger.txt]
+    required_files: [/home/rookie/Documents/ledger.txt]
     check:
       type: all
       checks:
-        - { type: file_exists, path: /home/student/Documents/ledger.txt }
-        - { type: file_exists, path: /home/student/Documents/ledger.bak }
+        - { type: file_exists, path: /home/rookie/Documents/ledger.txt }
+        - { type: file_exists, path: /home/rookie/Documents/ledger.bak }
     hint:
       direction: 원본은 그대로 두고 똑같은 걸 하나 더 만들어라.
       command: "`cp 원본 사본` 꼴이다."
       answer: ["cp ~/Documents/ledger.txt ~/Documents/ledger.bak"]
   - id: remove-junk
     text: Downloads의 junk.tmp 지우기
-    check: { type: missing, path: /home/student/Downloads/junk.tmp }
+    check: { type: missing, path: /home/rookie/Downloads/junk.tmp }
     hint:
       direction: 지우기 전에 `ls`로 대상을 확인하는 습관을 들여라.
       command: "`rm 파일` 이다."
       answer: ["rm ~/Downloads/junk.tmp"]
   - id: remove-cache
     text: Downloads의 cache 폴더를 통째로 지우기
-    check: { type: missing, path: /home/student/Downloads/cache }
+    check: { type: missing, path: /home/rookie/Downloads/cache }
     hint:
       direction: 폴더는 속까지 전부 지우라고 따로 말해야 한다.
       command: "`rm`에 옵션 `-r`을 붙여라."

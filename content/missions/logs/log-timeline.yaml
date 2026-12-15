@@ -4,15 +4,15 @@ minutes: 6
 briefing: |
   203.0.113.77, 들어온 뒤에 뭘 했을까? 기록 하나로는 반쪽이다.
   로그인 성공 줄과 웹 요청 줄을 차례로 ~/timeline.txt에 잇고, 가져간 백업 파일 경로를 ~/stolen.txt에 적어라.
-user: student
-cwd: /home/student
+user: rookie
+cwd: /home/rookie
 groups:
-  - { name: student, gid: 1000 }
+  - { name: rookie, gid: 1000 }
   - { name: adm, gid: 4 }
 users:
-  - { name: student, uid: 1000, gid: 1000, groups: [adm] }
+  - { name: rookie, uid: 1000, gid: 1000, groups: [adm] }
 files:
-  - { path: /home/student, dir: true }
+  - { path: /home/rookie, dir: true }
   - { path: /var/log, dir: true, owner: root, group: root }
   - path: /var/log/auth.log
     owner: root
@@ -87,12 +87,12 @@ files:
       Dec  9 04:17:01 hood-server CRON[1294]: pam_unix(cron:session): session closed for user root
       Dec  9 05:17:01 hood-server CRON[1329]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
       Dec  9 05:17:01 hood-server CRON[1345]: pam_unix(cron:session): session closed for user root
-      Dec  9 08:02:11 hood-server sshd[1350]: Accepted password for student from 192.0.2.50 port 51022 ssh2
-      Dec  9 08:02:11 hood-server sshd[1358]: pam_unix(sshd:session): session opened for user student(uid=1000) by (uid=0)
-      Dec  9 12:40:03 hood-server sshd[1388]: Failed password for student from 198.51.100.23 port 44012 ssh2
-      Dec  9 12:40:09 hood-server sshd[1417]: Failed password for student from 198.51.100.23 port 44014 ssh2
-      Dec  9 12:40:15 hood-server sshd[1424]: Failed password for student from 198.51.100.23 port 44018 ssh2
-      Dec  9 12:40:31 hood-server sshd[1442]: Accepted password for student from 198.51.100.23 port 44020 ssh2
+      Dec  9 08:02:11 hood-server sshd[1350]: Accepted password for rookie from 192.0.2.50 port 51022 ssh2
+      Dec  9 08:02:11 hood-server sshd[1358]: pam_unix(sshd:session): session opened for user rookie(uid=1000) by (uid=0)
+      Dec  9 12:40:03 hood-server sshd[1388]: Failed password for rookie from 198.51.100.23 port 44012 ssh2
+      Dec  9 12:40:09 hood-server sshd[1417]: Failed password for rookie from 198.51.100.23 port 44014 ssh2
+      Dec  9 12:40:15 hood-server sshd[1424]: Failed password for rookie from 198.51.100.23 port 44018 ssh2
+      Dec  9 12:40:31 hood-server sshd[1442]: Accepted password for rookie from 198.51.100.23 port 44020 ssh2
       Dec  9 14:05:44 hood-server sshd[1450]: Invalid user guest from 192.0.2.14 port 38811
       Dec  9 14:05:46 hood-server sshd[1488]: Failed password for invalid user guest from 192.0.2.14 port 38811 ssh2
       Dec  9 14:06:02 hood-server sshd[1518]: Failed password for invalid user guest from 192.0.2.14 port 38815 ssh2
@@ -157,7 +157,7 @@ goals:
     text: "203.0.113.77의 Accepted 줄 다음에 웹 요청 줄을 이어 ~/timeline.txt 만들기"
     check:
       type: file_text
-      path: /home/student/timeline.txt
+      path: /home/rookie/timeline.txt
       equals: |
         Dec  9 03:20:00 hood-server sshd[2773]: Accepted password for deploy from 203.0.113.77 port 40888 ssh2
         203.0.113.77 [09/Dec 03:21:05] "GET /index.html" 200
@@ -179,7 +179,7 @@ goals:
         ]
   - id: stolen
     text: "그 IP가 가져간 백업 파일의 경로를 ~/stolen.txt에 적기"
-    check: { type: file_text, path: /home/student/stolen.txt, equals: "/backup/db-2026-12-08.sql" }
+    check: { type: file_text, path: /home/rookie/stolen.txt, equals: "/backup/db-2026-12-08.sql" }
     hint:
       direction: "이은 기록에서 백업처럼 보이는 파일을 받아 간 줄을 찾아라. 뒤의 숫자 200은 성공이다."
       command: "`cat ~/timeline.txt`로 읽고 `echo 경로 > 파일`로 적는다."

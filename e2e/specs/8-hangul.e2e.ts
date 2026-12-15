@@ -64,6 +64,6 @@ describe("터미널 한글 입력", () => {
     await expect(toast()).toHaveText(expect.stringMatching(/한\/영 키|영문/));
     expect(await lastLine()).toMatch(/\$$/);
     await run("pwd");
-    await expect(term()).toHaveText(expect.stringContaining("/home/student"));
+    await expect(term()).toHaveText(expect.stringContaining("/home/rookie"));
   });
 });

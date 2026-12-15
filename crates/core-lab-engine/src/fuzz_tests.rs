@@ -127,10 +127,10 @@ fn shell_survives_long_lines_and_limits_output() {
     // 한도 안에서 가능한 가장 긴 출력.
     let big = "y".repeat(1000);
     for _ in 0..200 {
-        s.run(&format!("echo {big} >> /home/student/big.txt"));
+        s.run(&format!("echo {big} >> /home/rookie/big.txt"));
     }
     for _ in 0..3 {
-        let out = s.run("cat /home/student/big.txt");
+        let out = s.run("cat /home/rookie/big.txt");
         assert!(out.text.len() <= lim.max_output + 256);
     }
     done(t);
@@ -168,11 +168,11 @@ fn shell_survives_deep_paths_and_node_floods() {
     let depth = s.run("pwd").text.trim().matches('/').count();
     assert!(depth <= lim.max_depth, "{depth}단계까지 만들어짐");
     // 노드 수 한도.
-    s.run("cd /home/student");
+    s.run("cd /home/rookie");
     for i in 0..(lim.max_nodes + 50) {
         s.run(&format!("touch f{i}"));
     }
-    let ls = s.run("ls /home/student").text;
+    let ls = s.run("ls /home/rookie").text;
     assert!(ls.lines().count() <= lim.max_nodes);
     done(t);
 }
@@ -183,7 +183,7 @@ fn shell_pipe_repeats_are_capped() {
     let lim = Limits::default();
     let mut s = shell();
     for n in [1, lim.max_stages, lim.max_stages + 1, 100, 500] {
-        let line = vec!["cat /home/student/.hoodman-note"; n].join(" | ");
+        let line = vec!["cat /home/rookie/.hoodman-note"; n].join(" | ");
         let out = s.run(&line);
         assert!(out.text.len() <= lim.max_output + 256);
     }

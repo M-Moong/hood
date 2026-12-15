@@ -295,7 +295,7 @@ fn definition_is_validated() {
             .unwrap_or_default()
     };
     assert!(LabSession::new(&lab(), Limits::default()).is_ok());
-    assert!(bad(&|d| d.user = "student".into()).contains("웹 실습에는"));
+    assert!(bad(&|d| d.user = "rookie".into()).contains("웹 실습에는"));
     assert!(
         bad(&|d| d.web.as_mut().unwrap().login_query =
             "SELECT * FROM users WHERE username = '{username}'".into())

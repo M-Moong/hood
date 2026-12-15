@@ -8,15 +8,15 @@ Linux는 파일마다 **누가 무엇을 할 수 있는지** 정해 둡니다. `
 
 ```bash
 $ ls -l share
--rw------- 1 student student 37 Dec  9 09:00 diary.txt
--rw------- 1 root    root    16 Dec  9 09:00 master.key
--rw-r--r-- 1 student student 32 Dec  9 09:00 menu.txt
--rw-rw-rw- 1 student student 30 Dec  9 09:00 plan.txt
+-rw------- 1 rookie rookie 37 Dec  9 09:00 diary.txt
+-rw------- 1 root   root   16 Dec  9 09:00 master.key
+-rw-r--r-- 1 rookie rookie 32 Dec  9 09:00 menu.txt
+-rw-rw-rw- 1 rookie rookie 30 Dec  9 09:00 plan.txt
 ```
 
 ## 읽어 보기
 
-맨 앞 글자(종류)는 `-`면 일반 파일, `d`면 폴더입니다. `diary.txt`는 `-rw-------`라서 소유자 `student`만 읽고 쓸 수 있고, 그룹과 그 외 사용자는 아무것도 할 수 없습니다.
+맨 앞 글자(종류)는 `-`면 일반 파일, `d`면 폴더입니다. `diary.txt`는 `-rw-------`라서 소유자 `rookie`만 읽고 쓸 수 있고, 그룹과 그 외 사용자는 아무것도 할 수 없습니다.
 
 소유자 이름 뒤의 두 칸은 그룹 이름과 파일 크기(바이트), 그 뒤는 날짜와 파일 이름입니다. 실습의 날짜는 모두 똑같이 표시됩니다.
 
@@ -34,6 +34,6 @@ cat: share/master.key: Permission denied
   → 권한이 없어요. ls -l로 파일의 권한을 확인해 보세요.
 ```
 
-`master.key`는 주인인 `root`만 읽을 수 있어 `student`는 거절당합니다.
+`master.key`는 주인인 `root`만 읽을 수 있어 `rookie`는 거절당합니다.
 
 `Permission denied`는 고장이 아니라 보호 장치가 제대로 동작한 것입니다.

@@ -24,7 +24,7 @@ README.txt
 
 ```bash
 $ ls -l /var/log/auth.log
--rw-r----- 1 root adm 7912 Dec  9 09:00 /var/log/auth.log
+-rw-r----- 1 root adm 7906 Dec  9 09:00 /var/log/auth.log
 ```
 
 - 주인은 `root`, 그룹은 `adm`

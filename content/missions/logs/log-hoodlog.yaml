@@ -6,17 +6,17 @@ briefing: |
   후훗, 새벽에 hood-server가 뚫렸다. 수거한 로그는 ~/incident에만 있고, 보고서는 ~/report에 써라.
   시끄럽게 두드린 놈이 꼭 들어온 놈은 아니지. 힌트는 없다.
   로그를 지우거나 덮어쓰면 거기서 끝. 다 됐다 싶으면 확인을 눌러라.
-user: student
-cwd: /home/student
+user: rookie
+cwd: /home/rookie
 groups:
-  - { name: student, gid: 1000 }
+  - { name: rookie, gid: 1000 }
 users:
-  - { name: student, uid: 1000, gid: 1000 }
+  - { name: rookie, uid: 1000, gid: 1000 }
 files:
-  - { path: /home/student, dir: true }
-  - { path: /home/student/incident, dir: true }
-  - { path: /home/student/report, dir: true }
-  - path: /home/student/incident/auth.log
+  - { path: /home/rookie, dir: true }
+  - { path: /home/rookie/incident, dir: true }
+  - { path: /home/rookie/report, dir: true }
+  - path: /home/rookie/incident/auth.log
     content: &auth |
       Dec 10 00:17:01 hood-server CRON[2000]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
       Dec 10 00:17:01 hood-server CRON[2001]: pam_unix(cron:session): session closed for user root
@@ -81,7 +81,7 @@ files:
       Dec 10 05:17:01 hood-server CRON[2066]: pam_unix(cron:session): session closed for user root
       Dec 10 06:17:01 hood-server CRON[2078]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
       Dec 10 06:17:01 hood-server CRON[2079]: pam_unix(cron:session): session closed for user root
-      Dec 10 08:01:33 hood-server sshd[3201]: Accepted password for student from 192.0.2.50 port 50210 ssh2
+      Dec 10 08:01:33 hood-server sshd[3201]: Accepted password for rookie from 192.0.2.50 port 50210 ssh2
       Dec 10 08:17:01 hood-server CRON[2104]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
       Dec 10 08:17:01 hood-server CRON[2105]: pam_unix(cron:session): session closed for user root
       Dec 10 09:17:01 hood-server CRON[2117]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
@@ -92,8 +92,8 @@ files:
       Dec 10 12:17:01 hood-server CRON[2157]: pam_unix(cron:session): session closed for user root
       Dec 10 13:17:01 hood-server CRON[2169]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
       Dec 10 13:17:01 hood-server CRON[2170]: pam_unix(cron:session): session closed for user root
-      Dec 10 13:22:05 hood-server sshd[3302]: Failed password for student from 192.0.2.31 port 47001 ssh2
-      Dec 10 13:22:19 hood-server sshd[3305]: Accepted password for student from 192.0.2.31 port 47003 ssh2
+      Dec 10 13:22:05 hood-server sshd[3302]: Failed password for rookie from 192.0.2.31 port 47001 ssh2
+      Dec 10 13:22:19 hood-server sshd[3305]: Accepted password for rookie from 192.0.2.31 port 47003 ssh2
       Dec 10 14:17:01 hood-server CRON[2182]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
       Dec 10 14:17:01 hood-server CRON[2183]: pam_unix(cron:session): session closed for user root
       Dec 10 16:17:01 hood-server CRON[2208]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
@@ -109,7 +109,7 @@ files:
       Dec 10 21:17:01 hood-server CRON[2274]: pam_unix(cron:session): session closed for user root
       Dec 10 23:17:01 hood-server CRON[2299]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
       Dec 10 23:17:01 hood-server CRON[2300]: pam_unix(cron:session): session closed for user root
-  - path: /home/student/incident/access.log
+  - path: /home/rookie/incident/access.log
     content: &access |
       192.0.2.80 [10/Dec 00:12:40] "GET /index.html" 200
       198.51.100.61 [10/Dec 01:05:11] "GET /menu.html" 200
@@ -160,26 +160,26 @@ files:
       192.0.2.50 [10/Dec 18:38:02] "GET /news.html" 200
 # 지금 내용이 어느 파일에도 남지 않으면 되돌릴 수 없다: 바로 게임오버.
 keep:
-  - /home/student/incident/auth.log
-  - /home/student/incident/access.log
+  - /home/rookie/incident/auth.log
+  - /home/rookie/incident/access.log
 goals:
   - id: noisy
     text: "로그인 실패가 가장 많았던 IP를 ~/report/noisy.txt에 적기"
-    check: { type: file_text, path: /home/student/report/noisy.txt, equals: "203.0.113.140" }
+    check: { type: file_text, path: /home/rookie/report/noisy.txt, equals: "203.0.113.140" }
   - id: intruder
     text: "실제로 로그인에 성공한 침입자의 IP를 ~/report/intruder.txt에 적기"
-    check: { type: file_text, path: /home/student/report/intruder.txt, equals: "198.51.100.87" }
+    check: { type: file_text, path: /home/rookie/report/intruder.txt, equals: "198.51.100.87" }
   - id: account
     text: "뚫린 계정 이름을 ~/report/account.txt에 적기"
-    check: { type: file_text, path: /home/student/report/account.txt, equals: "deploy" }
+    check: { type: file_text, path: /home/rookie/report/account.txt, equals: "deploy" }
   - id: time
     text: "첫 침입 성공 시각(시:분:초)을 ~/report/time.txt에 적기"
-    check: { type: file_text, path: /home/student/report/time.txt, equals: "03:41:07" }
+    check: { type: file_text, path: /home/rookie/report/time.txt, equals: "03:41:07" }
   - id: web
     text: "침입자 IP의 웹 요청 줄만 ~/report/web.txt에 모으기"
     check:
       type: file_text
-      path: /home/student/report/web.txt
+      path: /home/rookie/report/web.txt
       equals: |
         198.51.100.87 [10/Dec 03:43:10] "GET /index.html" 200
         198.51.100.87 [10/Dec 03:44:02] "GET /backup/" 200
@@ -189,10 +189,10 @@ goals:
   - id: stolen
     text: "침입자가 가져간 백업 파일의 경로를 ~/report/stolen.txt에 적기"
     check:
-      { type: file_text, path: /home/student/report/stolen.txt, equals: "/backup/site-full.tar.gz" }
+      { type: file_text, path: /home/rookie/report/stolen.txt, equals: "/backup/site-full.tar.gz" }
   - id: lock
     text: "~/report/intruder.txt를 주인만 읽고 쓰게 잠그기"
-    check: { type: mode, path: /home/student/report/intruder.txt, mode: "600" }
+    check: { type: mode, path: /home/rookie/report/intruder.txt, mode: "600" }
 fail_lines:
   - "후훗, 시끄러운 놈만 쫓아갔나? 진짜는 벌써 짐 싸서 나갔다."
   - "횟수 많으면 범인이라. 기록을 읽은 게 아니라 센 거군."

@@ -21,10 +21,10 @@ minutes: 10
 `grep 글자 파일`은 그 글자가 들어 있는 **줄만** 보여 줍니다.
 
 ```bash
-$ grep "Failed password for student" /var/log/auth.log
-Dec  9 12:40:03 hood-server sshd[1388]: Failed password for student from 198.51.100.23 port 44012 ssh2
-Dec  9 12:40:09 hood-server sshd[1417]: Failed password for student from 198.51.100.23 port 44014 ssh2
-Dec  9 12:40:15 hood-server sshd[1424]: Failed password for student from 198.51.100.23 port 44018 ssh2
+$ grep "Failed password for rookie" /var/log/auth.log
+Dec  9 12:40:03 hood-server sshd[1388]: Failed password for rookie from 198.51.100.23 port 44012 ssh2
+Dec  9 12:40:09 hood-server sshd[1417]: Failed password for rookie from 198.51.100.23 port 44014 ssh2
+Dec  9 12:40:15 hood-server sshd[1424]: Failed password for rookie from 198.51.100.23 port 44018 ssh2
 ```
 
 - 대소문자를 구별합니다. 구별하지 않으려면 `-i`를 붙입니다: `grep -i failed 파일`

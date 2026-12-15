@@ -6,13 +6,13 @@ minutes: 5
 ---
 로그인 기록은 **들어온 시각**을, 웹 기록은 **무엇을 가져갔는지**를 알려 줍니다. 두 파일에 함께 나오는 IP가 둘을 잇는 고리입니다.
 
-연습은 `student` 계정으로 들어온 `198.51.100.23`으로 합니다.
+연습은 `rookie` 계정으로 들어온 `198.51.100.23`으로 합니다.
 
 ## 같은 IP를 두 파일에서 찾기
 
 ```bash
 $ grep Accepted /var/log/auth.log | grep 198.51.100.23
-Dec  9 12:40:31 hood-server sshd[1442]: Accepted password for student from 198.51.100.23 port 44020 ssh2
+Dec  9 12:40:31 hood-server sshd[1442]: Accepted password for rookie from 198.51.100.23 port 44020 ssh2
 $ grep 198.51.100.23 /var/log/access.log
 198.51.100.23 [09/Dec 11:47:09] "GET /index.html" 200
 198.51.100.23 [09/Dec 12:40:40] "GET /menu.html" 200

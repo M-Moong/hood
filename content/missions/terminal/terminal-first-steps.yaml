@@ -4,21 +4,21 @@ minutes: 3
 briefing: |
   후훗, 새 애송이가 왔군. 여기선 마우스 대신 글자로 말한다.
   네가 누구인지부터 물어봐라. `whoami`라고 치고 Enter다.
-user: student
-cwd: /home/student
+user: rookie
+cwd: /home/rookie
 groups:
-  - { name: student, gid: 1000 }
+  - { name: rookie, gid: 1000 }
 users:
-  - { name: student, uid: 1000, gid: 1000 }
+  - { name: rookie, uid: 1000, gid: 1000 }
 files:
-  - { path: /home/student, dir: true }
-  - path: /home/student/welcome.txt
+  - { path: /home/rookie, dir: true }
+  - path: /home/rookie/welcome.txt
     content: |
       여기까지 읽었다면 글은 읽을 줄 아는군.
       명령을 치면 컴퓨터가 글자로 대답한다. 그게 터미널이다.
       - HoodMan
-  - { path: /home/student/Downloads, dir: true }
-  - { path: /home/student/Documents, dir: true }
+  - { path: /home/rookie/Downloads, dir: true }
+  - { path: /home/rookie/Documents, dir: true }
 goals:
   - id: whoami
     text: 지금 로그인한 사용자 이름 물어보기
@@ -36,7 +36,7 @@ goals:
       answer: ["ls"]
   - id: read-welcome
     text: welcome.txt 내용 읽기
-    required_files: [/home/student/welcome.txt]
+    required_files: [/home/rookie/welcome.txt]
     check: { type: ran, command: cat, arg: welcome.txt }
     hint:
       direction: 파일 내용을 화면에 쏟아내는 명령에 파일 이름을 붙여라.
@@ -53,18 +53,18 @@ success:
   assisted: "후훗, 떠먹여 줘야 삼키는군. 다음엔 혼자 해 봐라."
   explain:
     - "`whoami`와 `ls`를 치면 셸이 그 명령을 해석해 결과를 글자로 돌려줬다."
-    - "프롬프트의 `student`는 사용자, `~`는 지금 있는 홈 폴더다."
+    - "프롬프트의 `rookie`는 사용자, `~`는 지금 있는 홈 폴더다."
     - "`cat`은 뒤에 적은 파일의 내용을 그대로 출력하기 때문에 쪽지를 읽을 수 있었다."
 cards:
   - id: shell-and-prompt
     title: 터미널과 프롬프트
-    command: "student@hood:~$"
+    command: "rookie@hoodlab"
     figure:
-      - { text: "student", label: "사용자" }
-      - { text: "@hood", label: "컴퓨터" }
+      - { text: "rookie", label: "사용자" }
+      - { text: "@hoodlab", label: "컴퓨터" }
       - { text: ":~", label: "지금 위치", accent: true }
       - { text: "$", label: "명령 입력" }
     body: |
-      `student@hood:~$` 는 **누가 @ 어느 컴퓨터 : 어디에** 있는지 알려 준다.
+      `rookie@hoodlab:~$` 는 **누가 @ 어느 컴퓨터 : 어디에** 있는지 알려 준다.
       `$` 뒤에 명령을 치고 Enter. 명령은 대소문자를 가린다.
     more: terminal-intro

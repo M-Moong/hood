@@ -24,7 +24,7 @@ async function until(test: () => unknown) {
 async function type(line: string) {
   const input = () => document.querySelector<HTMLTextAreaElement>(".xterm-helper-textarea");
   // 이어하기 화면이 그려져 프롬프트가 나온 뒤에 넣는다.
-  await until(() => document.querySelector(".xterm-rows")?.textContent?.includes("student@"));
+  await until(() => document.querySelector(".xterm-rows")?.textContent?.includes("rookie@"));
   const data = new DataTransfer();
   data.setData("text/plain", line);
   input()!.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true }));

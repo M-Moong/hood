@@ -4,15 +4,15 @@ minutes: 6
 briefing: |
   이번엔 웹 접속 기록 /var/log/access.log다. 줄 맨 앞이 IP지.
   중복 없는 IP 목록은 ~/ips.txt, IP별 횟수 순위(많은 것부터)는 ~/rank.txt, 1위 IP는 ~/top.txt에 담아라.
-user: student
-cwd: /home/student
+user: rookie
+cwd: /home/rookie
 groups:
-  - { name: student, gid: 1000 }
+  - { name: rookie, gid: 1000 }
   - { name: adm, gid: 4 }
 users:
-  - { name: student, uid: 1000, gid: 1000, groups: [adm] }
+  - { name: rookie, uid: 1000, gid: 1000, groups: [adm] }
 files:
-  - { path: /home/student, dir: true }
+  - { path: /home/rookie, dir: true }
   - { path: /var/log, dir: true, owner: root, group: root }
   - path: /var/log/access.log
     owner: root
@@ -69,7 +69,7 @@ files:
     group: root
     content: |
       이 서버의 로그 폴더입니다. access.log는 웹 접속 기록입니다.
-  - path: /home/student/snack.txt
+  - path: /home/rookie/snack.txt
     content: |
       월 사과 1
       화 귤 2
@@ -81,7 +81,7 @@ goals:
     text: "접속한 IP를 중복 없이 정렬해 ~/ips.txt에 저장하기"
     check:
       type: file_text
-      path: /home/student/ips.txt
+      path: /home/rookie/ips.txt
       equals: |
         192.0.2.14
         192.0.2.50
@@ -97,7 +97,7 @@ goals:
     text: "IP별 접속 횟수를 많은 순으로 ~/rank.txt에 저장하기"
     check:
       type: file_text
-      path: /home/student/rank.txt
+      path: /home/rookie/rank.txt
       equals: |2
              18 192.0.2.14
               9 203.0.113.77
@@ -111,7 +111,7 @@ goals:
       answer: ["cut -d' ' -f1 /var/log/access.log | sort | uniq -c | sort -rn > ~/rank.txt"]
   - id: top
     text: "가장 많이 접속한 IP를 ~/top.txt에 적기"
-    check: { type: file_text, path: /home/student/top.txt, equals: "192.0.2.14" }
+    check: { type: file_text, path: /home/rookie/top.txt, equals: "192.0.2.14" }
     hint:
       direction: "순위의 맨 윗줄을 봐라."
       command: "`head -n 1 파일`로 보고 `echo IP > 파일`로 적는다."
