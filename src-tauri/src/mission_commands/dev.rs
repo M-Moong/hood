@@ -94,6 +94,7 @@ mod tests {
         let reply = input(&app, &missions, &started.session, &line).unwrap();
         assert!(reply.result.is_some_and(|r| !r.assisted));
         assert_eq!(app.store().completions().unwrap().len(), 7);
+        drop(app);
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

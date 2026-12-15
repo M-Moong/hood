@@ -448,6 +448,8 @@ mod tests {
         assert_eq!(store.completions().unwrap(), first);
         assert!(store.intro_seen().unwrap());
         assert_eq!(store.settings().unwrap(), path);
+        // Windows는 열린 DB 파일이 있으면 폴더를 지우지 못한다(os error 32).
+        drop(store);
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -462,6 +464,7 @@ mod tests {
         let rows = store.completions().unwrap();
         assert_eq!(rows.len(), 1);
         assert_eq!((rows[0].at, rows[0].assisted), (first, false));
+        drop(store);
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -497,6 +500,7 @@ mod tests {
             )
             .unwrap();
         assert_eq!(old, 0);
+        drop(store);
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -512,6 +516,7 @@ mod tests {
             )
             .unwrap();
         assert_eq!(store.settings().unwrap(), LARGE);
+        drop(store);
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -613,6 +618,7 @@ mod tests {
         assert_eq!(store.completions().unwrap(), old.completions().unwrap());
         assert_eq!(store.settings().unwrap(), LARGE);
         assert!(store.intro_seen().unwrap());
+        drop((old, store));
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -637,6 +643,7 @@ mod tests {
         assert!(!store.intro_seen().unwrap());
         assert_eq!(store.settings().unwrap(), Settings::default());
         assert!(path.exists());
+        drop(store);
         fs::remove_dir_all(dir).unwrap();
     }
 }
