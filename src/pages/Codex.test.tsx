@@ -23,7 +23,8 @@ async function open(data: api.Overview) {
 test("얻은 카드는 버튼, 못 얻은 카드는 제목을 숨기고 여는 방법을 알린다", async () => {
   await open(overview([["a", true]]));
   expect(screen.getByRole("button", { name: /카드 a cmd a STAGE 01/ })).toBeInTheDocument();
-  expect(screen.getByText("3장 중 1장")).toBeInTheDocument();
+  expect(screen.getByText("1/3 수집")).toHaveAttribute("aria-hidden", "true");
+  expect(screen.getByText("3개 중 1개 수집")).toBeInTheDocument();
   expect(screen.getByText("STAGE 02를 깨면 열림")).toBeInTheDocument();
   expect(screen.getByText("보스를 깨면 열림")).toBeInTheDocument();
   expect(screen.queryByText("카드 b")).not.toBeInTheDocument();
@@ -53,6 +54,16 @@ test("카드가 없으면 본문 자리에서 첫 미션으로 안내한다", as
   const reader = await open(overview());
   expect(reader.getByRole("link", { name: "첫 미션 시작" })).toHaveAttribute("href", "/missions/a");
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
+});
+
+test("본문 폭은 키보드로 조절하고 미션 화면과 따로 기억한다", async () => {
+  localStorage.clear();
+  await open(overview([["a", true]]));
+  const handle = screen.getByRole("separator", { name: "카드 본문 폭 조절" });
+  fireEvent.keyDown(handle, { key: "ArrowLeft" });
+  expect(localStorage.getItem("hood.codexPanelWidth")).toBe("272"); // jsdom은 폭 0: 최솟값 17rem.
+  expect(localStorage.getItem("hood.missionPanelWidth")).toBeNull();
+  localStorage.clear();
 });
 
 test("스테이지 번호에 맞는 조사", () => {

@@ -1,25 +1,26 @@
 import { useEffect, useState, type RefObject } from "react";
 import { ko } from "@/i18n/ko";
+import { cn } from "@/lib/utils";
 
-const KEY = "hood.missionPanelWidth";
+const MISSION_KEY = "hood.missionPanelWidth";
 const STEP = 16;
 
 /** 저장소를 못 쓰면 기본 폭(null)으로 동작한다. */
-function load(): number | null {
+function load(key: string): number | null {
   try {
-    const n = Number(localStorage.getItem(KEY));
+    const n = Number(localStorage.getItem(key));
     return Number.isFinite(n) && n > 0 ? n : null;
   } catch {
     return null;
   }
 }
 
-export function usePanelWidth() {
-  const [width, setWidth] = useState(load);
+export function usePanelWidth(key = MISSION_KEY) {
+  const [width, setWidth] = useState(() => load(key));
   const save = (w: number) => {
     setWidth(w);
     try {
-      localStorage.setItem(KEY, String(w));
+      localStorage.setItem(key, String(w));
     } catch {
       // 기억만 못 할 뿐 조절은 된다.
     }
@@ -27,20 +28,26 @@ export function usePanelWidth() {
   return [width, save] as const;
 }
 
-/** CSS의 min-w-[17rem]·max-w-[min(60%,48rem)]과 같은 값(px). */
-function limits(panel: HTMLElement) {
+/**
+ * 각 화면 CSS의 min-w·max-w와 같은 값(px).
+ * 미션: 17rem ~ min(60%, 48rem). 도감(right): 17rem ~ min(52rem, 남는 폭 - 카드 두 열 24rem).
+ */
+function limits(panel: HTMLElement, right: boolean) {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const total = panel.parentElement?.clientWidth ?? 0;
-  return { min: 17 * rem, max: Math.min(total * 0.6, 48 * rem) };
+  if (!right) return { min: 17 * rem, max: Math.min(total * 0.6, 48 * rem) };
+  return { min: 17 * rem, max: Math.max(17 * rem, Math.min(total - 24 * rem, 52 * rem)) };
 }
 
-/** 미션 칸 오른쪽 경계선. 끌거나 ←/→/Home/End로 폭을 바꾼다. */
+/** 칸 경계선. 끌거나 ←/→/Home/End로 폭을 바꾼다. right: 칸이 경계선 오른쪽에 있다(도감 본문). */
 export function PanelResizer({
   panel,
   onResize,
+  right = false,
 }: {
   panel: RefObject<HTMLElement | null>;
   onResize: (width: number) => void;
+  right?: boolean;
 }) {
   const [aria, setAria] = useState({ now: 0, min: 0, max: 0 });
 
@@ -48,15 +55,17 @@ export function PanelResizer({
     const el = panel.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
-      const { min, max } = limits(el);
+      const { min, max } = limits(el, right);
       setAria({ now: Math.round(el.offsetWidth), min: Math.round(min), max: Math.round(max) });
     });
     observer.observe(el);
+    // 기억한 폭은 창이 바뀌어도 그대로일 수 있어, 최댓값은 부모 크기를 따라간다.
+    if (el.parentElement) observer.observe(el.parentElement);
     return () => observer.disconnect();
-  }, [panel]);
+  }, [panel, right]);
 
   const resize = (width: number) => {
-    const { min, max } = limits(panel.current!);
+    const { min, max } = limits(panel.current!, right);
     onResize(Math.round(Math.max(min, Math.min(width, max))));
   };
 
@@ -64,19 +73,24 @@ export function PanelResizer({
     <div
       role="separator"
       aria-orientation="vertical"
-      aria-label={ko.mission.resize}
+      aria-label={right ? ko.codex.resize : ko.mission.resize}
       aria-valuenow={aria.now}
       aria-valuemin={aria.min}
       aria-valuemax={aria.max}
       tabIndex={0}
-      className="relative z-10 -mx-[3px] hidden w-1.5 shrink-0 cursor-col-resize touch-none hover:bg-accent focus-visible:bg-accent active:bg-accent @min-[46rem]:block"
+      className={cn(
+        "relative z-10 -mx-[3px] w-1.5 shrink-0 cursor-col-resize touch-none hover:bg-accent focus-visible:bg-accent active:bg-accent",
+        !right && "hidden @min-[46rem]:block",
+      )}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
         e.preventDefault(); // 끄는 동안 글자가 선택되지 않게.
         e.currentTarget.focus();
         // 창 전체에서 받아 경계선을 벗어나도 계속 끌린다.
-        const move = (ev: PointerEvent) =>
-          resize(ev.clientX - panel.current!.getBoundingClientRect().left);
+        const move = (ev: PointerEvent) => {
+          const box = panel.current!.getBoundingClientRect();
+          resize(right ? box.right - ev.clientX : ev.clientX - box.left);
+        };
         const up = () => {
           window.removeEventListener("pointermove", move);
           window.removeEventListener("pointerup", up);
@@ -88,7 +102,8 @@ export function PanelResizer({
       }}
       onKeyDown={(e) => {
         const now = panel.current!.offsetWidth;
-        const to = { ArrowLeft: now - STEP, ArrowRight: now + STEP, Home: 0, End: Infinity }[e.key];
+        const step = right ? -STEP : STEP;
+        const to = { ArrowLeft: now - step, ArrowRight: now + step, Home: 0, End: Infinity }[e.key];
         if (to === undefined) return;
         e.preventDefault();
         resize(to);

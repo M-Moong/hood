@@ -53,13 +53,15 @@ export const ko = {
     boss: { terminal: "HOODINAL", logs: "HOODLOG" } as Record<string, string>,
   },
   codex: {
-    count: (total: number, owned: number) => `${total}장 중 ${owned}장`,
+    count: (total: number, owned: number) => `${owned}/${total} 수집`,
+    countLabel: (total: number, owned: number) => `${total}개 중 ${owned}개 수집`,
     empty: "아직 카드가 없어요. 첫 미션을 끝내면 생깁니다.",
     // 숫자를 읽은 끝소리에 받침이 없으면(이·사·오·구) "를".
     unlock: (n: number) =>
       `STAGE ${String(n).padStart(2, "0")}${[2, 4, 5, 9].includes(n % 10) ? "를" : "을"} 깨면 열림`,
     unlockBoss: "보스를 깨면 열림",
     reader: "카드 본문",
+    resize: "카드 본문 폭 조절",
     figure: "조각 그림",
     replay: (n: number) => (n ? `STAGE ${String(n).padStart(2, "0")} 다시 풀기` : "보스 다시 풀기"),
     more: "더 보기",

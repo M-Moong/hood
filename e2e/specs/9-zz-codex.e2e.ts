@@ -63,6 +63,9 @@ const layout = () =>
           (el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1,
         )
         .map((el) => el.textContent),
+      columns: getComputedStyle(
+        document.querySelector("main section ul")!,
+      ).gridTemplateColumns.split(" ").length,
       heights: [...new Set(tiles.map((t) => Math.round(t.getBoundingClientRect().height)))],
       bands: [
         ...new Set(
@@ -71,13 +74,20 @@ const layout = () =>
           ),
         ),
       ],
+      total:
+        document.querySelector<HTMLElement>("main aside")!.parentElement!.parentElement!
+          .offsetWidth,
       page:
         document.querySelector("main")!.scrollHeight - document.querySelector("main")!.clientHeight,
     };
   });
 
 describe("개념 도감", () => {
-  before(skipPluginWait);
+  before(async () => {
+    await skipPluginWait();
+    // 웹뷰 저장소는 실행 사이에 남는다. 앞서 실패한 실행의 폭이 섞이지 않게 지운다.
+    await browser.execute(() => localStorage.removeItem("hood.codexPanelWidth"));
+  });
 
   after(async () => {
     await zoom("0");
@@ -115,9 +125,9 @@ describe("개념 도감", () => {
     await progress([...terminal, ...logs]);
     await expect($$("main section button")).toBeElementsArrayOfSize(19);
     for (const [width, height, name] of [
-      [1100, 628, "codex-1100x600"],
-      [1280, 828, "codex-all"],
-      [1920, 1108, "codex-1920"],
+      [1100, 628, "codex-wide-1100x600"],
+      [1280, 828, "codex-wide-1280x800"],
+      [1920, 1108, "codex-wide-1920x1080"],
     ] as const) {
       await resize(width, height);
       const m = await layout();
@@ -129,20 +139,67 @@ describe("개념 도감", () => {
         1,
         0,
       ]);
+      expect(m.columns).toBeGreaterThanOrEqual(2);
+      // 기본 폭: 도감 영역의 절반, 최대 52rem.
+      expect(
+        await browser.execute(() => {
+          const p = document.querySelector("main aside")!.parentElement!;
+          return [
+            localStorage.getItem("hood.codexPanelWidth"),
+            p.offsetWidth,
+            p.parentElement!.offsetWidth,
+          ];
+        }),
+      ).toEqual([null, Math.min(Math.round(m.total / 2), 832), m.total]);
       await shot(name);
     }
     for (const [width, height, name] of [
-      [1280, 828, "codex-zoom150"],
-      [1100, 628, "codex-1100x600-zoom150"],
+      [1280, 828, "codex-wide-zoom150"],
+      [1100, 628, "codex-wide-1100x600-zoom150"],
     ] as const) {
       await resize(width, height);
       for (let i = 0; i < 5; i++) await zoom("+");
       await browser.pause(1200); // 배율 토스트가 사라질 때까지.
       const m = await layout();
       expect([name, m.wide, m.cut, m.heights.length, m.page]).toEqual([name, [], [], 1, 0]);
+      expect(m.columns).toBeGreaterThanOrEqual(2);
       await shot(name);
       await zoom("0");
     }
+  });
+
+  it("경계선을 끌거나 키보드로 본문 폭을 바꾸고, 다시 들어와도 남는다", async () => {
+    await resize(1280, 828);
+    await browser.pause(1200); // 배율 토스트가 사라질 때까지.
+    const width = () =>
+      browser.execute(() => document.querySelector<HTMLElement>("main aside")!.offsetWidth);
+    const half = await width();
+    await browser.execute(() => {
+      const handle = document.querySelector<HTMLElement>('main [role="separator"]')!;
+      const x = handle.getBoundingClientRect().x;
+      const fire = (el: EventTarget, type: string, clientX: number) =>
+        el.dispatchEvent(new PointerEvent(type, { clientX, button: 0, bubbles: true }));
+      fire(handle, "pointerdown", x);
+      fire(window, "pointermove", x + 120);
+      fire(window, "pointerup", x + 120);
+    });
+    const dragged = await width();
+    expect(half - dragged).toBeGreaterThan(100);
+    await browser.keys(["ArrowLeft"]);
+    expect((await width()) - dragged).toBe(16);
+    await browser.keys(["End"]);
+    expect((await layout()).columns).toBe(2);
+    await browser.keys(["Home"]);
+    const smallest = await width();
+    expect(smallest).toBe(272);
+
+    await go("설정");
+    await go("개념 도감");
+    expect(await width()).toBe(smallest);
+    expect(await browser.execute(() => localStorage.getItem("hood.missionPanelWidth"))).toBeNull();
+    await browser.execute(() => localStorage.removeItem("hood.codexPanelWidth"));
+    await go("설정");
+    await go("개념 도감");
   });
 
   it("1280x800에서 ls -l 예시는 한 줄에 한 파일이고, 좁으면 코드 블록만 스크롤한다", async () => {

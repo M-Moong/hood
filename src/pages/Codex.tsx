@@ -1,8 +1,9 @@
 import { Lock } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { Figure } from "@/components/Figure";
 import { Markdown } from "@/components/Markdown";
+import { PanelResizer, usePanelWidth } from "@/components/PanelResizer";
 import { QueryState } from "@/components/QueryState";
 import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
@@ -17,6 +18,8 @@ type Entry = { card: Card; mission: Mission; stage: number; at: number | undefin
 export function Codex() {
   const { data, isError, refetch } = useMissions();
   const [picked, setPicked] = useState<string>();
+  const [width, setWidth] = usePanelWidth("hood.codexPanelWidth");
+  const panel = useRef<HTMLDivElement>(null);
   if (!data) return <QueryState isError={isError} retry={refetch} />;
 
   const done = new Map(data.completions.map((c) => [c.missionId, c.at]));
@@ -45,13 +48,12 @@ export function Codex() {
         <h1 className="sr-only">{ko.nav.codex}</h1>
         {tracks.map(({ track, entries }) => (
           <section key={track.id} aria-label={track.title} className="mb-6 last:mb-0">
-            <div className="mb-2.5 flex flex-wrap items-baseline gap-x-2.5">
+            {/* relative: sr-only 글자가 스크롤 칸 밖으로 높이를 늘리지 않게. */}
+            <div className="relative mb-2.5 flex flex-wrap items-baseline gap-x-2.5">
               <h2 className="text-[1rem] font-semibold">{track.title}</h2>
-              <span className="text-[0.75rem] text-muted">
-                {ko.codex.count(entries.length, entries.filter((e) => e.at !== undefined).length)}
-              </span>
+              <Count entries={entries} />
             </div>
-            <ul className="grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(min(9rem,100%),1fr))]">
+            <ul className="grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(min(9.5rem,100%),1fr))]">
               {entries.map((e) => (
                 <li key={e.card.id} className="min-w-0">
                   <Tile entry={e} selected={e === selected} onSelect={() => setPicked(e.card.id)} />
@@ -61,27 +63,44 @@ export function Codex() {
           </section>
         ))}
       </div>
-      {/* key: 다른 카드를 고르면 본문이 맨 위에서 시작한다. */}
-      <aside
-        key={selected?.card.id}
-        aria-label={ko.codex.reader}
-        tabIndex={0}
-        className="w-[clamp(19rem,43%,34rem)] shrink-0 overflow-y-auto border-l border-border bg-panel p-6 focus-visible:-outline-offset-2"
+      <PanelResizer panel={panel} onResize={setWidth} right />
+      <div
+        ref={panel}
+        className="flex w-1/2 max-w-[max(17rem,min(52rem,calc(100%-24rem)))] min-w-[17rem] shrink-0"
+        style={width ? { width } : undefined}
       >
-        {selected ? (
-          <Reader entry={selected} />
-        ) : (
-          <div className="grid justify-items-start gap-4">
-            <p className="text-[0.9375rem] break-keep">{ko.codex.empty}</p>
-            {first && (
-              <Button asChild size="lg">
-                <Link to={`/missions/${first.id}`}>{ko.intro.start}</Link>
-              </Button>
-            )}
-          </div>
-        )}
-      </aside>
+        {/* key: 다른 카드를 고르면 본문이 맨 위에서 시작한다. */}
+        <aside
+          key={selected?.card.id}
+          aria-label={ko.codex.reader}
+          tabIndex={0}
+          className="min-w-0 flex-1 overflow-y-auto border-l border-border bg-panel p-6 focus-visible:-outline-offset-2"
+        >
+          {selected ? (
+            <Reader entry={selected} />
+          ) : (
+            <div className="grid justify-items-start gap-4">
+              <p className="text-[0.9375rem] break-keep">{ko.codex.empty}</p>
+              {first && (
+                <Button asChild size="lg">
+                  <Link to={`/missions/${first.id}`}>{ko.intro.start}</Link>
+                </Button>
+              )}
+            </div>
+          )}
+        </aside>
+      </div>
     </div>
+  );
+}
+
+function Count({ entries }: { entries: Entry[] }) {
+  const owned = entries.filter((e) => e.at !== undefined).length;
+  return (
+    <span className="text-[0.75rem] text-muted">
+      <span aria-hidden>{ko.codex.count(entries.length, owned)}</span>
+      <span className="sr-only">{ko.codex.countLabel(entries.length, owned)}</span>
+    </span>
   );
 }
 
@@ -128,7 +147,8 @@ function Tile({
 
 function Reader({ entry: { card, mission, stage } }: { entry: Entry }) {
   return (
-    <article className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
+    // 글 문단만 줄 길이를 제한한다. 조각 그림과 코드 블록은 칸 폭을 다 쓴다.
+    <article className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 [&_.markdown_:is(p,li:not(:has(pre)))]:max-w-[40rem]">
       <h2 className="text-[1.3125rem] leading-snug font-semibold break-keep">{card.title}</h2>
       <Figure pieces={card.figure} />
       <Markdown>{card.body}</Markdown>
