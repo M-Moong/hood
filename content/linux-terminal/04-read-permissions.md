@@ -7,24 +7,28 @@ minutes: 8
 Linux는 파일마다 **누가 무엇을 할 수 있는지** 정해 둡니다. `ls -l`로 확인합니다.
 
 ```bash
-$ ls -l
-drwxr-xr-x 2 student student 4096 Dec  1 10:00 practice
--rw-r----- 1 student staff     21 Dec  1 10:05 notes.txt
+$ ls -l share
+-rw------- 1 student student 37 Dec  9 09:00 diary.txt
+-rw------- 1 root    root    16 Dec  9 09:00 master.key
+-rw-r--r-- 1 student student 32 Dec  9 09:00 menu.txt
+-rw-rw-rw- 1 student student 30 Dec  9 09:00 plan.txt
 ```
 
 ## 첫 10글자 해석
 
-`-rw-r-----`를 네 부분으로 끊어 읽습니다.
+`diary.txt`의 `-rw-------`를 네 부분으로 끊어 읽습니다.
 
 ```text
--     rw-      r--     ---
+-     rw-      ---     ---
 종류  소유자   그룹    그 외
 ```
 
 - 종류: `-`는 일반 파일, `d`는 폴더
 - `r`: 읽기, `w`: 쓰기, `x`: 실행, `-`: 그 권한 없음
 
-따라서 `notes.txt`는 소유자 `student`가 읽고 쓸 수 있고, `staff` 그룹은 읽기만 가능하며, 그 외 사용자는 아무것도 할 수 없습니다.
+따라서 `diary.txt`는 소유자 `student`만 읽고 쓸 수 있고, 그룹과 그 외 사용자는 아무것도 할 수 없습니다.
+
+소유자 이름 뒤의 두 칸은 그룹 이름과 파일 크기(바이트), 그 뒤는 날짜와 파일 이름입니다. 실습의 날짜는 모두 똑같이 표시됩니다.
 
 ## 폴더의 권한은 뜻이 조금 다릅니다
 
@@ -35,10 +39,9 @@ drwxr-xr-x 2 student student 4096 Dec  1 10:00 practice
 ## 권한이 없으면
 
 ```bash
-$ ls -l master.key
--rw------- 1 root student 14 Dec  1 10:00 master.key
-$ cat master.key
-cat: master.key: Permission denied
+$ cat share/master.key
+cat: share/master.key: Permission denied
+  → 권한이 없어요. ls -l로 파일의 권한을 확인해 보세요.
 ```
 
 `master.key`는 주인인 `root`만 읽을 수 있어 `student`는 거절당합니다.

@@ -17,14 +17,18 @@ $ pwd
 
 ```bash
 $ ls
-documents  notes.txt
+Documents
+Downloads
 ```
 
-이름이 `.`으로 시작하는 파일은 숨김 파일입니다. `-a` 옵션을 붙이면 함께 보입니다.
+이름이 `.`으로 시작하는 파일은 숨김 파일입니다. `-a` 옵션을 붙이면 함께 보입니다. `ls` 뒤에 폴더 이름을 적으면 그 폴더를 들여다봅니다.
 
 ```bash
-$ ls -a
-.  ..  .bashrc  documents  notes.txt
+$ ls -a Downloads
+.
+..
+photo-list.txt
+.whisper
 ```
 
 여기서 `.`은 현재 폴더, `..`은 한 단계 위 폴더입니다.
@@ -32,9 +36,9 @@ $ ls -a
 ## cd: 이동하기
 
 ```bash
-$ cd documents
+$ cd Documents
 $ pwd
-/home/student/documents
+/home/student/Documents
 $ cd ..
 $ pwd
 /home/student
@@ -44,7 +48,7 @@ $ pwd
 
 ## 절대 경로와 상대 경로
 
-- **절대 경로**: `/`부터 시작합니다. 예: `/home/student/documents`
-- **상대 경로**: 지금 위치에서 시작합니다. 예: `documents`
+- **절대 경로**: `/`부터 시작합니다. 예: `/home/student/Documents`
+- **상대 경로**: 지금 위치에서 시작합니다. 예: `Documents`. 대문자와 소문자를 가립니다.
 
-> 직접 해 보기: 홈에서 `/`로 이동한 뒤 `ls`로 둘러보고, `cd`로 돌아오는 순서를 머릿속으로 적어 보세요.
+> 직접 해 보기: `cd /`로 꼭대기에 올라가 `ls`로 둘러본 뒤, `cd`로 돌아오세요.

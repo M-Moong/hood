@@ -555,4 +555,46 @@ cards: [{ id: card, title: 카드, body: 본문 }]
             }
         }
     }
+
+    /// "더 보기" 본문의 `$` 예시는 연결된 미션의 처음 상태에서 적힌 출력 그대로 나온다.
+    #[test]
+    fn lesson_examples_match_the_simulator() {
+        let courses = crate::bundled().unwrap();
+        let course = courses.iter().find(|c| c.id == "linux-terminal").unwrap();
+        let tracks = bundled_tracks().unwrap();
+        for lesson in &course.lessons {
+            let linked: Vec<_> = tracks[0]
+                .missions
+                .iter()
+                .filter(|m| {
+                    m.cards
+                        .iter()
+                        .any(|c| c.more.as_deref() == Some(lesson.body.as_str()))
+                })
+                .collect();
+            assert!(!linked.is_empty(), "{}: 연결된 미션이 없다", lesson.id);
+            // (명령, 기대 출력)
+            let mut examples: Vec<(&str, String)> = Vec::new();
+            for block in lesson.body.split("```bash\n").skip(1) {
+                for line in block.split("```").next().unwrap().lines() {
+                    match line.strip_prefix("$ ") {
+                        Some(cmd) => examples.push((cmd, String::new())),
+                        None => {
+                            let out = &mut examples.last_mut().expect("$ 로 시작").1;
+                            out.push_str(line);
+                            out.push('\n');
+                        }
+                    }
+                }
+            }
+            assert!(!examples.is_empty(), "{}: 예시가 없다", lesson.id);
+            for m in linked {
+                let mut s = session(m);
+                for (cmd, want) in &examples {
+                    let got = s.run(cmd).text;
+                    assert_eq!(&got, want, "{} / {}: $ {cmd}", lesson.id, m.id);
+                }
+            }
+        }
+    }
 }
