@@ -76,8 +76,6 @@ export const ko = {
     boss: "BOSS STAGE",
     gate: (n: number) =>
       `${["첫", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"][n - 1] ?? n}번째 관문`,
-    hidePanel: "안내 접기",
-    showPanel: "안내 펼치기",
     terminal: "가상 터미널",
     hangul: [
       "후훗, 해커가 한글이라니. 가소롭군… 한/영 키부터 눌러라.",

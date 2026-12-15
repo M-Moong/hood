@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, Circle, Lightbulb, PanelLeftClose, PanelLeftOpen, RotateCcw } from "lucide-react";
+import { Check, Circle, Lightbulb, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { CardToggle, ConceptCard } from "@/components/ConceptCard";
@@ -59,14 +59,12 @@ function MissionView({ missionId }: { missionId: string }) {
   const [over, setOver] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [asking, setAsking] = useState(false);
-  const [open, setOpen] = useState(true);
   const [summary, setSummary] = useState(false);
   const navigate = useNavigate();
   const [width, setWidth] = usePanelWidth();
   const panel = useRef<HTMLElement>(null);
   const errors = useRef(0);
   const goalsHeading = useRef<HTMLHeadingElement>(null);
-  const toggle = useRef<HTMLButtonElement>(null);
   const resetTrigger = useRef<HTMLButtonElement>(null);
   const body = useRef<HTMLDivElement>(null);
 
@@ -237,7 +235,6 @@ function MissionView({ missionId }: { missionId: string }) {
       // 파일을 잃은 순간에만 한 번 말한다. 되찾으면 그 말을 거둔다.
       if (r.missing && !missing) {
         setReaction(ko.mission.lostFile);
-        setOpen(true);
       } else if (!r.missing && missing) {
         setReaction(r.mistake);
       } else if (r.mistake) setReaction(r.mistake);
@@ -249,7 +246,6 @@ function MissionView({ missionId }: { missionId: string }) {
       if (r.result) {
         setResult(r.result);
         setReaction(null);
-        setOpen(true);
         body.current?.scrollTo?.({ top: 0 });
         void client.invalidateQueries({ queryKey: ["missions"] });
       }
@@ -267,9 +263,6 @@ function MissionView({ missionId }: { missionId: string }) {
     }
   };
 
-  const Toggle = open ? PanelLeftClose : PanelLeftOpen;
-  const toggleLabel = open ? ko.mission.hidePanel : ko.mission.showPanel;
-
   return (
     <div className="@container h-full">
       {/* 넓으면 왼쪽 안내 + 오른쪽 터미널, 좁으면 위아래. 컨테이너 기준이라 화면 크기 확대에도 맞는다. */}
@@ -280,15 +273,13 @@ function MissionView({ missionId }: { missionId: string }) {
           aria-label={ko.mission.panel}
           className={cn(
             "flex min-h-0 min-w-0 shrink-0 flex-col border-b border-border bg-panel @min-[56rem]:border-r @min-[56rem]:border-b-0",
-            open
-              ? "@min-[56rem]:max-h-none @min-[56rem]:w-[var(--panel-w,var(--ls-panel))] @min-[56rem]:max-w-[min(60%,48rem,calc(100%-var(--term-min)))] @min-[56rem]:min-w-[max(17rem,min(var(--ls-panel),calc(100%-var(--term-min))))]"
-              : "@min-[56rem]:w-12",
+            "@min-[56rem]:max-h-none @min-[56rem]:w-[var(--panel-w,var(--ls-panel))] @min-[56rem]:max-w-[min(60%,48rem,calc(100%-var(--term-min)))] @min-[56rem]:min-w-[max(17rem,min(var(--ls-panel),calc(100%-var(--term-min))))]",
             // 위아래로 쌓일 때만: 해설이 나오면 안내 쪽을 더 넓힌다.
-            open && (result ? "max-h-[65%]" : "max-h-[45%]"),
+            result ? "max-h-[65%]" : "max-h-[45%]",
           )}
         >
           <div className="flex shrink-0 items-center gap-2 px-2 py-1.5">
-            <div className={cn("min-w-0 flex-1 pl-2", !open && "@min-[56rem]:sr-only")}>
+            <div className="min-w-0 flex-1 pl-2">
               {(info?.placement || gate > 0) && (
                 <p
                   className={cn(
@@ -303,34 +294,17 @@ function MissionView({ missionId }: { missionId: string }) {
               )}
               <h1 className="truncate text-[1rem] font-semibold">{info?.title}</h1>
             </div>
-            {/* 목표 달성을 스크린리더에 알린다. 접힌 좁은 화면에서는 눈에도 보인다. */}
-            <span
-              role="status"
-              className={open ? "sr-only" : "shrink-0 text-secondary @min-[56rem]:sr-only"}
-            >
+            {/* 목표 달성을 스크린리더에 알린다. */}
+            <span role="status" className="sr-only">
               {boss
                 ? ko.mission.bossGoals(done.length)
                 : ko.mission.goalsCount(doneCount, done.length)}
             </span>
-            <Button
-              ref={toggle}
-              variant="ghost"
-              size="icon"
-              aria-label={toggleLabel}
-              title={toggleLabel}
-              aria-expanded={open}
-              onClick={() => setOpen(!open)}
-            >
-              <Toggle className="size-4" aria-hidden />
-            </Button>
           </div>
 
           <div
             ref={body}
-            className={cn(
-              "min-h-0 flex-1 overflow-y-auto px-4 pb-4 break-keep wrap-break-word",
-              !open && "hidden",
-            )}
+            className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 break-keep wrap-break-word"
           >
             {/* 위아래로 쌓였고 폭이 되면 말풍선과 목표를 나란히 둬 목표가 가려지지 않게 한다. */}
             <div
@@ -565,17 +539,12 @@ function MissionView({ missionId }: { missionId: string }) {
             )}
           </div>
           {/* 스크롤 밖: 패널 오른쪽 아래에 고정하는 캡션. */}
-          <p
-            className={cn(
-              "shrink-0 px-4 py-1.5 text-right text-[0.6875rem] break-keep text-muted/70",
-              !open && "hidden",
-            )}
-          >
+          <p className="shrink-0 px-4 py-1.5 text-right text-[0.6875rem] break-keep text-muted/70">
             {ko.mission.safety}
           </p>
         </aside>
 
-        {open && <PanelResizer panel={panel} onResize={setWidth} />}
+        <PanelResizer panel={panel} onResize={setWidth} />
 
         <section
           aria-label={ko.mission.terminal}

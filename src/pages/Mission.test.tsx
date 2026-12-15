@@ -191,13 +191,10 @@ test("다음 스테이지는 다른 챕터의 열린 미션으로 넘어가지 �
   expect(screen.queryByRole("button", { name: "다음 스테이지" })).toBeNull();
 });
 
-test("안내 패널을 접고 펼친다", async () => {
+test("안내 패널은 접기 버튼 없이 항상 보인다", async () => {
   await open();
-  fireEvent.click(screen.getByRole("button", { name: "안내 접기" }));
-  expect(screen.getByRole("button", { name: "안내 펼치기" })).toHaveAttribute(
-    "aria-expanded",
-    "false",
-  );
+  expect(screen.queryByRole("button", { name: /안내 (접기|펼치기)/ })).toBeNull();
+  expect(screen.getByRole("complementary", { name: "미션 안내" })).toBeVisible();
 });
 
 const boss = { ...started, missionId: "p", nudge: "", placement: true };

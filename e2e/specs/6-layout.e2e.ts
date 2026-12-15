@@ -109,6 +109,34 @@ describe("반응형·한글 폭·화면 검수", () => {
     }
   });
 
+  it("미션 안내 칸은 접기 버튼 없이 항상 보이고 경계선을 끝까지 끌어도 접히지 않는다", async () => {
+    for (const [w, h] of [
+      [1280, 800],
+      [1100, 628],
+    ] as const) {
+      await resize(w, h);
+      await expect($("button*=안내 접기")).not.toBeExisting();
+      await expect($("button*=안내 펼치기")).not.toBeExisting();
+      await expect($("main aside")).toBeDisplayedInViewport();
+      await shot(`nofold-${w}x${h}`);
+    }
+    await resize(1280, 800);
+    await browser.execute(() => {
+      const handle = document.querySelector<HTMLElement>('[role="separator"]')!;
+      const x = handle.getBoundingClientRect().x;
+      const fire = (el: EventTarget, type: string, clientX: number) =>
+        el.dispatchEvent(new PointerEvent(type, { clientX, button: 0, bubbles: true }));
+      fire(handle, "pointerdown", x);
+      fire(window, "pointermove", 0);
+      fire(window, "pointerup", 0);
+    });
+    const w = await browser.execute(
+      () => document.querySelector<HTMLElement>("main aside")!.offsetWidth,
+    );
+    expect(w).toBeGreaterThanOrEqual(270);
+    await expect($("main aside")).toBeDisplayedInViewport();
+  });
+
   it("경계선을 끌어 미션 칸 폭을 바꾸고 다시 열어도 기억한다", async () => {
     await resize(1280, 800);
     const width = () =>
