@@ -15,6 +15,13 @@ export const getSettings = () => invoke<Settings>("get_settings");
 export const setSettings = (settings: Settings) => invoke<void>("set_settings", { settings });
 export const exportProgress = () => invoke<string>("export_progress");
 export const resetAll = () => invoke<void>("reset_all");
+export const importProgress = (content: string) => invoke<void>("import_progress", { content });
+export const getLogDir = () => invoke<string>("log_dir");
+export interface StartupNotice {
+  kind: "recovered" | "newer" | "unavailable";
+  path: string;
+}
+export const getStartupNotice = () => invoke<StartupNotice | null>("startup_notice");
 /** 새 버전이 있으면 그 버전, 없으면 null. */
 export const checkUpdate = () => invoke<string | null>("check_update");
 export const installUpdate = () => invoke<void>("install_update");
