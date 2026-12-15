@@ -51,7 +51,7 @@ export const ko = {
     clear: "CLEAR",
     challenge: "도전",
     /** 챕터 id별 보스 이름. 정해지지 않은 챕터는 비워 둔다. */
-    boss: { terminal: "HOODINAL" } as Record<string, string>,
+    boss: { terminal: "HOODINAL", logs: "HOODLOG" } as Record<string, string>,
   },
   codex: {
     intro: "미션을 끝낼 때마다 개념 카드가 쌓입니다.",
