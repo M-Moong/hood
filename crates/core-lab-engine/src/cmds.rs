@@ -32,7 +32,7 @@ impl CmdOut {
 
 pub const COMMANDS: &[&str] = &[
     "pwd", "ls", "cd", "cat", "echo", "mkdir", "touch", "mv", "cp", "rm", "chmod", "grep", "head",
-    "tail", "wc", "whoami", "id", "clear", "help", "history",
+    "tail", "wc", "whoami", "id", "clear", "help", "history", "sort", "uniq", "cut",
 ];
 
 const HELP: &str = "\
@@ -51,6 +51,9 @@ Hood 실습 터미널 — 쓸 수 있는 명령
   grep [-i -n -v -c -r -w -o -l -h -F] 글자 [파일]   글자가 든 줄 찾기
   head [-n N | -c N] [파일]  앞쪽 N줄      tail [-n N | -n +N | -c N] [파일]  뒤쪽
   wc [-l -w -c -m] [파일]    줄·단어·바이트·글자 수
+  sort [-r -n] [파일]        줄 정렬 (-n 숫자 크기순, -r 거꾸로)
+  uniq [-c] [파일]           이어진 같은 줄 합치기 (-c 몇 번인지 세기)
+  cut -f 번호 [-d 글자] [파일]  칸 골라내기 (예: cut -d' ' -f1 access.log)
   whoami, id          나는 누구인가
   history             입력한 명령 기록
   clear               화면 지우기
@@ -176,6 +179,92 @@ fn count_arg(cmd: &str, args: &[String]) -> Result<(Take, Vec<String>), String> 
         i += 1;
     }
     Ok((take, rest))
+}
+
+/// `sort -n`의 값: 앞 공백 뒤의 `-`, 숫자, 소수점까지만 읽는다. 숫자가 없으면 0.
+fn leading_number(line: &str) -> f64 {
+    let s = line.trim_start_matches([' ', '\t']);
+    let mut dot = false;
+    let end = s
+        .char_indices()
+        .find(|&(i, c)| {
+            let ok = c.is_ascii_digit()
+                || (c == '-' && i == 0)
+                || (c == '.' && !std::mem::replace(&mut dot, true));
+            !ok
+        })
+        .map_or(s.len(), |(i, _)| i);
+    // `+ 0.0`은 -0을 0과 같게 만든다.
+    s[..end].parse::<f64>().unwrap_or(0.0) + 0.0
+}
+
+/// `cut`의 `-d`, `-f`를 읽는다. (구분자, 고를 범위들, 파일들)
+#[allow(clippy::type_complexity)]
+fn cut_args(args: &[String]) -> Result<(char, Vec<(usize, usize)>, Vec<String>), String> {
+    let (mut delim, mut list, mut files) = ('\t', None, Vec::new());
+    let (mut it, mut opts) = (args.iter(), true);
+    while let Some(a) = it.next() {
+        if opts && a == "--" {
+            opts = false;
+            continue;
+        }
+        if !opts || a.len() < 2 || !a.starts_with('-') {
+            files.push(a.clone());
+            continue;
+        }
+        let Some(name @ ('d' | 'f')) = a.chars().nth(1) else {
+            let opt: String = if a.starts_with("--") {
+                a.clone()
+            } else {
+                a.chars().take(2).collect()
+            };
+            return Err(unsupported_opt("cut", &opt, "df"));
+        };
+        let value = match &a[2..] {
+            "" => it.next().ok_or_else(|| {
+                format!("cut: option requires an argument -- '{name}'\n  → -{name} 뒤에 값을 적어 주세요. 예: cut -d' ' -f1 파일\n")
+            })?,
+            v => v,
+        };
+        if name == 'f' {
+            list = Some(field_list(value)?);
+            continue;
+        }
+        let mut chars = value.chars();
+        match (chars.next(), chars.next()) {
+            (Some(c), None) => delim = c,
+            _ => return Err("cut: the delimiter must be a single character\n  → -d에는 글자 하나만 적어 주세요. 예: cut -d' ' -f1 파일\n".into()),
+        }
+    }
+    let list = list.ok_or("cut: you must specify a list of bytes, characters, or fields\n  → -f로 몇 번째 칸인지 알려 주세요. 예: cut -d' ' -f1 파일\n")?;
+    Ok((delim, list, files))
+}
+
+/// `1`, `1,3`, `2-4`, `-3`, `3-` 꼴의 칸 목록.
+fn field_list(spec: &str) -> Result<Vec<(usize, usize)>, String> {
+    let bad = || {
+        format!(
+            "cut: invalid field value '{spec}'\n  → 칸 번호는 1부터예요. 예: -f1, -f1,3, -f2-4\n"
+        )
+    };
+    let num = |s: &str, empty: usize| match s {
+        "" => Ok(empty),
+        s => s.parse::<usize>().ok().filter(|n| *n > 0).ok_or_else(bad),
+    };
+    spec.split(',')
+        .map(|part| {
+            let (from, to) = match part.split_once('-') {
+                Some(("", "")) => return Err(bad()),
+                Some((a, b)) => (num(a, 1)?, num(b, usize::MAX)?),
+                None if part.is_empty() => return Err(bad()),
+                None => (num(part, 1)?, num(part, 1)?),
+            };
+            if from > to {
+                return Err(bad());
+            }
+            Ok((from, to))
+        })
+        .collect()
 }
 
 /// `echo -e`가 바꾸는 `\n`, `\t`, `\\`.
@@ -405,6 +494,9 @@ impl Session {
             "grep" => self.cmd_grep(args, stdin),
             "head" | "tail" => self.cmd_head_tail(name == "head", args, stdin),
             "wc" => self.cmd_wc(args, stdin),
+            "sort" => self.cmd_sort(args, stdin),
+            "uniq" => self.cmd_uniq(args, stdin),
+            "cut" => self.cmd_cut(args, stdin),
             _ => self.unknown(name),
         }
     }
@@ -1311,6 +1403,111 @@ impl Session {
                 }
             })
             .collect();
+        CmdOut {
+            out,
+            code: i32::from(!err.is_empty()),
+            err,
+            clear: false,
+        }
+    }
+
+    /// 글자 코드 순서(C 로캘)로 정렬한다. `-n`에서 값이 같으면 줄 전체로 가른다.
+    fn cmd_sort(&self, args: &[String], stdin: Option<&str>) -> CmdOut {
+        let (fl, files) = match flags("sort", args, "rn") {
+            Ok(x) => x,
+            Err(e) => return CmdOut::fail(e, 2),
+        };
+        let mut err = String::new();
+        let inputs = match self.inputs("sort", &files, stdin, &mut err) {
+            Ok(i) => i,
+            Err(e) => return CmdOut::fail(e, 2),
+        };
+        // GNU sort는 못 읽는 파일이 하나라도 있으면 아무것도 내지 않는다.
+        if !err.is_empty() {
+            return CmdOut::fail(err, 2);
+        }
+        let mut lines: Vec<&str> = inputs.iter().flat_map(|(_, t)| t.lines()).collect();
+        if fl.contains('n') {
+            lines.sort_by(|a, b| {
+                leading_number(a)
+                    .total_cmp(&leading_number(b))
+                    .then_with(|| a.cmp(b))
+            });
+        } else {
+            lines.sort_unstable();
+        }
+        if fl.contains('r') {
+            lines.reverse();
+        }
+        CmdOut::ok(lines.iter().map(|l| format!("{l}\n")).collect())
+    }
+
+    fn cmd_uniq(&self, args: &[String], stdin: Option<&str>) -> CmdOut {
+        let (fl, files) = match flags("uniq", args, "c") {
+            Ok(x) => x,
+            Err(e) => return CmdOut::fail(e, 1),
+        };
+        // 진짜 uniq의 둘째 인자는 저장할 파일이라, 조용히 읽지 않고 알려 준다.
+        if files.len() > 1 {
+            return CmdOut::fail(
+                "uniq: 파일은 하나만 적어 주세요.\n  → 결과를 저장하려면 uniq 파일 > 저장할파일\n"
+                    .into(),
+                1,
+            );
+        }
+        let mut err = String::new();
+        let inputs = match self.inputs("uniq", &files, stdin, &mut err) {
+            Ok(i) => i,
+            Err(e) => return CmdOut::fail(e, 1),
+        };
+        let lines: Vec<&str> = inputs.iter().flat_map(|(_, t)| t.lines()).collect();
+        let out = lines
+            .chunk_by(|a, b| a == b)
+            .map(|same| {
+                if fl.contains('c') {
+                    format!("{:>7} {}\n", same.len(), same[0])
+                } else {
+                    format!("{}\n", same[0])
+                }
+            })
+            .collect();
+        CmdOut {
+            out,
+            code: i32::from(!err.is_empty()),
+            err,
+            clear: false,
+        }
+    }
+
+    fn cmd_cut(&self, args: &[String], stdin: Option<&str>) -> CmdOut {
+        let (delim, list, files) = match cut_args(args) {
+            Ok(x) => x,
+            Err(e) => return CmdOut::fail(e, 1),
+        };
+        let mut err = String::new();
+        let inputs = match self.inputs("cut", &files, stdin, &mut err) {
+            Ok(i) => i,
+            Err(e) => return CmdOut::fail(e, 1),
+        };
+        let mut out = String::new();
+        for line in inputs.iter().flat_map(|(_, t)| t.lines()) {
+            // 구분자가 없는 줄은 그대로 낸다.
+            if line.contains(delim) {
+                let picked: Vec<&str> = line
+                    .split(delim)
+                    .enumerate()
+                    .filter(|(i, _)| list.iter().any(|(a, b)| (*a..=*b).contains(&(i + 1))))
+                    .map(|(_, f)| f)
+                    .collect();
+                out.push_str(&picked.join(delim.encode_utf8(&mut [0; 4])));
+            } else {
+                out.push_str(line);
+            }
+            out.push('\n');
+            if full(&out, self.limits.max_output) {
+                break;
+            }
+        }
         CmdOut {
             out,
             code: i32::from(!err.is_empty()),
