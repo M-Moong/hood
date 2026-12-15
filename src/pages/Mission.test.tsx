@@ -162,6 +162,35 @@ test("힌트는 3단계까지 열리고, 완료하면 해설과 새 카드를 �
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
+test("다음 스테이지는 다른 챕터의 열린 미션으로 넘어가지 않는다", async () => {
+  const data = overview([
+    ["a", false],
+    ["b", false],
+    ["p", false],
+  ]);
+  data.tracks.unshift({
+    ...data.tracks[0]!,
+    missions: [{ ...data.tracks[0]!.missions[0]!, id: "z" }],
+  });
+  vi.mocked(api.getMissions).mockResolvedValue(data);
+  await open();
+  await send(
+    reply({
+      done: [true, true],
+      result: {
+        assisted: false,
+        secs: 1,
+        commands: [],
+        line: "흥.",
+        explain: ["하나", "둘", "셋"],
+        saveFailed: false,
+      },
+    }),
+  );
+  expect(screen.getByRole("button", { name: "닫기" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "다음 스테이지" })).toBeNull();
+});
+
 test("안내 패널을 접고 펼친다", async () => {
   await open();
   fireEvent.click(screen.getByRole("button", { name: "안내 접기" }));
