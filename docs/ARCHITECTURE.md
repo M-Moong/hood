@@ -41,7 +41,7 @@ Cargo 워크스페이스 제안: `crates/core-*`(Tauri 비의존) + `src-tauri`(
 
 ## 4. 데이터 흐름
 
-1. **둘러보기**: UI → `get_missions` → 트랙·미션(개념 카드 포함)·완료 기록·첫 실행 여부. 설정은 `get_settings`/`set_settings`, 데이터는 `export_progress`/`reset_all`, 소개 표시는 `mark_intro_seen`.
+1. **둘러보기**: UI → `get_missions` → 트랙·미션(개념 카드 포함)·완료 기록·첫 실행 여부. 설정은 `get_settings`/`set_settings`, 데이터는 `export_progress`/`import_progress`/`reset_all`, 소개 표시는 `mark_intro_seen`.
 2. **미션 시작**: UI → `start_mission(mission_id)`(번들 id만) → lab_env가 깨끗한 환경 생성 → 세션 ID 반환.
 3. **상호작용**: UI(xterm) → `mission_input(session, line)` → lab_engine 시뮬레이터가 해석(실제 명령 실행 없음). 응답에 목표 달성, 흔한 실수 대사, 완료 결과가 담긴다. `mission_hint`는 아직 못 끝낸 첫 목표의 다음 단계를 준다.
 4. **채점**: 엔진이 상태 검사 → 완료하면 `mission_commands`가 progress에 기록(힌트를 하나라도 열었으면 `assisted`).
@@ -81,11 +81,11 @@ Cargo 워크스페이스 제안: `crates/core-*`(Tauri 비의존) + `src-tauri`(
 
 ## 7. 관측성
 
-`core-telemetry`가 `tracing` 구독자를 설정한다. 지금은 표준 오류로만 출력하며 모든 출력은 `MaskingWriter`를 거친다(홈 경로·사용자 이름 마스킹). 오류 값과 오류 코드만 기록하고 실습 입력·레슨 본문은 기록하지 않는다. 세션별 span, 로그 파일·로테이션, 사용자 내보내기는 Phase 7에서 구현(내보내기도 같은 마스킹). 텔레메트리 없음(확정).
+`core-telemetry`가 `tracing` 구독자를 설정한다. 표준 오류와 앱 데이터 폴더의 `logs/hood.log`(1MiB에서 `hood.log.1`로 회전)에 쓰며 모든 출력은 `MaskingWriter`를 거친다(홈 경로·사용자 이름 마스킹). 오류 값과 오류 코드만 기록하고 실습 입력·레슨 본문은 기록하지 않는다. 설정 화면은 로그 폴더 경로만 보여 준다(여는 기능은 권한이 늘어 두지 않는다). 세션별 span, 사용자 내보내기는 Phase 7에서 구현(내보내기도 같은 마스킹). 텔레메트리 없음(확정).
 
 ## 8. 진행 데이터
 
-SQLite 로컬 저장(앱 데이터 폴더, `PRAGMA user_version` 마이그레이션). 내보내기는 앱 데이터 폴더의 `exports/`에 쓰므로 추가 Tauri 권한이 없다. JSON 내보내기와 전체 초기화(2단계 확인) 제공, 별도 백업 없음. 초기화는 데이터 삭제이므로 UI에서 명시 확인 필수.
+SQLite 로컬 저장(앱 데이터 폴더, `PRAGMA user_version` 마이그레이션). 내보내기는 앱 데이터 폴더의 `exports/`에 쓰므로 추가 Tauri 권한이 없다. JSON 내보내기·가져오기(파일 내용만 IPC로 전달, 확인 후 덮어쓰기)와 전체 초기화(2단계 확인) 제공, 자동 백업 없음. 손상된 DB는 `hood.db.broken-<시각>`으로 옮기고 새로 시작하며, 더 새 스키마나 열 수 없는 DB는 건드리지 않고 안내 화면을 띄운다. 사용자 기록을 DROP·DELETE하는 마이그레이션은 금지. 초기화는 데이터 삭제이므로 UI에서 명시 확인 필수.
 
 ## 9. 실습 엔진 구현 현황 (ADR 0002)
 

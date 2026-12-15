@@ -1,9 +1,9 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { DevTools } from "@/components/DevTools";
 import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
-import { exportProgress, resetAll } from "@/lib/api";
+import { exportProgress, getLogDir, importProgress, resetAll } from "@/lib/api";
 import { useInstallUpdate, useUpdate } from "@/lib/update";
 
 function ResetAll() {
@@ -62,6 +62,78 @@ function ResetAll() {
   );
 }
 
+/** Rust의 상한과 같다. 큰 파일은 읽기 전에 거른다. */
+const MAX_IMPORT = 1024 * 1024;
+
+function Import() {
+  const client = useQueryClient();
+  const input = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const load = useMutation({
+    mutationFn: async (f: File) => {
+      if (f.size > MAX_IMPORT) throw "import_invalid";
+      await importProgress(await f.text());
+    },
+    onSuccess: () => client.invalidateQueries(),
+    onSettled: () => setFile(null),
+  });
+  const error =
+    load.error === ("import_invalid" as unknown)
+      ? ko.settings.importInvalid
+      : load.error === ("import_version" as unknown)
+        ? ko.settings.importVersion
+        : ko.settings.importError;
+
+  return (
+    <div className="mt-2">
+      <input
+        ref={input}
+        type="file"
+        accept=".json,application/json"
+        data-testid="import-file"
+        className="hidden"
+        onChange={(e) => {
+          load.reset();
+          setFile(e.target.files?.[0] ?? null);
+          // 같은 파일을 다시 골라도 change가 나게 한다.
+          e.target.value = "";
+        }}
+      />
+      <Button variant="outline" onClick={() => input.current?.click()}>
+        {ko.settings.import}
+      </Button>
+      {file && (
+        <div
+          role="group"
+          aria-label={ko.settings.import}
+          className="mt-2 rounded-md border border-danger p-3"
+          onKeyDown={(e) => e.key === "Escape" && setFile(null)}
+        >
+          <p className="mb-2 break-all">{ko.settings.importConfirm(file.name)}</p>
+          <div className="flex gap-2">
+            <Button variant="ghost" autoFocus onClick={() => setFile(null)}>
+              {ko.reset.cancel}
+            </Button>
+            <Button onClick={() => load.mutate(file)} disabled={load.isPending}>
+              {ko.settings.importDo}
+            </Button>
+          </div>
+        </div>
+      )}
+      {load.isSuccess && (
+        <p role="status" className="mt-2">
+          {ko.settings.imported}
+        </p>
+      )}
+      {load.isError && (
+        <p role="alert" className="mt-2 text-danger">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function Updates() {
   const { data: version, isError, isFetching, refetch } = useUpdate();
   const { install, busy, failed } = useInstallUpdate();
@@ -111,6 +183,7 @@ function Updates() {
 
 export function Settings() {
   const exporting = useMutation({ mutationFn: exportProgress });
+  const logDir = useQuery({ queryKey: ["log_dir"], queryFn: getLogDir });
 
   return (
     <section className="max-w-md">
@@ -131,9 +204,23 @@ export function Settings() {
             {ko.settings.exportError}
           </p>
         )}
+        <Import />
+        {logDir.data && (
+          <p className="mt-2 break-all text-muted select-text">
+            {ko.settings.logDir} <code>{logDir.data}</code>
+          </p>
+        )}
         <ResetAll />
       </fieldset>
       <Updates />
+      <fieldset className="mb-4 rounded-md border border-border bg-panel p-4 break-keep">
+        <legend className="px-1 text-muted">{ko.about.legend}</legend>
+        <p className="mb-2">{ko.legal}</p>
+        <p>{ko.about.report}</p>
+        <p className="break-all select-text">
+          <code>{ko.about.issuesUrl}</code>
+        </p>
+      </fieldset>
       {import.meta.env.DEV && <DevTools />}
     </section>
   );

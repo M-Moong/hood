@@ -7,7 +7,6 @@ mod update;
 use tauri::Manager;
 
 pub fn run() {
-    core_telemetry::init();
     let builder = tauri::Builder::default();
     #[cfg(feature = "e2e")]
     let builder = builder.plugin(tauri_plugin_wdio_webdriver::init());
@@ -22,9 +21,15 @@ pub fn run() {
             let data_dir = std::path::PathBuf::from(
                 std::env::var_os("HOOD_E2E_DATA_DIR").ok_or("HOOD_E2E_DATA_DIR 필요(e2e 빌드)")?,
             );
+            let log_dir = data_dir.join("logs");
+            core_telemetry::init(&log_dir);
+            tracing::info!(version = env!("CARGO_PKG_VERSION"), "앱 시작");
+            let (store, notice) = commands::open_store(&data_dir.join("hood.db"))?;
             app.manage(commands::AppState {
-                store: core_progress::Store::open(&data_dir.join("hood.db"))?.into(),
+                store: store.into(),
                 export_dir: data_dir.join("exports"),
+                log_dir,
+                notice,
             });
             app.manage(mission_commands::MissionState::new(
                 core_content::bundled_tracks()?,
@@ -45,6 +50,9 @@ pub fn run() {
             commands::get_settings,
             commands::set_settings,
             commands::export_progress,
+            commands::import_progress,
+            commands::startup_notice,
+            commands::log_dir,
             commands::reset_all,
             mission_commands::get_missions,
             mission_commands::mark_intro_seen,

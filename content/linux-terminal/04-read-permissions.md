@@ -35,8 +35,12 @@ drwxr-xr-x 2 student student 4096 Dec  1 10:00 practice
 ## 권한이 없으면
 
 ```bash
-$ cat /etc/shadow
-cat: /etc/shadow: Permission denied
+$ ls -l master.key
+-rw------- 1 root student 14 Dec  1 10:00 master.key
+$ cat master.key
+cat: master.key: Permission denied
 ```
+
+`master.key`는 주인인 `root`만 읽을 수 있어 `student`는 거절당합니다.
 
 `Permission denied`는 고장이 아니라 보호 장치가 제대로 동작한 것입니다.

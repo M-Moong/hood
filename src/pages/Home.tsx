@@ -51,6 +51,7 @@ function Intro({ data }: { data: Overview }) {
           <p key={line}>{line}</p>
         ))}
       </div>
+      <p className="text-muted break-keep">{ko.legal}</p>
       <div className="flex flex-wrap gap-3">
         {first && (
           <Button size="lg" autoFocus onClick={() => go.mutate({ missionId: first.id })}>

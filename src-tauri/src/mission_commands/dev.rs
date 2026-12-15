@@ -78,6 +78,8 @@ mod tests {
                 .unwrap()
                 .into(),
             export_dir: dir.join("exports"),
+            log_dir: Default::default(),
+            notice: None,
         };
         let missions = MissionState::new(
             core_content::bundled_tracks().unwrap(),

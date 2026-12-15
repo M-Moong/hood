@@ -11,9 +11,11 @@ minutes: 10
 대상(`u` 소유자, `g` 그룹, `o` 그 외, `a` 모두)에 `+`로 더하고 `-`로 뺍니다.
 
 ```bash
-$ chmod u+x hello.sh     # 소유자에게 실행 권한 추가
-$ chmod o-r notes.txt    # 그 외 사용자의 읽기 권한 제거
+$ chmod u+x hello.sh
+$ chmod o-r notes.txt
 ```
+
+첫 줄은 소유자에게 실행 권한을 더하고, 둘째 줄은 그 외 사용자의 읽기 권한을 뺍니다.
 
 ## 숫자 방식
 
@@ -24,9 +26,11 @@ $ chmod o-r notes.txt    # 그 외 사용자의 읽기 권한 제거
 ```
 
 ```bash
-$ chmod 600 secret.txt   # 소유자만 읽기·쓰기
-$ chmod 755 hello.sh     # 소유자는 전부, 나머지는 읽기·실행
+$ chmod 600 secret.txt
+$ chmod 755 hello.sh
 ```
+
+`600`은 소유자만 읽고 쓰기, `755`는 소유자는 전부에 나머지는 읽기·실행입니다.
 
 ## 보안 습관
 
