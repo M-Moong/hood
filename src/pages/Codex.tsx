@@ -66,7 +66,7 @@ export function Codex() {
         key={selected?.card.id}
         aria-label={ko.codex.reader}
         tabIndex={0}
-        className="w-[clamp(19rem,38%,30rem)] shrink-0 overflow-y-auto border-l border-border bg-panel p-6 focus-visible:-outline-offset-2"
+        className="w-[clamp(19rem,43%,34rem)] shrink-0 overflow-y-auto border-l border-border bg-panel p-6 focus-visible:-outline-offset-2"
       >
         {selected ? (
           <Reader entry={selected} />
@@ -134,7 +134,7 @@ function Reader({ entry: { card, mission, stage } }: { entry: Entry }) {
       <Markdown>{card.body}</Markdown>
       {card.more && (
         <div className="border-t border-border pt-4">
-          <Markdown>{card.more}</Markdown>
+          <Markdown scrollCode>{card.more}</Markdown>
         </div>
       )}
       <Button asChild variant="outline" className="mt-2 justify-self-start">

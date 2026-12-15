@@ -516,6 +516,22 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
         assert!(cards.iter().all(|c| c.figure.len() >= 2));
     }
 
+    /// 도감은 긴 본문을 바로 펼치므로, 두 카드가 같은 본문을 쓰면 한쪽은 주제와 어긋난다.
+    #[test]
+    fn bundled_cards_do_not_share_long_bodies() {
+        let tracks = bundled_tracks().unwrap();
+        let mut seen = HashSet::new();
+        for card in tracks
+            .iter()
+            .flat_map(|t| &t.missions)
+            .flat_map(|m| &m.cards)
+        {
+            if let Some(body) = &card.more {
+                assert!(seen.insert(body), "{}: 다른 카드와 같은 본문", card.id);
+            }
+        }
+    }
+
     /// 정답 힌트를 차례로 치면 모든 번들 미션이 끝나고, 시작하자마자 달성되는 목표는 없다.
     #[test]
     fn every_bundled_mission_is_solved_by_its_answers() {

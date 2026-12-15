@@ -46,7 +46,12 @@ async function resize(width: number, height: number) {
 /** 가로로 넘친 도감 칸·카드와, 높이가 서로 다른 카드. */
 const layout = () =>
   browser.execute(() => {
-    const boxes = [...document.querySelectorAll<HTMLElement>("main aside, main aside *, main ul")];
+    // 코드 블록(pre)은 좁으면 가로로 스크롤해도 된다.
+    const boxes = [
+      ...document.querySelectorAll<HTMLElement>(
+        "main aside, main aside *:not(pre, pre *), main ul",
+      ),
+    ];
     const tiles = [...document.querySelectorAll<HTMLElement>("main section li > *")];
     return {
       wide: boxes
@@ -137,6 +142,56 @@ describe("개념 도감", () => {
       expect([name, m.wide, m.cut, m.heights.length, m.page]).toEqual([name, [], [], 1, 0]);
       await shot(name);
       await zoom("0");
+    }
+  });
+
+  it("1280x800에서 ls -l 예시는 한 줄에 한 파일이고, 좁으면 코드 블록만 스크롤한다", async () => {
+    await resize(1280, 828);
+    await browser.pause(1200); // 배율 토스트가 사라질 때까지.
+    // [카드 순번, 파일 이름]: 권한 읽기, chmod, /var/log.
+    for (const [index, name] of [
+      [4, "permission-letters"],
+      [5, "chmod-numbers"],
+      [10, "log-folder"],
+    ] as const) {
+      await (await $$("main section button").getElements())[index]!.click();
+      const overflow = await browser.execute(() =>
+        [...document.querySelectorAll("main aside pre")]
+          .filter((pre) => /^-[r-]/m.test(pre.textContent ?? ""))
+          .map((pre) => pre.scrollWidth - pre.clientWidth),
+      );
+      expect(overflow.length).toBeGreaterThan(0);
+      expect(Math.max(...overflow)).toBeLessThanOrEqual(0);
+      await browser.execute(() =>
+        document.querySelector("main aside pre")!.scrollIntoView({ block: "center" }),
+      );
+      await shot(`codex-ls-${name}`);
+    }
+    await resize(1100, 628);
+    for (let i = 0; i < 5; i++) await zoom("+");
+    const scrolled = await browser.execute(() => {
+      const pre = [...document.querySelectorAll<HTMLElement>("main aside pre")].find((el) =>
+        /^-r/m.test(el.textContent ?? ""),
+      )!;
+      pre.focus();
+      pre.scrollLeft = 40;
+      return [document.activeElement === pre, pre.scrollLeft];
+    });
+    expect(scrolled).toEqual([true, 40]);
+    await zoom("0");
+  });
+
+  it("같이 쓰던 본문을 나눈 카드는 자기 주제로 시작한다", async () => {
+    await resize(1280, 828);
+    for (const [index, heading, name] of [
+      [3, "파일 하나 지우기", "rm-no-undo"],
+      [2, "만들기", "make-and-move"],
+      [17, "같은 IP를 두 파일에서 찾기", "log-join"],
+    ] as const) {
+      const tiles = await $$("main section button").getElements();
+      await tiles[index]!.click();
+      await expect($("aside").$(`h2=${heading}`)).toBeExisting();
+      await shot(`codex-card-${name}`);
     }
   });
 

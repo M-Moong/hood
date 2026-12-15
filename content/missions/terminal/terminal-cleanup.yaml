@@ -92,4 +92,4 @@ cards:
     body: |
       `rm`으로 지운 파일은 되살릴 수 없다. 먼저 `ls`로 확인하고,
       `rm -r`(폴더 통째로)은 특히 조심한다.
-    more: files-basics
+    more: files-remove

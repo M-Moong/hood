@@ -214,4 +214,4 @@ cards:
     body: |
       같은 IP를 여러 로그에서 찾아 **시간 순서**로 늘어놓는다.
       웹 기록 끝의 `200`은 성공, `403`은 거절, `404`는 없음.
-    more: log-brute-force
+    more: log-join-records

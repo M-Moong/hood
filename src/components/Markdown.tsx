@@ -6,11 +6,17 @@ const components: Components = {
   img: ({ alt }) => <span>{alt}</span>,
 };
 
-/** 원시 HTML은 렌더링하지 않는다(rehype-raw 없음, skipHtml). */
-export function Markdown({ children }: { children: string }) {
+// 가로로 스크롤하는 코드 블록은 키보드로 잡을 수 있어야 한다.
+const scrolling: Components = {
+  ...components,
+  pre: ({ children }) => <pre tabIndex={0}>{children}</pre>,
+};
+
+/** 원시 HTML은 렌더링하지 않는다(rehype-raw 없음, skipHtml). scrollCode: 코드 줄을 바꾸지 않는다. */
+export function Markdown({ children, scrollCode }: { children: string; scrollCode?: boolean }) {
   return (
-    <div className="markdown">
-      <ReactMarkdown skipHtml components={components}>
+    <div className={scrollCode ? "markdown scroll-code" : "markdown"}>
+      <ReactMarkdown skipHtml components={scrollCode ? scrolling : components}>
         {children}
       </ReactMarkdown>
     </div>

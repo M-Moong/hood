@@ -311,6 +311,14 @@ main:has(> div > [data-fill]) {
     padding: 0;
     font-size: inherit;
   }
+  /* 도감 본문: ls -l 같은 열이 깨지지 않게 줄을 바꾸지 않고, 좁으면 코드 블록만 가로로 스크롤한다. */
+  &.scroll-code pre {
+    white-space: pre;
+    overflow-wrap: normal;
+    overflow-x: auto;
+    padding-inline: 0.75rem;
+    font-size: 0.75rem;
+  }
   /* 핵심 요약 상자 */
   blockquote {
     background: var(--panel);
