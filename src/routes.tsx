@@ -2,7 +2,6 @@ import { Navigate, type RouteObject } from "react-router";
 import { Layout } from "./components/Layout";
 import { RouteError } from "./components/RouteError";
 import { Codex } from "./pages/Codex";
-import { Home } from "./pages/Home";
 import { Missions } from "./pages/Missions";
 import { Settings } from "./pages/Settings";
 
@@ -11,7 +10,7 @@ export const routes: RouteObject[] = [
     element: <Layout />,
     errorElement: <RouteError />,
     children: [
-      { index: true, element: <Home /> },
+      { index: true, element: <Navigate to="/missions" replace /> },
       { path: "missions", element: <Missions /> },
       // xterm.js가 커서 미션 화면에 들어갈 때 불러온다.
       {

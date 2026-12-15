@@ -24,7 +24,7 @@ async function progress(ids: string[]) {
     missions: ids.map((missionId, i) => ({ missionId, at: i + 1, assisted: false })).reverse(),
     settings: { zoom: 100, progressView: "cards" },
   });
-  await go("홈");
+  await go("미션");
   await browser.execute(
     (c) =>
       (

@@ -32,7 +32,7 @@ describe("시작 연출과 이어하기", () => {
   it("다시 들어오면 연출 없이 내역이 남고, 처음부터 다시 하면 지워진다", async () => {
     await run("mkdir keepme");
     await run("ls");
-    await go("홈");
+    await go("설정");
     await open();
     await terminalReady();
     expect(await text()).toContain("mkdir keepme");

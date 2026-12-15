@@ -21,7 +21,7 @@ const version = /^version = "(.+)"$/m.exec(
 describe("첫 실행", () => {
   before(skipPluginWait);
 
-  it("홈에 HoodMan 소개와 앱 버전이 보인다", async () => {
+  it("첫 화면인 미션에 HoodMan 소개와 앱 버전이 보인다", async () => {
     await expect($("button=첫 미션 시작")).toBeDisplayed();
     await expect($('[data-testid="app-info"]')).toHaveText(`Hoodv${version}`);
     await shot("home-first-run");
@@ -70,7 +70,7 @@ describe("첫 실행", () => {
   });
 
   it("다음 미션에 입력해 두고 앱을 끈다(2번에서 복원 확인)", async () => {
-    await go("홈");
+    await go("미션");
     await $("a=이어하기").click();
     await terminalReady();
     await run("echo resume-check");

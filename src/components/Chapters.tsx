@@ -3,7 +3,6 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { Link } from "react-router";
 import { BossBlock, BossNode } from "@/components/Boss";
 import { ProgressBar } from "@/components/ProgressBar";
-import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
 import type { Mission, Overview, Track } from "@/lib/api";
 import { useJustCleared } from "@/lib/justCleared";
@@ -351,8 +350,6 @@ export function ChapterPath({ data }: { data: Overview }) {
   const next = nextMission(data);
   const main = next?.track ?? data.tracks.find((t) => t.missions.length > 0);
   const state = main && chapter(main, data);
-  const current = state?.current;
-  const stage = current && state.stages.indexOf(current) + 1;
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
@@ -361,27 +358,9 @@ export function ChapterPath({ data }: { data: Overview }) {
           aria-label={main.title}
           className="rounded-md border border-t-3 border-border border-t-accent bg-panel px-6 py-5"
         >
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h2 className="text-secondary">
-                {ko.chapter.label(data.tracks.indexOf(main) + 1)} · {main.title}
-              </h2>
-              {current && (
-                <>
-                  <p className="mt-2 font-semibold text-accent-hover">
-                    {stage ? ko.mission.stage(stage) : ko.mission.boss}
-                  </p>
-                  <p className="text-[1.625rem] leading-tight font-bold">{current.title}</p>
-                  <p className="text-muted">{ko.common.minutes(current.minutes)}</p>
-                </>
-              )}
-            </div>
-            {current && (
-              <Button asChild size="lg">
-                <Link to={`/missions/${current.id}`}>{ko.home.resume}</Link>
-              </Button>
-            )}
-          </div>
+          <h2 className="text-secondary">
+            {ko.chapter.label(data.tracks.indexOf(main) + 1)} · {main.title}
+          </h2>
           <div className="mt-4 mb-1.5 flex justify-between gap-3 text-secondary">
             <p>{main.description}</p>
             <span className="shrink-0">{ko.track.count(state.done, state.total)}</span>
