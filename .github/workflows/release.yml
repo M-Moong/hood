@@ -2,8 +2,9 @@ name: Release
 
 # main에 push하면 Cargo.toml 버전의 게시된 릴리스가 없을 때만: 검사 · 빌드 · 태그 vX.Y.Z · GitHub Release
 # (설치 파일 .dmg·.exe만, 노트는 CHANGELOG.md) · 앱 업데이트 파일은 GitHub Pages. 하나라도 실패하면 아무것도 게시하지 않는다.
-# 수동 실행은 빌드만 하고 파일을 run에 첨부한다. 코드 서명(Apple·Windows)은 하지 않고,
-# 업데이트 파일만 TAURI_SIGNING_PRIVATE_KEY로 서명한다(공개키는 tauri.conf.json).
+# 수동 실행은 빌드만 하고 파일을 run에 첨부한다. 유료 코드 서명·공증(Apple·Windows)은 하지 않는다. macOS는
+# ad-hoc 서명(tauri.conf.json signingIdentity "-")만 하고, 업데이트 파일은 TAURI_SIGNING_PRIVATE_KEY로 서명한다
+# (공개키는 tauri.conf.json).
 on:
   push:
     branches: [main]
@@ -84,6 +85,8 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      # 번들 서명이 깨지면 내려받은 맥에서 "손상되었기 때문에 열 수 없습니다"가 뜬다.
+      - run: codesign --verify --deep --strict --verbose=2 target/release/bundle/macos/Hood.app
       # 한 폴더로 모은다: release job은 installers/* 를 읽는다.
       - run: |
           mkdir release-files
@@ -115,6 +118,8 @@ jobs:
           package-manager-cache: false
       - run: pnpm install --frozen-lockfile
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: pnpm test
+      - run: cargo test --locked --workspace
       - run: pnpm tauri build --bundles nsis -- --locked
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -173,6 +178,7 @@ jobs:
       - name: Publish the release
         run: |
           awk -v h="## [${TAG#v}]" 'index($0, h) == 1 {f = 1; next} /^## \[/ {f = 0} f' CHANGELOG.md > notes.md
+          printf '\n**설치 방법(처음 열 때 경고 넘기기):** https://github.com/%s/blob/%s/docs/install.md\n' "$GITHUB_REPOSITORY" "$TAG" >> notes.md
           draft="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || true)"
           [ "$draft" != false ] || { echo "$TAG is already published"; exit 1; }
           if [ "$draft" = true ]; then
@@ -181,7 +187,7 @@ jobs:
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG"
           fi
-          # shortcut: v0.1.0 앱이 Release의 latest.json을 읽어서 다음 릴리스 한 번만 첨부, 그 릴리스 뒤에 이 줄을 지운다
+          # v0.1.0 앱은 Release의 latest.json만 읽는다. 첨부를 빼면 0.1.0에 머문 사용자는 업데이트를 못 받으므로 계속 첨부한다.
           gh release create "$TAG" installers/*.dmg installers/*.exe pages/latest.json --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --latest --title "Hood $TAG" --notes-file notes.md
         env:
@@ -214,3 +220,31 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # 앱이 읽는 두 주소의 latest.json이 이번 버전이고 내려받을 파일이 있는지 확인한다.
+  verify:
+    needs: [version, pages]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check latest.json
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          check() {
+            json="$(curl -fsSL "$1")" || return 1
+            [ "v$(jq -r .version <<<"$json")" = "$TAG" ] || return 1
+            for file in $(jq -r '.platforms[].url' <<<"$json"); do
+              curl -fsSIL -o /dev/null "$file" || return 1
+            done
+          }
+          for url in https://m-moong.github.io/hood/latest.json \
+            "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/latest.json"; do
+            # Pages CDN이 이전 응답을 최대 10분 캐시한다.
+            ok=
+            for _ in $(seq 40); do
+              if check "$url"; then ok=1; break; fi
+              sleep 20
+            done
+            [ -n "$ok" ] || { echo "$url 이 $TAG 를 가리키지 않거나 파일이 없습니다."; exit 1; }
+            echo "$url OK"
+          done

@@ -40,7 +40,7 @@ describe("반응형·한글 폭·화면 검수", () => {
   it("사이드바 아이콘·라벨·로고·버전이 레일 가로 정중앙에 있다", async () => {
     for (const [width, height, name] of [
       [1920, 1108, "home-1920"],
-      [1100, 748, "home-min"],
+      [1100, 628, "home-min"],
     ] as const) {
       await resize(width, height);
       await go("홈");
@@ -72,7 +72,7 @@ describe("반응형·한글 폭·화면 검수", () => {
     for (const [width, height, name] of [
       [1920, 1108, "mission-1920"], // 높이는 macOS 제목 표시줄 28 포함
       [1440, 900, "mission-1440"],
-      [1100, 748, "mission-min"], // 최소 창 1100×720
+      [1100, 628, "mission-min"], // 최소 창 1100×600
       [1024, 768, "mission-1024"],
       [760, 720, "mission-760"],
       [640, 480, "mission-640"],
