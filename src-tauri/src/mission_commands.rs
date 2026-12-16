@@ -106,11 +106,23 @@ fn code(e: EnvError) -> String {
     e.code().to_string()
 }
 
-/// 클리어 화면의 "내가 친 명령"에 실패한 줄, 빈 줄, `clear`는 빼고 담는다.
-fn note_used(used: &mut Vec<String>, line: &str, failed: bool, clear: bool) {
-    if !failed && !clear && !line.trim().is_empty() {
+/// 클리어 화면의 "내가 친 명령": 성공한 명령이 하나라도 있는 줄. `clear`만 친 줄은 뺀다.
+/// `a && b`처럼 일부만 성공한 줄도 목표를 채웠을 수 있어 남긴다.
+fn note_used(
+    env: &mut LabEnv,
+    session: &str,
+    used: &mut Vec<String>,
+    line: &str,
+) -> Result<(), String> {
+    if env
+        .shell(session)
+        .map_err(code)?
+        .ran()
+        .any(|name| name != "clear")
+    {
         used.push(line.trim().to_string());
     }
+    Ok(())
 }
 
 /// 목표별 정답 명령을 순서대로, 겹치는 줄 없이. 보스는 정답이 없어 비어 있다.
@@ -393,7 +405,7 @@ fn start(
         };
         done = r.goals;
         stale |= r.failed && line.contains("student");
-        note_used(&mut used, line, r.failed, r.clear);
+        note_used(&mut inner.env, &session, &mut used, line)?;
         log.push(LogEntry {
             prompt: std::mem::replace(&mut prompt, r.prompt),
             line: line.clone(),
@@ -456,7 +468,7 @@ fn input(
     let r = inner.env.input(session, line).map_err(code)?;
     let Inner { env, run } = &mut *inner;
     let run = run_of(run, session)?;
-    note_used(&mut run.used, line, r.failed, r.clear);
+    note_used(env, session, &mut run.used, line)?;
     let m = missions.mission(&run.mission)?;
     if m.placement {
         let mut game_over = false;
@@ -741,7 +753,10 @@ mod tests {
         let s = start(&app, &ms, FIRST).unwrap();
         let r = input(&app, &ms, &s.session, "whoami && ls; cat welcome.txt").unwrap();
         assert!(r.done.iter().all(|&d| d));
-        assert_eq!(r.result.unwrap().commands, ["whoami", "ls", "cat"]);
+        assert_eq!(
+            r.result.unwrap().commands,
+            ["whoami && ls; cat welcome.txt"]
+        );
 
         // 앞이 실패하면 뒤는 실행되지 않아 목표로 치지 않는다.
         let s = start(&app, &ms, FIRST).unwrap();
