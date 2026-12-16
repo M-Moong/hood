@@ -127,10 +127,11 @@ function ChapterCard({
   return (
     <section
       aria-label={track.title}
-      className="grid h-[100cqh] min-h-96 w-full max-w-96 grid-rows-subgrid gap-y-0 rounded-md border border-t-3 border-border border-t-accent bg-panel p-3 [grid-row:span_2]"
+      className="grid w-full max-w-96 grid-rows-subgrid gap-y-0 rounded-md border border-t-3 border-border border-t-accent bg-panel p-3 [grid-row:span_2] after:pointer-events-none after:col-start-1 after:row-start-1 after:row-span-2 after:h-[calc(max(100cqh,24rem)-1.5rem-4px)] after:content-['']"
     >
+      {/* subgrid는 height를 무시한다: 카드 높이는 ::after가 주고, 둘째 줄은 contain:size로 목록 길이를 빼서 목록이 스크롤한다. */}
       {/* 윗줄은 같은 줄 카드끼리 높이를 맞춘다(subgrid): 설명이 두 줄인 카드가 있으면 막대가 함께 내려간다. */}
-      <div className="pb-2">
+      <div className="col-start-1 row-start-1 pb-2">
         <p className="text-[0.6875rem] font-semibold tracking-widest text-muted">
           {ko.chapter.label(n)}
         </p>
@@ -140,7 +141,7 @@ function ChapterCard({
         </div>
         <p className="text-secondary break-keep">{track.description}</p>
       </div>
-      <div className="flex min-h-0 flex-col">
+      <div className="col-start-1 row-start-2 flex min-h-0 flex-col [contain:size]">
         <ProgressBar value={done} max={total} label={ko.track.progress(track.title)} />
         <ol
           ref={list}
@@ -233,7 +234,7 @@ export function ChapterCards({ data }: { data: Overview }) {
   return (
     // 카드 높이의 기준(cqh). 창이 좁아 줄이 바뀌면 이 안에서 스크롤한다.
     <div className="min-h-0 flex-1 overflow-y-auto [container-type:size]">
-      <div className="grid auto-rows-[auto_minmax(0,1fr)] grid-cols-[repeat(auto-fit,minmax(min(14.5rem,100%),1fr))] items-start gap-3">
+      <div className="grid auto-rows-[minmax(min-content,0px)_auto] grid-cols-[repeat(auto-fit,minmax(min(14.5rem,100%),1fr))] items-start gap-3">
         {data.tracks.map((track, i) =>
           track.missions.length > 0 ? (
             <ChapterCard key={track.id} track={track} data={data} n={i + 1} fresh={fresh} />

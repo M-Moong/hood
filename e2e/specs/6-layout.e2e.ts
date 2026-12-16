@@ -93,6 +93,44 @@ describe("반응형·한글 폭·화면 검수", () => {
     await zoom("0");
   });
 
+  it("창 높이가 남으면 열린 챕터 카드가 본문 영역 바닥까지 차고 보스 블록이 카드 바닥에 붙는다", async () => {
+    for (const [w, h, name] of [
+      [1280, 800, "chapter-full-1280x800"],
+      [1920, 1080, "chapter-full-1920x1080"],
+      [1100, 628, "chapter-full-1100x600"],
+    ] as const) {
+      await resize(w, h);
+      await go("미션");
+      const m = await browser.execute(() =>
+        [...document.querySelectorAll<HTMLElement>("section[aria-label]")]
+          .filter((c) => c.querySelector("progress"))
+          .map((c) => {
+            const card = c.getBoundingClientRect();
+            const body = c.parentElement!.parentElement!.getBoundingClientRect();
+            const boss = c.querySelector("ol")!.nextElementSibling!.getBoundingClientRect();
+            const desc = c.querySelector("h2")!.parentElement!.nextElementSibling!;
+            const gap =
+              c.querySelector("progress")!.getBoundingClientRect().top -
+              desc.getBoundingClientRect().bottom;
+            return { gap, card: card.bottom, body: body.bottom, boss: boss.bottom, h: card.height };
+          }),
+      );
+      // 진행 막대는 설명 바로 아래(겹치지도, 벌어지지도 않는다).
+      for (const c of m) {
+        expect(c.gap).toBeGreaterThan(0);
+        expect(c.gap).toBeLessThan(16);
+      }
+      if (h >= 700) {
+        for (const c of m) {
+          expect(c.card).toBeCloseTo(c.body, 0);
+          // 카드 테두리 1px + 안쪽 여백 12px 안쪽에 붙는다.
+          expect(c.boss).toBeCloseTo(c.card - 13, 0);
+        }
+      }
+      await shot(name);
+    }
+  });
+
   it("보기 전환 토글은 고른 쪽을 저장한다", async () => {
     await resize(1100, 628);
     await go("미션");
