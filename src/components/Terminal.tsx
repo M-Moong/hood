@@ -232,10 +232,10 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
   return (
     <div role="group" aria-label={label} className="relative h-full w-full bg-bg py-2 pr-1 pl-3">
       <div ref={host} className="h-full w-full overflow-hidden" />
-      {/* 오른쪽 아래: 왼쪽에서 시작하는 명령 줄을 가리지 않는다. */}
-      <div role="status" className="pointer-events-none absolute right-3 bottom-2 z-10 max-w-[80%]">
+      {/* 오른쪽 위: 왼쪽에서 시작하는 명령 줄을 가리지 않는다. */}
+      <div role="status" className="pointer-events-none absolute top-2 right-3 z-10 max-w-[80%]">
         {toast && (
-          <p className="m-0 rounded-md border border-border border-l-[3px] border-l-accent bg-panel px-3 py-2 text-primary">
+          <p className="m-0 rounded-md border border-border border-l-[3px] border-l-accent bg-panel px-3 py-2 text-lg text-primary">
             {toast.text}
           </p>
         )}
