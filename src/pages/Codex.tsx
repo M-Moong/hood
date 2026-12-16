@@ -117,7 +117,7 @@ function Tile({
 }) {
   if (at === undefined)
     return (
-      <div className="flex h-32 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-border px-2 text-center text-[0.75rem] break-keep text-muted">
+      <div className="flex h-32 flex-col justify-end gap-2 rounded-md bg-panel/50 px-3 pb-2 text-[0.75rem] break-keep text-muted">
         <Lock className="size-4" aria-hidden />
         {stage ? ko.codex.unlock(stage) : ko.codex.unlockBoss}
       </div>
@@ -132,14 +132,12 @@ function Tile({
         selected ? "border-accent bg-raised ring-1 ring-accent" : "border-border",
       )}
     >
-      <span className="flex h-14 shrink-0 items-center border-b border-border bg-bg px-3">
+      <span className="flex h-14 shrink-0 items-center px-3">
         <span className="line-clamp-2 text-[0.84375rem] leading-snug font-semibold break-keep">
           {card.title}
         </span>
       </span>{" "}
-      <code className="truncate px-3 pt-2.5 font-mono whitespace-pre text-danger">
-        {card.command}
-      </code>{" "}
+      <code className="truncate px-3 font-mono whitespace-pre text-danger">{card.command}</code>{" "}
       <span className="mt-auto px-3 pb-2 text-[0.75rem] text-muted">{stageName(stage)}</span>
     </button>
   );
@@ -148,15 +146,11 @@ function Tile({
 function Reader({ entry: { card, mission, stage } }: { entry: Entry }) {
   return (
     // 글 문단만 줄 길이를 제한한다. 조각 그림과 코드 블록은 칸 폭을 다 쓴다.
-    <article className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 [&_.markdown_:is(p,li:not(:has(pre)))]:max-w-[40rem]">
+    <article className="codex-reader grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 [&_.markdown_:is(p,li:not(:has(pre)))]:max-w-[40rem]">
       <h2 className="text-[1.3125rem] leading-snug font-semibold break-keep">{card.title}</h2>
       <Figure pieces={card.figure} />
       <Markdown>{card.body}</Markdown>
-      {card.more && (
-        <div className="border-t border-border pt-4">
-          <Markdown>{card.more}</Markdown>
-        </div>
-      )}
+      {card.more && <Markdown>{card.more}</Markdown>}
       <Button asChild variant="outline" className="mt-2 justify-self-start">
         <Link to={`/missions/${mission.id}`}>{ko.codex.replay(stage)}</Link>
       </Button>
