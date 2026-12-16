@@ -2,7 +2,7 @@
 use crate::Limits;
 use crate::cmds::write_errline;
 use crate::def::{Accounts, Check, LabDef, LabError, parse_mode};
-use crate::parse::{self, Redirect};
+use crate::parse::{self, Redirect, Stage};
 use crate::vfs::{self, Comps, Cred, Data, Vfs};
 
 /// 명령 한 줄의 결과.
@@ -27,6 +27,8 @@ pub struct Session {
     pub(crate) history: Vec<String>,
     /// 이번 줄에서 성공한 명령 (이름, 인자를 소문자로 이은 글).
     ran: Vec<(String, String)>,
+    /// `ran` 가운데 채점할 파이프라인이 시작하는 곳.
+    ran_from: usize,
     goals: Vec<(Check, bool)>,
     hints: Vec<String>,
     hints_shown: usize,
@@ -53,6 +55,7 @@ impl Session {
             limits,
             history: Vec::new(),
             ran: Vec::new(),
+            ran_from: 0,
             goals: def.goals.iter().map(|g| (g.check.clone(), false)).collect(),
             hints: def.hints.clone(),
             hints_shown: 0,
@@ -143,6 +146,7 @@ impl Session {
         self.history.push(line.to_string());
 
         self.ran.clear();
+        self.ran_from = 0;
         let (mut out, mut cut) = self.exec_line(line);
         cut |= out.text.len() > self.limits.max_output;
         truncate(&mut out.text, self.limits.max_output);
@@ -157,8 +161,8 @@ impl Session {
     /// 결과와 "출력이 한도를 넘어 잘렸는가".
     fn exec_line(&mut self, line: &str) -> (Output, bool) {
         let home = vfs::display(&self.home);
-        let stages = match parse::parse(line, &home) {
-            Ok(s) => s,
+        let pipelines = match parse::parse(line, &home) {
+            Ok(p) => p,
             Err(m) => {
                 return (
                     Output {
@@ -170,7 +174,10 @@ impl Session {
                 );
             }
         };
-        if stages.len() > self.limits.max_stages {
+        if pipelines
+            .iter()
+            .any(|p| p.stages.len() > self.limits.max_stages)
+        {
             let text = format!(
                 "파이프(|)는 {}개까지만 이을 수 있어요.\n",
                 self.limits.max_stages
@@ -182,19 +189,65 @@ impl Session {
             };
             return (out, false);
         }
+        let (mut all, mut cut, mut ok) = (Output::default(), false, true);
+        for p in &pipelines {
+            if p.and && !ok {
+                continue;
+            }
+            self.ran_from = self.ran.len();
+            let (out, succeeded, over) = self.pipeline(&p.stages);
+            ok = succeeded;
+            if out.clear {
+                all.text.clear();
+                all.clear = true;
+            }
+            all.text.push_str(&out.text);
+            all.failed |= out.failed;
+            cut |= over || all.text.len() > self.limits.max_output;
+            truncate(&mut all.text, self.limits.max_output);
+            // 한 줄씩 친 것과 같게, 명령마다 채점한다.
+            self.update_goals();
+        }
+        (all, cut)
+    }
+
+    /// (출력, 마지막 단계가 성공했는가, 잘렸는가)
+    fn pipeline(&mut self, stages: &[Stage]) -> (Output, bool, bool) {
         let (mut errs, mut clear, mut cut, mut data) =
             (String::new(), false, false, None::<String>);
-        let mut failed = false;
-        for stage in &stages {
-            let (name, args) = stage
-                .words
-                .split_first()
-                .expect("빈 단계는 파서가 거절한다");
+        let (mut failed, mut ok) = (false, true);
+        for stage in stages {
+            let words = match self.expand(stage) {
+                Ok(w) => w,
+                Err(e) => {
+                    errs.push_str(&e);
+                    (failed, ok) = (true, false);
+                    data = Some(String::new());
+                    continue;
+                }
+            };
+            let (name, args) = words.split_first().expect("빈 단계는 파서가 거절한다");
+            // 키보드로 내용을 받는 `cat > f`는 없다. 파일을 비우지 않고 방법을 알려 준다.
+            if let Some(rd) = &stage.redirect
+                && name == "cat"
+                && args.is_empty()
+                && data.is_none()
+            {
+                let op = if rd.append { ">>" } else { ">" };
+                errs.push_str(&format!(
+                    "cat: 키보드로 내용을 입력받는 기능은 없어요.\n  → 대신 이렇게 쓰세요: echo 글 {op} {}\n",
+                    rd.target
+                ));
+                (failed, ok) = (true, false);
+                data = Some(String::new());
+                continue;
+            }
             let r = self.exec(name, args, data.as_deref());
             errs.push_str(&r.err);
             clear |= r.clear;
-            failed |= r.code != 0;
-            if r.code == 0 {
+            ok = r.code == 0;
+            failed |= !ok;
+            if ok {
                 let args = args.join(" ").to_lowercase();
                 self.ran.push((name.clone(), args));
             }
@@ -205,7 +258,7 @@ impl Session {
             if let Some(rd) = &stage.redirect {
                 if let Err(e) = self.redirect(rd, &out) {
                     errs.push_str(&e);
-                    failed = true;
+                    (failed, ok) = (true, false);
                 }
                 out.clear();
             }
@@ -218,6 +271,7 @@ impl Session {
                 clear,
                 failed,
             },
+            ok,
             cut,
         )
     }
@@ -255,7 +309,7 @@ impl Session {
             }
             Check::FileText { path, equals } => node(path)
                 .is_some_and(|n| matches!(&n.data, Data::File(t) if t.trim() == equals.trim())),
-            Check::Ran { command, arg } => self.ran.iter().any(|(name, args)| {
+            Check::Ran { command, arg } => self.ran[self.ran_from..].iter().any(|(name, args)| {
                 command.as_ref().is_none_or(|c| c == name)
                     && arg
                         .as_ref()

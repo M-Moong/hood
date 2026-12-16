@@ -58,6 +58,7 @@ pub fn run() {
             mission_commands::mark_intro_seen,
             mission_commands::start_mission,
             mission_commands::mission_input,
+            mission_commands::mission_complete,
             mission_commands::mission_hint,
             mission_commands::reset_mission,
             mission_commands::stop_mission,

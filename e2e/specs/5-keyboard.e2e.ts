@@ -1,6 +1,6 @@
 import { $, browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
-import { go, skipPluginWait, terminalReady } from "../helpers";
+import { go, run, skipPluginWait, term, terminalReady } from "../helpers";
 
 const focused = () => browser.execute(() => document.activeElement?.textContent?.trim() ?? "");
 
@@ -28,6 +28,28 @@ describe("키보드만으로 조작", () => {
     await go("미션");
     await $('a[href="/missions/terminal-first-steps"]').click();
     await terminalReady();
+
+    // Tab은 파일 이름을 완성하고 포커스는 터미널에 남는다.
+    const inTerminal = () => browser.execute(() => !!document.activeElement?.closest(".xterm"));
+    await run("whoami");
+    await browser.execute(() => {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", "cat wel");
+      document
+        .querySelector(".xterm-helper-textarea")!
+        .dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true }));
+    });
+    await browser.keys([Key.Tab]);
+    await browser.waitUntil(async () => (await term().getText()).includes("welcome.txt"), {
+      timeoutMsg: "Tab이 파일 이름을 완성하지 않음",
+    });
+    expect(await inTerminal()).toBe(true);
+    // Esc로 터미널 밖으로 나간다.
+    await browser.keys([Key.Escape]);
+    expect(await inTerminal()).toBe(false);
+    await browser.execute(() =>
+      document.querySelector<HTMLElement>(".xterm-helper-textarea")!.focus(),
+    );
 
     // 터미널에 포커스가 있는 상태에서 Shift+Tab으로 나온다.
     for (let i = 0; i < 5 && !(await focused()).startsWith("다시하기"); i++)
