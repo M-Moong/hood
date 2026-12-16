@@ -144,6 +144,7 @@ pub(crate) fn lab() -> LabDef {
         check: Check::Event { name: name.into() },
     };
     LabDef {
+        http: Vec::new(),
         id: "w".into(),
         title: "T".into(),
         summary: "s".into(),

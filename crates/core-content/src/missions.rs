@@ -2,7 +2,9 @@
 //! 그리고 보스 공통 실패 멘트 `missions/fail-lines.yaml`.
 //! 미션에는 실행할 코드가 없고, 채점은 `core-lab-engine`의 `Check`만 쓴다 (ADR 0004).
 use crate::{ContentError, FILES, check_id, check_text, err, load, yaml};
-use core_lab_engine::{Check, FileDef, GoalDef, GroupDef, LabDef, LabSession, Limits, UserDef};
+use core_lab_engine::{
+    Check, FileDef, GoalDef, GroupDef, LabDef, LabSession, Limits, RouteDef, UserDef,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
@@ -44,6 +46,9 @@ pub struct Mission {
     users: Vec<UserDef>,
     #[serde(default)]
     files: Vec<FileDef>,
+    /// 흉내 낸 웹 서버의 응답표 (Web 트랙).
+    #[serde(default)]
+    http: Vec<RouteDef>,
     pub goals: Vec<MissionGoal>,
     #[serde(default)]
     mistakes: Vec<Mistake>,
@@ -150,6 +155,7 @@ impl Mission {
                 .collect(),
             hints: Vec::new(),
             web: None,
+            http: self.http.clone(),
         }
     }
 
@@ -470,7 +476,7 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
         let tracks = bundled_tracks().unwrap();
         let ids: Vec<_> = tracks.iter().map(|t| t.id.as_str()).collect();
         assert_eq!(ids, ["terminal", "logs", "web", "sqli"]);
-        assert!(tracks[2..].iter().all(|t| t.missions.is_empty()));
+        assert!(tracks[3].missions.is_empty());
         let terminal = &tracks[0].missions;
         assert_eq!(terminal.len(), 8);
         let (boss, stages) = terminal.split_last().unwrap();
@@ -497,6 +503,17 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
             .chain(log_boss.fail_lines.clone())
             .collect();
         assert_eq!(lines.len(), 60, "실패 멘트는 겹치지 않아야 한다");
+        let web = &tracks[2].missions;
+        assert_eq!(web.len(), 8);
+        let (web_boss, web_stages) = web.split_last().unwrap();
+        assert!(web_stages.iter().all(|m| !m.placement));
+        assert_eq!(web_boss.id, "web-webhood");
+        assert_eq!(web_boss.fail_lines.len(), 5);
+        let lines: HashSet<_> = lines
+            .into_iter()
+            .chain(web_boss.fail_lines.clone())
+            .collect();
+        assert_eq!(lines.len(), 65, "실패 멘트는 겹치지 않아야 한다");
         assert!(
             terminal
                 .iter()
@@ -512,7 +529,7 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
             .flat_map(|t| &t.missions)
             .flat_map(|m| &m.cards)
             .collect();
-        assert_eq!(cards.len(), 19);
+        assert_eq!(cards.len(), 29);
         assert!(cards.iter().all(|c| c.figure.len() >= 2));
     }
 
@@ -641,6 +658,60 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
         }
     }
 
+    #[test]
+    fn webhood_can_be_solved_and_the_admin_comment_is_a_decoy() {
+        let tracks = bundled_tracks().unwrap();
+        let boss = tracks[2].missions.last().unwrap();
+        let mut s = session(boss);
+        assert!(s.goals_now().iter().all(|g| !g));
+        assert!(s.run("curl webhood.lab/admin").text.contains("후훗"));
+        // 잡힌 요청의 User-Agent 없이는 뒷방이 열리지 않는다.
+        assert!(s.run("curl webhood.lab/spider-den").text.contains("닫혀"));
+        let agent = "-H 'User-Agent: EightLegs/8.0'";
+        let keeper = "-b 'den=a81f3c; role=keeper'";
+        assert!(
+            s.run(&format!(
+                "curl {agent} -b 'den=a81f3c; role=guest' webhood.lab/spider-den/ledger"
+            ))
+            .text
+            .contains("keeper")
+        );
+        for line in [
+            "cat case/letter.txt case/capture.txt".to_string(),
+            "curl webhood.lab/robots.txt".into(),
+            "curl -i webhood.lab/attic".into(),
+            "echo /spider-den > report/path.txt".into(),
+            "curl -I webhood.lab".into(),
+            "echo webd/0.9.1 > report/server.txt".into(),
+            format!("curl {agent} webhood.lab/spider-den"),
+            format!(
+                "curl -i {agent} -d 'id=weaver&pw=silk-road-88&gate=silk-gate' webhood.lab/spider-den/login"
+            ),
+            "echo a81f3c > report/den.txt".into(),
+            format!("curl {agent} {keeper} webhood.lab/spider-den/ledger"),
+            format!(
+                "curl {agent} {keeper} 'webhood.lab/spider-den/order?id=1337' > report/order.txt"
+            ),
+            "echo 198.51.100.87 > report/ip.txt".into(),
+            format!("curl -i {agent} {keeper} 'webhood.lab/spider-den/order?id=1337' | grep Query"),
+            "echo shipments > report/table.txt".into(),
+            "chmod 600 report/den.txt".into(),
+        ] {
+            assert!(!s.run(&line).failed, "{line}");
+            assert!(boss.kept_texts().all(|t| s.holds_text(t)), "{line}");
+        }
+        assert_eq!(s.goals_now(), [true; 7]);
+        for line in [
+            "rm case/letter.txt",
+            "curl webhood.lab > case/capture.txt",
+            "rm -r case",
+        ] {
+            let mut s = session(boss);
+            s.run(line);
+            assert!(!boss.kept_texts().all(|t| s.holds_text(t)), "{line}");
+        }
+    }
+
     /// 흔한 실수로 정한 입력은 새 환경에서 어떤 목표도 달성하지 않는다.
     #[test]
     fn bundled_mistakes_do_not_complete_goals() {
@@ -668,7 +739,7 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
     fn lesson_examples_match_the_simulator() {
         let courses = crate::bundled().unwrap();
         let tracks = bundled_tracks().unwrap();
-        for (course, track) in [("linux-terminal", 0), ("log-reading", 1)] {
+        for (course, track) in [("linux-terminal", 0), ("log-reading", 1), ("web-basics", 2)] {
             let course = courses.iter().find(|c| c.id == course).unwrap();
             for lesson in &course.lessons {
                 let linked: Vec<_> = tracks[track]

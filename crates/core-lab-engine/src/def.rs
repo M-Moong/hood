@@ -125,6 +125,9 @@ pub struct LabDef {
     /// 있으면 터미널이 아니라 가짜 웹 로그인 실습이다(위 터미널 항목은 비워 둔다).
     #[serde(default)]
     pub web: Option<crate::sqli::WebDef>,
+    /// 흉내 낸 웹 서버의 응답표. 있으면 터미널에서 `curl`을 쓸 수 있다.
+    #[serde(default)]
+    pub http: Vec<crate::http::RouteDef>,
 }
 
 pub(crate) fn parse_mode(s: &str) -> Option<u16> {
@@ -327,6 +330,7 @@ impl LabDef {
             return bad("터미널 실습이 아닙니다");
         }
         abs(&self.cwd)?;
+        crate::http::validate(&self.http)?;
         self.goals.iter().try_for_each(|g| g.check.validate())?;
         let mut uids = HashSet::new();
         let mut names = HashSet::new();

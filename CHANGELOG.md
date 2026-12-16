@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- CHAPTER 03 Web: 앱 안의 가짜 웹 서버에 `curl`로 요청을 보내며 상태 코드, 헤더, 숨겨진 경로, 폼, 쿠키, 서버 뒤의 DB를 익히는 STAGE 01~07과 보스 WEBHOOD.
 - Homebrew(`brew install --cask m-moong/hood/hood`)와 winget(`winget install M-Moong.Hood`, 첫 등록 승인 뒤)으로 설치할 수 있다.
 
 ### Fixed

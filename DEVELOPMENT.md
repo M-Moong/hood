@@ -87,6 +87,7 @@ pnpm check:no-e2e   # 기본 빌드에 WebDriver 플러그인·권한이 없는�
 
 ## 콘텐츠
 
+- 웹 미션: 미션 파일에 `http:` 응답표를 두면 그 미션의 터미널에 `curl`이 생긴다(`crates/core-lab-engine/src/http.rs`).
 - 트랙: `content/missions/tracks.yaml`(순서 = 목록 순서, `id` `title` `description`). 미션 파일이 없는 트랙은 "준비 중".
 - 미션: `content/missions/<트랙>/<id>.yaml`, 파일 이름이 진행도 키이므로 바꾸지 않는다. 필드: `title`, `order`, `placement`(보스), `minutes`, `briefing`(3줄 이하), `user` `cwd` `groups` `users` `files`, `goals`(2~4개, 각 `id` `text` `check` `hint{direction, command, answer[]}`), `mistakes`(`command`, `arg?`, `line`), `nudge`, `success{line, assisted, explain[3]}`, `cards`(1~2장, `id` `title` `body` `more?`=레슨 id). 보스(`placement: true`)는 `goals` 6~8개이고 `hint`·`mistakes`·`nudge`·`success.assisted`가 없으며, 대신 `fail_lines`(전용 실패 멘트), `keep`(처음 내용이 어느 파일에도 안 남으면 게임오버인 `files` 경로)을 둔다. 공통 실패 멘트는 `content/missions/fail-lines.yaml`, 보스 이름은 `ko.chapter.boss`. 보스 `check`는 "확인" 시점의 상태로 채점하므로 `ran`·`cwd`를 쓰지 않는다.
 - `hint.answer`를 차례로 치면 그 목표가 달성되어야 한다(테스트가 모든 번들 미션을 이렇게 푼다).

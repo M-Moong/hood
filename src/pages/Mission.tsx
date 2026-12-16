@@ -588,7 +588,10 @@ function MissionView({ missionId }: { missionId: string }) {
                     {ko.mission.commandList}
                   </summary>
                   <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 px-4 pb-3 text-[0.875rem]">
-                    {ko.mission.commandHelp.map(([cmd, desc]) => (
+                    {[
+                      ...(track?.id === "web" ? ko.mission.webCommandHelp : []),
+                      ...ko.mission.commandHelp,
+                    ].map(([cmd, desc]) => (
                       <Fragment key={cmd}>
                         <dt className="font-mono">{cmd}</dt>
                         <dd className="text-muted">{desc}</dd>

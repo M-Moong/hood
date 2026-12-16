@@ -1,0 +1,99 @@
+title: 가격은 누가 정하나
+order: 5
+minutes: 6
+briefing: |
+  주문 폼 /order를 받아 보면 손님 눈에 안 보이는 칸이 하나 있다. 그 값을 ~/price.txt에 적어라.
+  폼 값은 `-d '이름=값&이름=값'`으로 보낸다. 폼에 적힌 그대로 주문하고 응답을 ~/receipt.txt에 저장해라.
+  그다음… 후훗, 가격을 1로 바꿔 주문해 봐라. 영수증 코드는 ~/code.txt에.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+http:
+  - on: GET hood.lab/order
+    status: 200
+    body: |
+      <form action="/order" method="POST">
+        메뉴  <input name="menu" value="americano">
+        잔 수 <input name="count" value="2">
+        <input type="hidden" name="price" value="4500">
+        <button>주문</button>
+      </form>
+  - on: POST hood.lab/order
+    form: ["menu=americano", "count=2", "price=4500"]
+    status: 200
+    body: |
+      주문 완료: americano 2잔, 합계 9000원
+  - on: POST hood.lab/order
+    form: ["menu=americano", "count=2", "price=1"]
+    status: 200
+    body: |
+      주문 완료: americano 2잔, 합계 2원
+      영수증 코드: TRUST-NO-ONE
+  - on: POST hood.lab/order
+    status: 400
+    body: |
+      주문을 못 알아들었습니다. menu, count, price 세 칸을 & 로 이어 보내 주세요.
+      (연습 서버라 americano 2잔, price는 4500 또는 1만 받습니다)
+goals:
+  - id: price
+    text: "/order 폼에 숨은 price 칸의 값을 ~/price.txt에 적기"
+    check: { type: file_text, path: /home/rookie/price.txt, equals: "4500" }
+    hint:
+      direction: '폼도 페이지다. 받아서 `type="hidden"`인 줄의 value를 읽어라.'
+      command: "`curl hood.lab/order`로 보고 `echo 값 > 파일`로 적는다."
+      answer: ["curl hood.lab/order", "echo 4500 > ~/price.txt"]
+  - id: order
+    text: "폼에 적힌 값 그대로 /order에 POST로 주문하고, 응답을 ~/receipt.txt에 저장하기"
+    check:
+      type: file_text
+      path: /home/rookie/receipt.txt
+      equals: "주문 완료: americano 2잔, 합계 9000원"
+    hint:
+      direction: "주문 버튼이 하는 일을 네가 한다. input의 name과 value를 짝지어 세 쌍을 보내라."
+      command: "`curl -d '이름=값&이름=값&이름=값' 주소 > 파일` 꼴이다."
+      answer: ["curl -d 'menu=americano&count=2&price=4500' hood.lab/order > ~/receipt.txt"]
+  - id: trick
+    text: "price를 1로 바꿔 다시 주문하고, 영수증 코드를 ~/code.txt에 적기"
+    check: { type: file_text, path: /home/rookie/code.txt, equals: "TRUST-NO-ONE" }
+    hint:
+      direction: "숨은 칸은 눈에만 숨었다. 보내는 건 너고, 값을 정하는 것도 너다."
+      command: "방금 명령에서 `price=` 뒤만 바꾼다."
+      answer:
+        [
+          "curl -d 'menu=americano&count=2&price=1' hood.lab/order",
+          "echo TRUST-NO-ONE > ~/code.txt",
+        ]
+mistakes:
+  - { command: "echo", arg: "9000", line: "그건 두 잔 합계다. 물은 건 숨은 칸에 적힌 값이다." }
+  - {
+      command: "curl",
+      arg: "-XPOST",
+      line: "방식만 POST로 하면 빈손이다. `-d '이름=값'`을 주면 POST는 알아서 된다.",
+    }
+nudge: "커피 한 잔 주문하는 데 한나절인가. 힌트를 열어라."
+success:
+  line: "…크하하, 2원짜리 커피라. 손님 말을 믿은 가게의 최후다."
+  assisted: "주문까지 대신해 줬군. `-d`로 폼 값을 보낸다. 값은 보내는 쪽 마음이다."
+  explain:
+    - "폼의 버튼이 하는 일은 `이름=값`들을 모아 **POST** 요청의 본문에 싣는 것이다."
+    - "`curl -d`로 같은 본문을 보내면 서버는 브라우저와 구별하지 못한다."
+    - "`hidden`인 값도 바꿀 수 있다. 가격 같은 값은 서버가 직접 정해야 한다."
+cards:
+  - id: web-form-post
+    title: "폼과 POST"
+    command: "curl -d"
+    figure:
+      - { text: "curl -d", label: "본문에 담아 POST" }
+      - { text: "menu=americano", label: "이름=값" }
+      - { text: "&", label: "칸 사이" }
+      - { text: "price=1", label: "내가 바꾼 값", accent: true }
+      - { text: "hood.lab/order", label: "받는 주소" }
+    body: |
+      `GET`은 달라는 요청, `POST`는 값을 보내 처리시키는 요청.
+      브라우저에서 온 값은 **전부** 손님이 바꿀 수 있다. `hidden`도.
+    more: web-form-post

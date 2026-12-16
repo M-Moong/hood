@@ -1,0 +1,92 @@
+title: 세 자리 대답
+order: 2
+minutes: 5
+briefing: |
+  서버는 본문보다 먼저 세 자리 숫자로 대답한다. `-i`를 붙여야 보이지.
+  /staff와 /event의 상태 코드를 각각 ~/staff.txt, ~/event.txt에 적어라.
+  그리고 /coupon은 이사 갔다. 새 주소를 찾아가 쿠폰 번호를 ~/coupon.txt에 적어라.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+http:
+  - on: GET hood.lab/
+    status: 200
+    body: |
+      후드 카페입니다. /staff  /event  /coupon
+  - on: GET hood.lab/staff
+    status: 403
+    body: |
+      페이지를 보여 드릴 수 없습니다.
+  - on: GET hood.lab/event
+    status: 404
+    body: |
+      페이지를 보여 드릴 수 없습니다.
+  - on: GET hood.lab/coupon
+    status: 301
+    headers:
+      - "Location: http://hood.lab/winter/coupon"
+  - on: GET hood.lab/winter/coupon
+    status: 200
+    body: |
+      겨울 쿠폰 번호: SNOW-2612
+goals:
+  - id: staff
+    text: "/staff의 상태 코드(숫자 세 자리)를 ~/staff.txt에 적기"
+    check: { type: file_text, path: /home/rookie/staff.txt, equals: "403" }
+    hint:
+      direction: "그냥 받으면 본문만 온다. 응답의 첫 줄까지 달라고 해라. 숫자는 HTTP/1.1 바로 뒤다."
+      command: "`curl -i 주소`로 보고 `echo 숫자 > 파일`로 적는다."
+      answer: ["curl -i hood.lab/staff", "echo 403 > ~/staff.txt"]
+  - id: event
+    text: "/event의 상태 코드를 ~/event.txt에 적기"
+    check: { type: file_text, path: /home/rookie/event.txt, equals: "404" }
+    hint:
+      direction: "본문은 /staff와 똑같아 보인다. 속지 말고 첫 줄을 봐라."
+      command: "이번에도 `curl -i`다."
+      answer: ["curl -i hood.lab/event", "echo 404 > ~/event.txt"]
+  - id: coupon
+    text: "/coupon이 알려 주는 새 주소로 가서, 쿠폰 번호를 ~/coupon.txt에 적기"
+    check: { type: file_text, path: /home/rookie/coupon.txt, equals: "SNOW-2612" }
+    hint:
+      direction: "아무것도 안 나와도 대답은 왔다. `-i`로 보면 Location 줄에 새 주소가 적혀 있다."
+      command: "`curl -i hood.lab/coupon`으로 주소를 읽고, 그 주소를 다시 `curl`한다."
+      answer:
+        - "curl -i hood.lab/coupon"
+        - "curl hood.lab/winter/coupon"
+        - "echo SNOW-2612 > ~/coupon.txt"
+mistakes:
+  - {
+      command: "echo",
+      arg: "200",
+      line: "200은 '잘됐다'는 뜻이다. 그게 잘된 것처럼 보이더냐? `curl -i`로 직접 봐라.",
+    }
+  - {
+      command: "echo",
+      arg: "301",
+      line: "301은 '이사 갔다'는 뜻이다. 쿠폰 번호는 이사 간 집에 있다.",
+    }
+nudge: "세 자리 숫자 앞에서 굳었나? 힌트를 열어라."
+success:
+  line: "…후. 막힌 문, 없는 문, 이사 간 문을 구별하는군."
+  assisted: "숫자 세 개도 내가 읽어 줘야 하나. 200 됨, 301 이사, 403 금지, 404 없음."
+  explain:
+    - "`curl -i`는 본문 위에 **상태 코드**와 응답 헤더를 같이 보여 준다."
+    - "본문이 같아도 `403`은 있는데 안 주는 것이고 `404`는 없는 것이다."
+    - "`301`은 이사 갔다는 뜻이고, 새 주소는 `Location` 헤더에 적혀 온다."
+cards:
+  - id: web-status-codes
+    title: "상태 코드"
+    command: "curl -i"
+    figure:
+      - { text: "HTTP/1.1", label: "대화 규칙" }
+      - { text: "403", label: "결과 번호", accent: true }
+      - { text: "Forbidden", label: "번호의 이름" }
+    body: |
+      `200` 됨 · `301` `302` 다른 주소로 · `401` 누구세요 · `403` 안 됨 · `404` 없음.
+      `4`로 시작하면 요청 쪽, `5`로 시작하면 서버 쪽 문제.
+    more: web-status-codes

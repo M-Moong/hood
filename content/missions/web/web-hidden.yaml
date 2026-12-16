@@ -1,0 +1,98 @@
+title: 링크 없는 방
+order: 4
+minutes: 5
+briefing: |
+  링크가 없다고 페이지가 없는 건 아니다. 첫 페이지 속 개발자의 주석에서 시험 페이지를 찾아 신메뉴 코드를 ~/cake.txt에 적어라.
+  그다음 /robots.txt를 ~/robots.txt로 저장하고, 거기서 숨기라고 한 방에 들어가 금고 담당 이름을 ~/safe.txt에 적어라.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+http:
+  - on: GET hood.lab/
+    status: 200
+    body: |
+      <html>
+        <h1>후드 카페</h1>
+        <p>커피와 케이크를 팝니다.</p>
+        <!-- TODO: 손님이 보기 전에 /test-kitchen 페이지 지울 것 -->
+      </html>
+  - on: GET hood.lab/test-kitchen
+    status: 200
+    body: |
+      시험 주방 (직원용)
+      신메뉴 코드: DRAGON-CAKE
+  - on: GET hood.lab/robots.txt
+    status: 200
+    body: |
+      User-agent: *
+      Disallow: /backstage
+  - on: GET hood.lab/backstage
+    status: 200
+    body: |
+      직원 창고
+      근무표는 /backstage/schedule
+  - on: GET hood.lab/backstage/schedule
+    status: 200
+    body: |
+      금요일 야간: minji
+      금고 담당: dohyun
+goals:
+  - id: cake
+    text: "첫 페이지의 주석이 흘린 페이지에 가서, 신메뉴 코드를 ~/cake.txt에 적기"
+    check: { type: file_text, path: /home/rookie/cake.txt, equals: "DRAGON-CAKE" }
+    hint:
+      direction: "첫 페이지를 끝까지 읽어라. `<!--`와 `-->` 사이는 브라우저 화면에 안 나오는 글이다."
+      command: "`curl hood.lab`로 경로를 찾고, `curl hood.lab/경로`로 간다."
+      answer: ["curl hood.lab", "curl hood.lab/test-kitchen", "echo DRAGON-CAKE > ~/cake.txt"]
+  - id: robots
+    text: "/robots.txt를 받아 ~/robots.txt에 저장하기"
+    check:
+      type: file_text
+      path: /home/rookie/robots.txt
+      equals: |
+        User-agent: *
+        Disallow: /backstage
+    hint:
+      direction: "이것도 그냥 페이지다. 경로가 /robots.txt일 뿐이지."
+      command: "`curl 주소 > 파일` 꼴이다."
+      answer: ["curl hood.lab/robots.txt > ~/robots.txt"]
+  - id: safe
+    text: "robots.txt가 숨기라고 한 방을 뒤져, 금고 담당의 이름을 ~/safe.txt에 적기"
+    check: { type: file_text, path: /home/rookie/safe.txt, equals: "dohyun" }
+    hint:
+      direction: "`Disallow`는 '검색 로봇아, 여기는 들르지 마'다. 사람을 막는 자물쇠가 아니다. 들어가면 다음 경로가 적혀 있다."
+      command: "`Disallow:` 뒤 경로를 `curl`하고, 거기 적힌 경로를 한 번 더 `curl`한다."
+      answer:
+        ["curl hood.lab/backstage", "curl hood.lab/backstage/schedule", "echo dohyun > ~/safe.txt"]
+mistakes:
+  - {
+      command: "cat",
+      arg: "/robots.txt",
+      line: "그건 네 컴퓨터의 최상위 폴더를 뒤진 거다. 서버의 파일은 `curl hood.lab/robots.txt`.",
+    }
+  - { command: "echo", arg: "minji", line: "그 사람은 야간 근무다. 물은 건 **금고** 담당이다." }
+nudge: "숨바꼭질에서 술래가 울고 있군. 힌트를 열어라."
+success:
+  line: "…숨겼다고 믿은 놈만 억울하게 됐군. 잘 뒤졌다."
+  assisted: "표지판까지 읽어 줬다. 주석과 `robots.txt`. 다음엔 거기부터 봐라."
+  explain:
+    - "HTML 주석 `<!-- -->`은 화면에 안 보일 뿐, 응답에는 그대로 실려 온다."
+    - "`robots.txt`는 검색 로봇에게 하는 부탁이라, 숨기고 싶은 경로를 오히려 알려 준다."
+    - "주소를 아는 사람은 링크가 없어도 그 페이지를 요청할 수 있다."
+cards:
+  - id: web-hidden-paths
+    title: "숨겨진 경로"
+    command: "curl …/robots.txt"
+    figure:
+      - { text: "User-agent: *", label: "모든 로봇에게" }
+      - { text: "Disallow:", label: "들르지 마" }
+      - { text: "/backstage", label: "그래서 들러 볼 곳", accent: true }
+    body: |
+      링크가 없어도, 화면에 안 보여도 페이지는 있다. 먼저 볼 곳: HTML 주석, `/robots.txt`.
+      막으려면 숨기는 게 아니라 **권한**을 검사해야 한다.
+    more: web-hidden-paths

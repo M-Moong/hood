@@ -98,8 +98,8 @@ impl Session {
             };
             let found = self.glob(pattern);
             if found.is_empty() {
-                // `echo hi?`처럼 문장으로 치는 일이 흔하다.
-                if words.first().is_some_and(|w| w == "echo") {
+                // `echo hi?`처럼 문장으로, `curl hood.lab/search?q=a`처럼 주소로 치는 일이 흔하다.
+                if words.first().is_some_and(|w| w == "echo" || w == "curl") {
                     words.push(word.clone());
                     continue;
                 }
@@ -164,7 +164,12 @@ impl Session {
             if prefix.is_empty() {
                 return Completion::default();
             }
-            COMMANDS.iter().map(|c| (c.to_string(), false)).collect()
+            let curl = (!self.http.is_empty()).then_some(&"curl");
+            COMMANDS
+                .iter()
+                .chain(curl)
+                .map(|c| (c.to_string(), false))
+                .collect()
         } else {
             let dir = match dir.strip_prefix("~/") {
                 Some(rest) if tilde => format!("{}/{rest}", vfs::display(&self.home)),

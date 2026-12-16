@@ -28,6 +28,7 @@ fn goal(id: &str, check: Check) -> GoalDef {
 
 pub(crate) fn lab() -> LabDef {
     LabDef {
+        http: Vec::new(),
         id: "t".into(),
         title: "T".into(),
         summary: "s".into(),

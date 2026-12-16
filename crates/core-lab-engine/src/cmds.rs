@@ -14,14 +14,14 @@ pub struct CmdOut {
 }
 
 impl CmdOut {
-    fn ok(out: String) -> Self {
+    pub(crate) fn ok(out: String) -> Self {
         Self {
             out,
             ..Self::default()
         }
     }
 
-    fn fail(err: String, code: i32) -> Self {
+    pub(crate) fn fail(err: String, code: i32) -> Self {
         Self {
             err,
             code,
@@ -106,7 +106,7 @@ pub(crate) fn write_errline(cmd: &str, what: &str, dest: &str, e: &Errno) -> Str
     format!("{cmd}: {what}: {}\n  → {}\n", e.en(), ROOT_DENIED[pick])
 }
 
-fn unsupported_opt(cmd: &str, opt: &str, allowed: &str) -> String {
+pub(crate) fn unsupported_opt(cmd: &str, opt: &str, allowed: &str) -> String {
     let list: String = allowed.chars().map(|c| format!(" -{c}")).collect();
     let list = if list.is_empty() {
         String::new()
@@ -491,7 +491,9 @@ impl Session {
                 clear: true,
                 ..CmdOut::default()
             },
-            "help" => CmdOut::ok(HELP.to_string()),
+            "help" if self.http.is_empty() => CmdOut::ok(HELP.to_string()),
+            "help" => CmdOut::ok(format!("{HELP}{}", crate::http::HELP)),
+            "curl" if !self.http.is_empty() => self.cmd_curl(args),
             "history" => CmdOut::ok(
                 self.history
                     .iter()

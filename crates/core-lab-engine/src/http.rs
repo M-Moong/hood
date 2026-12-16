@@ -1,0 +1,434 @@
+//! 흉내 낸 웹 서버와 `curl`. 응답은 미션 정의(`http:`)의 표에서 고를 뿐이고, 소켓·DNS·포트를 쓰지 않는다 (ADR 0002).
+use crate::cmds::{CmdOut, unsupported_opt};
+use crate::def::LabError;
+use crate::session::Session;
+use serde::Deserialize;
+
+/// 요청 하나에 대한 응답. 위에서부터 처음 맞는 것을 쓴다.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RouteDef {
+    /// `GET hood.lab/menu`. 주소에 `?`가 없으면 어떤 쿼리든, 있으면 그 쿼리(순서 무관)만 맞는다.
+    pub on: String,
+    /// 요청에 있어야 하는 헤더(`User-Agent: HoodPhone`). `Cookie`는 그 `이름=값`이 들어 있으면 된다.
+    #[serde(default)]
+    pub need: Vec<String>,
+    /// 본문에 있어야 하는 폼 칸(`menu=americano`).
+    #[serde(default)]
+    pub form: Vec<String>,
+    pub status: u16,
+    #[serde(default)]
+    pub headers: Vec<String>,
+    #[serde(default)]
+    pub body: String,
+}
+
+pub(crate) const HELP: &str = "
+이 미션의 가짜 웹 서버에 말 걸기
+  curl 주소           페이지 받기 (예: curl hood.lab/menu)
+  curl -i 주소        상태 코드와 응답 헤더까지 보기
+  curl -I 주소        상태 코드와 응답 헤더만 보기
+  curl -v 주소        내가 보낸 요청까지 보기
+  curl -H '이름: 값' 주소   요청 헤더를 붙이거나 바꾸기
+  curl -d '이름=값&이름=값' 주소   폼 값을 POST로 보내기
+  curl -b '이름=값' 주소    쿠키를 붙여 보내기
+  -X 메서드 (요청 방식 정하기), -s (조용히)도 돼요.
+  주소에 ?나 &가 있으면 따옴표로 감싸세요: curl 'hood.lab/search?q=latte'
+";
+
+struct Target<'a> {
+    host: String,
+    path: &'a str,
+    query: Option<&'a str>,
+}
+
+fn target(url: &str) -> Target<'_> {
+    let rest = url
+        .strip_prefix("http://")
+        .or_else(|| url.strip_prefix("https://"))
+        .unwrap_or(url);
+    let rest = rest.split('#').next().unwrap_or(rest);
+    let (rest, query) = match rest.split_once('?') {
+        Some((a, q)) => (a, Some(q)),
+        None => (rest, None),
+    };
+    let (host, path) = match rest.find('/') {
+        Some(i) => rest.split_at(i),
+        None => (rest, "/"),
+    };
+    Target {
+        host: host.to_lowercase(),
+        path,
+        query,
+    }
+}
+
+fn pairs(text: &str, sep: char) -> Vec<&str> {
+    let mut all: Vec<&str> = text
+        .split(sep)
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+        .collect();
+    all.sort_unstable();
+    all
+}
+
+fn header(line: &str) -> Option<(&str, &str)> {
+    let (name, value) = line.split_once(':')?;
+    (!name.trim().is_empty()).then(|| (name.trim(), value.trim()))
+}
+
+pub(crate) fn validate(routes: &[RouteDef]) -> Result<(), LabError> {
+    for r in routes {
+        let ok =
+            r.on.split_once(' ').is_some_and(|(m, url)| {
+                matches!(m, "GET" | "POST") && !target(url).host.is_empty()
+            }) && (100..600).contains(&r.status)
+                && r.need.iter().chain(&r.headers).all(|h| header(h).is_some())
+                && r.form.iter().all(|f| f.contains('='));
+        if !ok {
+            return Err(LabError(format!(
+                "http 응답 정의가 올바르지 않습니다: {:?}",
+                r.on
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn reason(status: u16) -> &'static str {
+    match status {
+        200 => "OK",
+        201 => "Created",
+        204 => "No Content",
+        301 => "Moved Permanently",
+        302 => "Found",
+        400 => "Bad Request",
+        401 => "Unauthorized",
+        403 => "Forbidden",
+        404 => "Not Found",
+        405 => "Method Not Allowed",
+        500 => "Internal Server Error",
+        _ => "",
+    }
+}
+
+#[derive(Default)]
+struct Request {
+    url: Option<String>,
+    method: Option<String>,
+    headers: Vec<(String, String)>,
+    cookies: Vec<String>,
+    data: Vec<String>,
+    include: bool,
+    head: bool,
+    verbose: bool,
+}
+
+fn parse(args: &[String]) -> Result<Request, String> {
+    let mut req = Request::default();
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        let Some(flags) = a.strip_prefix('-').filter(|f| !f.is_empty()) else {
+            if req.url.replace(a.clone()).is_some() {
+                return Err(format!(
+                    "curl: 주소는 한 번에 하나만 적어 주세요: {a}\n  → 헤더나 폼 값에 빈칸·&가 있으면 따옴표로 감싸세요.\n"
+                ));
+            }
+            continue;
+        };
+        if flags.starts_with('-') {
+            return Err(unsupported_opt("curl", a, "iIvsHdbX"));
+        }
+        for (i, ch) in flags.char_indices() {
+            match ch {
+                'i' => req.include = true,
+                'I' => req.head = true,
+                'v' => req.verbose = true,
+                's' => {}
+                'H' | 'd' | 'b' | 'X' => {
+                    let value = match &flags[i + 1..] {
+                        "" => it.next().cloned().ok_or_else(|| {
+                            format!("curl: option -{ch}: requires parameter\n  → -{ch} 뒤에 값을 적어 주세요. help에 예시가 있어요.\n")
+                        })?,
+                        v => v.to_string(),
+                    };
+                    match ch {
+                        'X' => req.method = Some(value.to_uppercase()),
+                        'd' => req.data.push(value),
+                        'b' if value.contains('=') => req.cookies.push(value),
+                        'b' => {
+                            return Err(format!(
+                                "curl: -b {value}: 쿠키는 이름=값 꼴이에요.\n  → 예: curl -b 'session=abc123' 주소\n"
+                            ));
+                        }
+                        _ => match header(&value) {
+                            Some((n, v)) => req.headers.push((n.to_string(), v.to_string())),
+                            None => {
+                                return Err(format!(
+                                    "curl: -H {value}: 헤더는 '이름: 값' 꼴이에요.\n  → 예: curl -H 'User-Agent: HoodPhone' 주소\n"
+                                ));
+                            }
+                        },
+                    }
+                    break;
+                }
+                _ => return Err(unsupported_opt("curl", &format!("-{ch}"), "iIvsHdbX")),
+            }
+        }
+    }
+    Ok(req)
+}
+
+impl Session {
+    pub(crate) fn cmd_curl(&self, args: &[String]) -> CmdOut {
+        let req = match parse(args) {
+            Ok(r) => r,
+            Err(m) => return CmdOut::fail(m, 2),
+        };
+        let Some(url) = &req.url else {
+            return CmdOut::fail(
+                "curl: no URL specified\n  → 어디에 말을 걸지 주소를 적어 주세요. 예: curl hood.lab\n".into(),
+                2,
+            );
+        };
+        let t = target(url);
+        let host_of = |r: &RouteDef| target(r.on.split_once(' ').map_or("", |p| p.1)).host;
+        if !self.http.iter().any(|r| host_of(r) == t.host) {
+            let known = self.http.first().map(host_of).unwrap_or_default();
+            return CmdOut::fail(
+                format!(
+                    "curl: (6) Could not resolve host: {}\n  → 이 실습에는 앱 안의 가짜 서버 {known}만 있어요. 인터넷에는 연결하지 않아요.\n",
+                    t.host
+                ),
+                6,
+            );
+        }
+
+        let body = req.data.join("&");
+        let default_method = if req.head {
+            "HEAD"
+        } else if req.data.is_empty() {
+            "GET"
+        } else {
+            "POST"
+        };
+        let method = req.method.as_deref().unwrap_or(default_method);
+        let mut sent: Vec<(String, String)> = vec![
+            ("Host".into(), t.host.clone()),
+            ("User-Agent".into(), "curl/8.7.1".into()),
+            ("Accept".into(), "*/*".into()),
+        ];
+        if !req.cookies.is_empty() {
+            sent.push(("Cookie".into(), req.cookies.join("; ")));
+        }
+        if !req.data.is_empty() {
+            sent.push((
+                "Content-Type".into(),
+                "application/x-www-form-urlencoded".into(),
+            ));
+        }
+        for (name, value) in &req.headers {
+            sent.retain(|(n, _)| !n.eq_ignore_ascii_case(name));
+            sent.push((name.clone(), value.clone()));
+        }
+
+        let has = |need: &str| {
+            let (name, want) = header(need).expect("정의를 만들 때 검증했다");
+            sent.iter().any(|(n, v)| {
+                n.eq_ignore_ascii_case(name)
+                    && if name.eq_ignore_ascii_case("cookie") {
+                        pairs(v, ';').contains(&want)
+                    } else {
+                        v == want
+                    }
+            })
+        };
+        let matched = self.http.iter().find(|r| {
+            let (m, u) = r.on.split_once(' ').expect("정의를 만들 때 검증했다");
+            let route = target(u);
+            (m == method || (m == "GET" && method == "HEAD"))
+                && route.host == t.host
+                && route.path == t.path
+                && route
+                    .query
+                    .is_none_or(|q| pairs(q, '&') == pairs(t.query.unwrap_or(""), '&'))
+                && r.need.iter().all(|n| has(n))
+                && r.form
+                    .iter()
+                    .all(|f| pairs(&body, '&').contains(&f.as_str()))
+        });
+        let (status, headers, page) = match matched {
+            Some(r) => (r.status, r.headers.as_slice(), r.body.as_str()),
+            None => (404, [].as_slice(), "Not Found\n"),
+        };
+
+        let status_line = format!("HTTP/1.1 {status} {}", reason(status));
+        let mut out = String::new();
+        if req.include || req.head {
+            out.push_str(&format!("{status_line}\n"));
+            for h in headers {
+                out.push_str(&format!("{h}\n"));
+            }
+            out.push('\n');
+        }
+        if method != "HEAD" {
+            out.push_str(page);
+            if !page.is_empty() && !page.ends_with('\n') {
+                out.push('\n');
+            }
+        }
+        let mut err = String::new();
+        if req.verbose {
+            let query = t.query.map(|q| format!("?{q}")).unwrap_or_default();
+            err.push_str(&format!("> {method} {}{query} HTTP/1.1\n", t.path));
+            for (n, v) in &sent {
+                err.push_str(&format!("> {n}: {v}\n"));
+            }
+            err.push_str(">\n");
+            if !body.is_empty() {
+                err.push_str(&format!("> {body}\n>\n"));
+            }
+            err.push_str(&format!("< {status_line}\n"));
+            for h in headers {
+                err.push_str(&format!("< {h}\n"));
+            }
+            err.push_str("<\n");
+        }
+        // 진짜 curl처럼 404·500도 "응답을 받았다"이므로 성공이다.
+        CmdOut {
+            out,
+            err,
+            code: 0,
+            clear: false,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{LabDef, Limits};
+
+    fn session() -> Session {
+        let route = |on: &str, need: &[&str], form: &[&str], status, body: &str| RouteDef {
+            on: on.into(),
+            need: need.iter().map(|s| s.to_string()).collect(),
+            form: form.iter().map(|s| s.to_string()).collect(),
+            status,
+            headers: vec!["Server: t".into()],
+            body: body.into(),
+        };
+        let mut def: LabDef = crate::tests::lab();
+        def.http = vec![
+            route("GET t.lab/", &[], &[], 200, "home"),
+            route("GET t.lab/s?b=2&a=1", &[], &[], 200, "query"),
+            route("GET t.lab/s", &[], &[], 200, "any query"),
+            route("GET t.lab/me", &["Cookie: id=7"], &[], 200, "me"),
+            route("GET t.lab/me", &[], &[], 401, "who"),
+            route("GET t.lab/app", &["User-Agent: Phone"], &[], 200, "app"),
+            route("POST t.lab/buy", &[], &["price=1"], 200, "cheap"),
+        ];
+        Session::new(&def, Limits::default()).unwrap()
+    }
+
+    #[test]
+    fn matches_method_query_headers_cookies_and_form() {
+        let mut s = session();
+        for (line, want) in [
+            ("curl t.lab", "home\n"),
+            ("curl http://T.LAB/", "home\n"),
+            ("curl -s 't.lab/s?a=1&b=2'", "query\n"),
+            ("curl t.lab/s?a=9", "any query\n"),
+            ("curl t.lab/nope", "Not Found\n"),
+            ("curl t.lab/me", "who\n"),
+            ("curl -b 'x=1; id=7' t.lab/me", "me\n"),
+            ("curl -H 'Cookie: id=7' t.lab/me", "me\n"),
+            ("curl -b id=77 t.lab/me", "who\n"),
+            ("curl -H 'user-agent: Phone' t.lab/app", "app\n"),
+            ("curl t.lab/app", "Not Found\n"),
+            ("curl -d 'n=2&price=1' t.lab/buy", "cheap\n"),
+            ("curl -d n=2 -dprice=1 t.lab/buy", "cheap\n"),
+            ("curl -XPOST -d price=1 t.lab/buy", "cheap\n"),
+            ("curl t.lab/buy", "Not Found\n"),
+            ("curl -I t.lab", "HTTP/1.1 200 OK\nServer: t\n\n"),
+            (
+                "curl -si t.lab/me",
+                "HTTP/1.1 401 Unauthorized\nServer: t\n\nwho\n",
+            ),
+            ("curl -i t.lab | grep Server", "Server: t\n"),
+        ] {
+            let r = s.run(line);
+            assert_eq!(r.text, want, "{line}");
+            assert!(!r.failed, "{line}");
+        }
+        let v = s.run("curl -v -H 'User-Agent: Phone' t.lab/app").text;
+        assert!(v.starts_with("> GET /app HTTP/1.1\n> Host: t.lab\n"), "{v}");
+        assert!(
+            v.contains("> User-Agent: Phone\n") && !v.contains("curl/8"),
+            "{v}"
+        );
+        assert!(
+            v.ends_with("< HTTP/1.1 200 OK\n< Server: t\n<\napp\n"),
+            "{v}"
+        );
+    }
+
+    #[test]
+    fn stays_inside_the_fake_server_and_explains_its_limits() {
+        let mut s = session();
+        for (line, want) in [
+            ("curl example.com", "Could not resolve host: example.com"),
+            ("curl 127.0.0.1:8080", "인터넷에는 연결하지 않아요"),
+            ("curl file:///etc/passwd", "Could not resolve host"),
+            ("curl -L t.lab", "지원하지 않는 옵션이에요: -L"),
+            ("curl --data x t.lab", "지원하지 않는 옵션이에요: --data"),
+            ("curl -o f t.lab", "지원하지 않는 옵션이에요: -o"),
+            ("curl", "no URL specified"),
+            ("curl -H", "requires parameter"),
+            ("curl -H nocolon t.lab", "'이름: 값'"),
+            ("curl -b jar t.lab", "이름=값"),
+            ("curl t.lab t.lab/me", "한 번에 하나만"),
+            ("wget t.lab", "외부 네트워크에 연결하지 않아요"),
+        ] {
+            let r = s.run(line);
+            assert!(r.failed && r.text.contains(want), "{line}: {}", r.text);
+        }
+        assert!(s.run("help").text.contains("curl -i"));
+        assert_eq!(s.complete("cur").insert, "l ");
+    }
+
+    #[test]
+    fn missions_without_a_server_have_no_curl() {
+        let mut s = Session::new(&crate::tests::lab(), Limits::default()).unwrap();
+        let r = s.run("curl t.lab");
+        assert!(
+            r.failed && r.text.contains("command not found"),
+            "{}",
+            r.text
+        );
+        assert!(!s.run("help").text.contains("curl"));
+        assert!(!s.complete("cur").insert.contains('l'));
+    }
+
+    #[test]
+    fn rejects_broken_route_definitions() {
+        let bad = |f: fn(&mut RouteDef)| {
+            let mut r = RouteDef {
+                on: "GET t.lab/".into(),
+                need: vec![],
+                form: vec![],
+                status: 200,
+                headers: vec![],
+                body: String::new(),
+            };
+            f(&mut r);
+            validate(&[r]).is_err()
+        };
+        assert!(!bad(|_| {}));
+        assert!(bad(|r| r.on = "t.lab/".into()));
+        assert!(bad(|r| r.status = 9));
+        assert!(bad(|r| r.need = vec!["nocolon".into()]));
+        assert!(bad(|r| r.form = vec!["noequals".into()]));
+    }
+}

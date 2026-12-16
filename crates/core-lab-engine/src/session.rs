@@ -32,6 +32,7 @@ pub struct Session {
     goals: Vec<(Check, bool)>,
     hints: Vec<String>,
     hints_shown: usize,
+    pub(crate) http: Vec<crate::http::RouteDef>,
 }
 
 impl Session {
@@ -59,6 +60,7 @@ impl Session {
             goals: def.goals.iter().map(|g| (g.check.clone(), false)).collect(),
             hints: def.hints.clone(),
             hints_shown: 0,
+            http: def.http.clone(),
         })
     }
 

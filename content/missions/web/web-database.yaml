@@ -1,0 +1,115 @@
+title: 입력이 닿는 곳
+order: 7
+minutes: 6
+briefing: |
+  이 가게 개발자는 실수로 헤더 X-Debug-Query에 자기 질문을 흘리고 있다. `curl -i 'hood.lab/search?q=latte'`
+  서버가 뒤지는 표의 이름은 ~/table.txt에, mocha를 검색했을 때의 X-Debug-Query 줄은 ~/query.txt에 담아라.
+  네 회원 페이지는 /member?id=2다. 1번 회원의 별명을 ~/owner.txt에 적어라.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+http:
+  - on: GET hood.lab/search?q=latte
+    status: 200
+    headers:
+      - "X-Debug-Query: SELECT name, price FROM menu WHERE name = 'latte'"
+    body: |
+      latte 5000
+  - on: GET hood.lab/search?q=mocha
+    status: 200
+    headers:
+      - "X-Debug-Query: SELECT name, price FROM menu WHERE name = 'mocha'"
+    body: |
+      mocha 5500
+  - on: GET hood.lab/search
+    status: 200
+    body: |
+      검색 결과가 없습니다. (연습 서버의 메뉴는 latte, mocha 둘입니다)
+  - on: GET hood.lab/member?id=1
+    status: 200
+    headers:
+      - "X-Debug-Query: SELECT nick FROM members WHERE id = 1"
+    body: |
+      별명: hood_owner
+  - on: GET hood.lab/member?id=2
+    status: 200
+    headers:
+      - "X-Debug-Query: SELECT nick FROM members WHERE id = 2"
+    body: |
+      별명: rookie
+  - on: GET hood.lab/member?id=3
+    status: 200
+    headers:
+      - "X-Debug-Query: SELECT nick FROM members WHERE id = 3"
+    body: |
+      별명: minji
+  - on: GET hood.lab/member
+    status: 404
+    body: |
+      그 번호의 회원은 없습니다.
+goals:
+  - id: table
+    text: "latte를 검색할 때 서버가 뒤지는 표의 이름을 ~/table.txt에 적기"
+    check: { type: file_text, path: /home/rookie/table.txt, equals: "menu" }
+    hint:
+      direction: "응답 헤더까지 받아라. 질문 문장에서 `FROM` 바로 뒤가 뒤질 표다. 주소에 `?`가 있으면 따옴표로 감싼다."
+      command: "`curl -i 'hood.lab/search?q=latte'`로 보고 `echo 이름 > 파일`로 적는다."
+      answer: ["curl -i 'hood.lab/search?q=latte'", "echo menu > ~/table.txt"]
+  - id: query
+    text: "mocha를 검색한 응답에서 X-Debug-Query 줄만 ~/query.txt에 저장하기"
+    check:
+      type: file_text
+      path: /home/rookie/query.txt
+      equals: "X-Debug-Query: SELECT name, price FROM menu WHERE name = 'mocha'"
+    hint:
+      direction: "주소의 `q=` 뒤만 바꾸고, 응답에서 한 줄만 건져라. 줄 건지는 명령은 아는 것이다."
+      command: "`curl -i '주소' | grep 글자 > 파일` 꼴이다."
+      answer: ["curl -i 'hood.lab/search?q=mocha' | grep X-Debug-Query > ~/query.txt"]
+  - id: owner
+    text: "1번 회원의 별명을 ~/owner.txt에 적기"
+    check: { type: file_text, path: /home/rookie/owner.txt, equals: "hood_owner" }
+    hint:
+      direction: "네 페이지를 먼저 열어 봐라. 주소의 숫자가 그대로 `WHERE id =` 뒤로 들어간다. 그 숫자는 누가 정하지?"
+      command: "`curl -i 'hood.lab/member?id=2'`에서 `id=` 뒤를 바꾼다."
+      answer:
+        [
+          "curl -i 'hood.lab/member?id=2'",
+          "curl -i 'hood.lab/member?id=1'",
+          "echo hood_owner > ~/owner.txt",
+        ]
+mistakes:
+  - {
+      command: "echo",
+      arg: "members",
+      line: "그건 회원을 뒤지는 표다. 물은 건 **latte를 검색할 때** 뒤지는 표다.",
+    }
+  - {
+      command: "echo",
+      arg: "latte",
+      line: "latte는 네가 넣은 값이다. 표의 이름은 `FROM` 바로 뒤다.",
+    }
+nudge: "다 보여 줘도 못 읽나? 힌트를 열어라."
+success:
+  line: "…네가 친 글자가 서버의 문장 속으로 들어가는 걸 봤군. 잘 기억해 둬라. 곧 재밌어진다."
+  assisted: "문장 읽는 법까지 떠먹여 줬다. `FROM` 뒤는 표, `WHERE` 뒤는 조건이다."
+  explain:
+    - "서버는 데이터를 **DB**의 표에 두고, 요청이 오면 SQL이라는 말로 DB에 묻는다."
+    - "`q=mocha`의 `mocha`, `id=1`의 `1`이 그 질문 문장의 `WHERE` 뒤에 그대로 끼워졌다."
+    - "입력이 문장의 일부가 된다. 그 입력에 다른 걸 적으면 무슨 일이 날지는 SQL 챕터에서 본다."
+cards:
+  - id: web-server-db
+    title: "입력이 닿는 곳"
+    command: "?id=1"
+    figure:
+      - { text: "/member?id=1", label: "내가 친 주소" }
+      - { text: "SELECT nick", label: "무엇을" }
+      - { text: "FROM members", label: "어느 표에서" }
+      - { text: "WHERE id = 1", label: "내 입력이 들어간 조건", accent: true }
+    body: |
+      브라우저 → 서버 → DB. 서버는 내 입력을 끼워 넣어 DB에 물을 문장을 만든다.
+    more: web-server-db

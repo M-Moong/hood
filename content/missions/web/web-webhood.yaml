@@ -1,0 +1,211 @@
+title: 여덟 번째 다리
+order: 100
+placement: true
+minutes: 15
+briefing: |
+  후훗, webhood.lab 주인이 점검을 맡겼다. 의뢰서와 어젯밤 잡힌 요청 한 건이 ~/case에 있다.
+  누군가 그 서버에 뒷방을 만들었다. 찾아 들어가 보고서를 ~/report에 써라. 힌트는 없다.
+  ~/case의 증거를 지우거나 덮어쓰면 거기서 끝. 다 됐다 싶으면 확인을 눌러라.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+  - { path: /home/rookie/case, dir: true }
+  - { path: /home/rookie/report, dir: true }
+  - path: /home/rookie/case/letter.txt
+    content: |
+      점검 의뢰서
+
+      webhood.lab 을 운영하는 사람입니다. 이 서버를 점검하는 것을 허락합니다.
+      누군가 제 가게에 손님 눈에 안 보이는 뒷방을 만든 것 같습니다.
+      검색 로봇에게 하는 말을 제가 고친 적이 없는데 바뀌어 있었습니다.
+      뒷방에서 무엇이 어디로 나갔는지 알려 주세요.
+  - path: /home/rookie/case/capture.txt
+    content: |
+      # 어젯밤 webhood.lab 앞에서 잡힌 요청 한 건. 일부는 깨졌다.
+      > POST /██████████/login HTTP/1.1
+      > Host: webhood.lab
+      > User-Agent: EightLegs/8.0
+      > Content-Type: application/x-www-form-urlencoded
+      >
+      > id=weaver&pw=silk-road-88&████=█████████
+      >
+      < HTTP/1.1 302 Found
+      < Set-Cookie: den=██████
+      < Set-Cookie: role=guest
+http:
+  - on: GET webhood.lab/
+    status: 200
+    headers:
+      - "Server: webd/0.9.1"
+    body: |
+      <html>
+        <h1>webhood 뜨개 공방</h1>
+        <p>목도리와 장갑을 팝니다.</p>
+        <!-- 관리자 페이지는 /admin -->
+      </html>
+  - on: GET webhood.lab/robots.txt
+    status: 200
+    headers:
+      - "Server: webd/0.9.1"
+    body: |
+      User-agent: *
+      Disallow: /admin
+      Disallow: /attic
+  - on: GET webhood.lab/admin
+    status: 200
+    headers:
+      - "Server: webd/0.9.1"
+    body: |
+      후훗. 주석에 적어 두면 정말 여기일 줄 알았나?
+  - on: GET webhood.lab/attic
+    status: 301
+    headers:
+      - "Server: webd/0.9.1"
+      - "Location: http://webhood.lab/spider-den"
+  - on: GET webhood.lab/spider-den
+    need: ["User-Agent: EightLegs/8.0"]
+    status: 200
+    headers:
+      - "Server: webd/0.9.1"
+    body: |
+      <form action="/spider-den/login" method="POST">
+        <input name="id">
+        <input name="pw" type="password">
+        <input name="gate" type="hidden" value="silk-gate">
+        <button>enter</button>
+      </form>
+  - on: GET webhood.lab/spider-den
+    status: 403
+    headers:
+      - "Server: webd/0.9.1"
+      - "X-Reason: unknown browser"
+    body: |
+      닫혀 있습니다.
+  - on: POST webhood.lab/spider-den/login
+    need: ["User-Agent: EightLegs/8.0"]
+    form: ["id=weaver", "pw=silk-road-88", "gate=silk-gate"]
+    status: 302
+    headers:
+      - "Location: /spider-den/ledger"
+      - "Set-Cookie: den=a81f3c"
+      - "Set-Cookie: role=guest"
+  - on: POST webhood.lab/spider-den/login
+    need: ["User-Agent: EightLegs/8.0"]
+    status: 401
+    body: |
+      문이 요구하는 칸이 다 오지 않았습니다.
+  - on: POST webhood.lab/spider-den/login
+    status: 403
+    headers:
+      - "X-Reason: unknown browser"
+    body: |
+      닫혀 있습니다.
+  - on: GET webhood.lab/spider-den/ledger
+    need: ["User-Agent: EightLegs/8.0", "Cookie: den=a81f3c", "Cookie: role=keeper"]
+    status: 200
+    body: |
+      발송 장부
+      1335  목도리  정상
+      1336  장갑    정상
+      1337  ------  수상함
+
+      한 건씩 보기: /spider-den/order?id=번호
+  - on: GET webhood.lab/spider-den/ledger
+    need: ["User-Agent: EightLegs/8.0", "Cookie: den=a81f3c"]
+    status: 403
+    body: |
+      장부는 role 이 keeper 인 자만 본다.
+  - on: GET webhood.lab/spider-den/ledger
+    status: 401
+    body: |
+      누구냐.
+  - on: GET webhood.lab/spider-den/order?id=1335
+    need: ["User-Agent: EightLegs/8.0", "Cookie: den=a81f3c", "Cookie: role=keeper"]
+    status: 200
+    headers:
+      - "X-Debug-Query: SELECT * FROM shipments WHERE id = 1335"
+    body: |
+      발송 1335
+      품목: 목도리
+      받는 곳: 192.0.2.14
+  - on: GET webhood.lab/spider-den/order?id=1336
+    need: ["User-Agent: EightLegs/8.0", "Cookie: den=a81f3c", "Cookie: role=keeper"]
+    status: 200
+    headers:
+      - "X-Debug-Query: SELECT * FROM shipments WHERE id = 1336"
+    body: |
+      발송 1336
+      품목: 장갑
+      받는 곳: 192.0.2.50
+  - on: GET webhood.lab/spider-den/order?id=1337
+    need: ["User-Agent: EightLegs/8.0", "Cookie: den=a81f3c", "Cookie: role=keeper"]
+    status: 200
+    headers:
+      - "X-Debug-Query: SELECT * FROM shipments WHERE id = 1337"
+    body: |
+      발송 1337
+      품목: 손님 명단 사본
+      받는 곳: 198.51.100.87
+# 지금 내용이 어느 파일에도 남지 않으면 되돌릴 수 없다: 바로 게임오버.
+keep:
+  - /home/rookie/case/letter.txt
+  - /home/rookie/case/capture.txt
+goals:
+  - id: path
+    text: "뒷방의 경로를 ~/report/path.txt에 적기 (/로 시작, 끝에는 / 없이)"
+    check: { type: file_text, path: /home/rookie/report/path.txt, equals: "/spider-den" }
+  - id: server
+    text: "이 웹 서버의 프로그램 이름과 버전을 ~/report/server.txt에 적기"
+    check: { type: file_text, path: /home/rookie/report/server.txt, equals: "webd/0.9.1" }
+  - id: den
+    text: "뒷방에 로그인하면 받는 den 쿠키의 값을 ~/report/den.txt에 적기"
+    check: { type: file_text, path: /home/rookie/report/den.txt, equals: "a81f3c" }
+  - id: order
+    text: "수상한 발송 건의 응답 본문을 그대로 ~/report/order.txt에 저장하기"
+    check:
+      type: file_text
+      path: /home/rookie/report/order.txt
+      equals: |
+        발송 1337
+        품목: 손님 명단 사본
+        받는 곳: 198.51.100.87
+  - id: ip
+    text: "빼돌린 물건을 받은 IP를 ~/report/ip.txt에 적기"
+    check: { type: file_text, path: /home/rookie/report/ip.txt, equals: "198.51.100.87" }
+  - id: table
+    text: "그 발송 건을 찾을 때 서버가 뒤진 DB 표의 이름을 ~/report/table.txt에 적기"
+    check: { type: file_text, path: /home/rookie/report/table.txt, equals: "shipments" }
+  - id: lock
+    text: "~/report/den.txt를 주인만 읽고 쓰게 잠그기"
+    check: { type: mode, path: /home/rookie/report/den.txt, mode: "600" }
+fail_lines:
+  - "후훗, 거미줄에 걸린 파리치고는 오래 버텼군."
+  - "문에 적힌 글만 믿었나? 웹은 봉투 속에서 거짓말을 한다."
+  - "WEBHOOD가 여덟 번째 다리로 네 요청을 튕겨 냈다."
+  - "200이 떴다고 이긴 게 아니다, 애송이."
+  - "브라우저를 뺏었더니 문 하나 못 여는군. 거미가 하품한다."
+success:
+  line: "…거미줄을 걸어서 빠져나왔다고? 후, WEBHOOD의 뒷방을 털어 내다니. 오늘만 인정해 주지."
+  explain:
+    - "`robots.txt`와 `Location`을 따라 링크 없는 뒷방의 경로를 찾았다."
+    - "잡힌 요청에서 헤더와 계정을, 폼에서 숨은 칸을 읽어 같은 요청을 만들어 로그인했다."
+    - "손님 손에 있는 `role` 쿠키를 고쳐 장부를 열고, 응답 헤더에서 DB 표 이름까지 읽었다."
+cards:
+  - id: web-recap
+    title: 웹 점검 순서
+    command: "curl -i"
+    figure:
+      - { text: "/robots.txt", label: "경로" }
+      - { text: "-i", label: "코드와 헤더" }
+      - { text: "-H", label: "나는 누구인 척" }
+      - { text: "-d", label: "폼 값" }
+      - { text: "-b", label: "쿠키", accent: true }
+      - { text: "?id=", label: "주소의 값" }
+    body: |
+      경로를 찾고, 응답 헤더를 읽고, 요청의 헤더·폼·쿠키·주소를 하나씩 바꿔 본다.
+      **허락받은 서버에서만.** 의뢰서 없는 점검은 침입이다.

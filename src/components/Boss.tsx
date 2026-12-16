@@ -9,7 +9,11 @@ import { cn } from "@/lib/utils";
 // 보스 블록(카드 보기)과 마름모(경로 보기). 상태: 잠김(던전 문) → 도전 → 격파. 문은 처음 볼 때 한 번 열린다.
 
 /** 챕터 id별 보스 아이콘. 아직 없는 챕터는 해골. */
-const bossIcons: Record<string, string> = { terminal: "/hoodinal.svg", logs: "/hoodlog.svg" };
+const bossIcons: Record<string, string> = {
+  terminal: "/hoodinal.svg",
+  logs: "/hoodlog.svg",
+  web: "/webhood.svg",
+};
 /** 문이 거의 열렸을 때(`.door-leaf` 0.6초 중) 잠긴 모습이 열린 모습으로 넘어가기 시작한다. */
 const REVEAL_MS = 400;
 /** REVEAL_MS + index.css의 `.door-in`·`.door-out` 길이. */

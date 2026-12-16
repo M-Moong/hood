@@ -9,7 +9,9 @@
     const s = get("scn", "mid");
     const a = D.tracks[0].missions;
     const n = { new: 0, half: 3, mid: 7 }[s];
-    const l = s === "all" ? [...a, ...D.tracks[1].missions] : a.slice(0, n);
+    const done = [...a, ...D.tracks[1].missions];
+    const web = D.tracks[2].missions.filter((m) => s !== "web" || !m.placement);
+    const l = s === "all" || s === "web" ? [...done, ...web] : a.slice(0, n);
     return l.map((m, i) => ({
       missionId: m.id,
       at: Date.now() - 864e5 * (9 - i),

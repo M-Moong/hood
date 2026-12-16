@@ -50,7 +50,7 @@ export const ko = {
     clear: "CLEAR",
     challenge: "도전",
     /** 챕터 id별 보스 이름. 정해지지 않은 챕터는 비워 둔다. */
-    boss: { terminal: "HOODINAL", logs: "HOODLOG" } as Record<string, string>,
+    boss: { terminal: "HOODINAL", logs: "HOODLOG", web: "WEBHOOD" } as Record<string, string>,
   },
   codex: {
     count: (total: number, owned: number) => `${owned}/${total} 수집`,
@@ -165,6 +165,15 @@ export const ko = {
       ["> 파일, >> 파일", "저장, 이어 쓰기"],
       ["*, ?", "여러 파일 이름 한 번에"],
       ["a && b, a ; b", "이어서 실행(&&는 성공할 때만)"],
+    ],
+    /** Web 챕터 미션에만 있는 명령. */
+    webCommandHelp: [
+      ["curl 주소", "페이지 받기"],
+      ["curl -i / -I 주소", "상태 코드·응답 헤더 보기"],
+      ["curl -v 주소", "보낸 요청까지 보기"],
+      ["curl -H '이름: 값'", "요청 헤더 바꾸기"],
+      ["curl -d '이름=값'", "폼 값을 POST로 보내기"],
+      ["curl -b '이름=값'", "쿠키 붙이기"],
     ],
     hintNote: "힌트를 쓰면 '훈수 받음'으로 남아요. 벌점은 없어요.",
     lostFile: "후훗, 원본을 날렸군. 다시하기를 눌러라, 애송이.",

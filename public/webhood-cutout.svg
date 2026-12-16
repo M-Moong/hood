@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 3 128 125">
+<defs>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<path id="body" d="M64 8C86 18 106 40 106 68C106 80 103 90 100 96Q116 106 120 132H8Q12 106 28 96C25 90 22 80 22 68C22 40 42 18 64 8Z"/>
+<clipPath id="face"><path d="M64 29C81 36 92 51 92 70C92 89 79 100 64 100C49 100 36 89 36 70C36 51 47 36 64 29Z"/></clipPath>
+</defs>
+<g fill="none" stroke="#ffe3e4" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"><path d="M32 48L14 26L6 52 M26 64L6 54L3 82 M26 80L8 80L8 108 M32 94L18 102L22 124"/><path transform="translate(128 0) scale(-1 1)" d="M32 48L14 26L6 52 M26 64L6 54L3 82 M26 80L8 80L8 108 M32 94L18 102L22 124"/></g>
+<g fill="none" stroke="#ffe3e4" stroke-width="6" stroke-linejoin="round"><use href="#body"/></g>
+<use href="#body" fill="#1c1824"/>
+<path d="M64 29C81 36 92 51 92 70C92 89 79 100 64 100C49 100 36 89 36 70C36 51 47 36 64 29Z" fill="#060508"/>
+<g filter="url(#glow)" fill="#ff4d4f"><path d="M45 64L60 70L48 74Z M83 64L68 70L80 74Z"/><circle cx="55" cy="53" r="3.2"/><circle cx="73" cy="53" r="3.2"/></g>
+<path d="M57 84L60 94L63 85 M71 84L68 94L65 85" fill="none" stroke="#ffe3e4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

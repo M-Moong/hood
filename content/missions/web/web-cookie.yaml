@@ -1,0 +1,132 @@
+title: 번호표
+order: 6
+minutes: 7
+briefing: |
+  서버는 방금 만난 너도 기억 못 한다. 그래서 번호표를 준다. ~/account.txt의 계정으로 /login에 로그인해서 session 값을 ~/session.txt에 적어라.
+  그 번호표를 `-b`로 내밀고 /me를 받아 ~/me.txt에 저장해라.
+  /lounge는 VIP 전용이다. 네 등급이 어디에 적혀 있는지 보고… 와이파이 비밀번호를 ~/wifi.txt에 적어라.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+  - path: /home/rookie/account.txt
+    content: |
+      후드 카페 회원 계정
+      id=rookie
+      pw=hood1234
+http:
+  - on: POST hood.lab/login
+    form: ["id=rookie", "pw=hood1234"]
+    status: 302
+    headers:
+      - "Location: /me"
+      - "Set-Cookie: session=r7k2x9"
+  - on: POST hood.lab/login
+    status: 401
+    body: |
+      아이디나 비밀번호가 맞지 않습니다. (칸 이름은 id 와 pw)
+  - on: GET hood.lab/me
+    need: ["Cookie: session=r7k2x9"]
+    status: 200
+    headers:
+      - "Set-Cookie: grade=member"
+    body: |
+      rookie 님, 안녕하세요.
+      적립금 1200원
+  - on: GET hood.lab/me
+    status: 401
+    body: |
+      누구세요? 로그인부터 해 주세요.
+  - on: GET hood.lab/lounge
+    need: ["Cookie: session=r7k2x9", "Cookie: grade=vip"]
+    status: 200
+    body: |
+      VIP 라운지입니다.
+      와이파이 비밀번호: velvet-99
+  - on: GET hood.lab/lounge
+    need: ["Cookie: session=r7k2x9"]
+    status: 403
+    body: |
+      VIP 전용입니다. (쿠키의 grade 가 vip 인 손님만)
+  - on: GET hood.lab/lounge
+    status: 401
+    body: |
+      누구세요? 로그인부터 해 주세요.
+goals:
+  - id: session
+    text: "로그인해서 받은 session 쿠키의 값을 ~/session.txt에 적기"
+    check: { type: file_text, path: /home/rookie/session.txt, equals: "r7k2x9" }
+    hint:
+      direction: "계정 파일부터 읽어라. 로그인도 폼 전송이고, 번호표는 본문이 아니라 응답 헤더 Set-Cookie에 온다."
+      command: "`curl -i -d 'id=…&pw=…' hood.lab/login`으로 보고 `echo 값 > 파일`로 적는다."
+      answer:
+        - "cat ~/account.txt"
+        - "curl -i -d 'id=rookie&pw=hood1234' hood.lab/login"
+        - "echo r7k2x9 > ~/session.txt"
+  - id: me
+    text: "session 쿠키를 붙여 /me를 받아 ~/me.txt에 저장하기"
+    check:
+      type: file_text
+      path: /home/rookie/me.txt
+      equals: |
+        rookie 님, 안녕하세요.
+        적립금 1200원
+    hint:
+      direction: "번호표 없이 가면 누구냐고 묻는다. 요청에 쿠키를 붙여라."
+      command: "`curl -b '이름=값' 주소 > 파일` 꼴이다."
+      answer: ["curl -b 'session=r7k2x9' hood.lab/me > ~/me.txt"]
+  - id: wifi
+    text: "등급 쿠키를 바꿔 /lounge에 들어가서, 와이파이 비밀번호를 ~/wifi.txt에 적기"
+    check: { type: file_text, path: /home/rookie/wifi.txt, equals: "velvet-99" }
+    hint:
+      direction: "/me의 응답 헤더를 봐라. 등급을 서버가 아니라 **네게** 맡겨 뒀다. 쿠키 두 개는 `;`로 잇는다."
+      command: "`curl -b '이름=값; 이름=값' 주소` 꼴이다. grade의 값을 바꿔라."
+      answer:
+        - "curl -i -b 'session=r7k2x9' hood.lab/me"
+        - "curl -b 'session=r7k2x9; grade=vip' hood.lab/lounge"
+        - "echo velvet-99 > ~/wifi.txt"
+mistakes:
+  - {
+      command: "echo",
+      arg: "hood1234",
+      line: "그건 네 비밀번호다. 번호표는 로그인 응답의 `Set-Cookie:` 줄에 있다.",
+    }
+  - {
+      command: "echo",
+      arg: "member",
+      line: "그게 지금 네 등급이다. 그리고 그 등급은 네 주머니 속에 있지. 고쳐서 내밀어라.",
+    }
+nudge: "번호표 들고 멍하니 서 있군. 힌트를 열어라."
+success:
+  line: "…후훗. 종이에 VIP라고 써서 들이밀었더니 들여보내 줬다고? 가관이군."
+  assisted: "번호표 쓰는 법까지 알려 줬다. 받는 건 `Set-Cookie`, 내미는 건 `-b`."
+  explain:
+    - "로그인에 성공하면 서버는 `Set-Cookie` 헤더로 세션 번호표를 준다."
+    - "다음 요청부터 `Cookie`(`curl -b`)로 그 값을 내밀어야 서버가 나를 알아본다."
+    - "쿠키는 손님이 들고 있는 값이다. 등급 같은 걸 거기 믿고 맡기면 손님이 고친다."
+cards:
+  - id: web-cookie-session
+    title: "쿠키와 세션"
+    command: "curl -b"
+    figure:
+      - { text: "POST /login", label: "로그인" }
+      - { text: "Set-Cookie: session=r7k2x9", label: "서버가 준 번호표" }
+      - { text: "Cookie: session=r7k2x9", label: "요청마다 내민다", accent: true }
+    body: |
+      HTTP는 앞 요청을 기억하지 않는다. 서버가 `Set-Cookie`로 번호를 주고, 손님이 `Cookie`로 내민다.
+      세션 번호를 가진 사람이 곧 그 사람이다.
+    more: web-cookies
+  - id: web-cookie-change
+    title: "쿠키 바꿔 보기"
+    command: "grade=vip"
+    figure:
+      - { text: "curl -b", label: "쿠키를 붙여" }
+      - { text: "'session=r7k2x9;", label: "번호표는 그대로" }
+      - { text: "grade=vip'", label: "등급만 고쳐서", accent: true }
+      - { text: "hood.lab/lounge", label: "들어갈 곳" }
+    body: |
+      쿠키는 내 쪽에 저장되는 글이라 고칠 수 있다. 등급·권한은 서버가 자기 기록에서 확인해야 한다.

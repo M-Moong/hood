@@ -4,6 +4,7 @@
 mod cmds;
 mod def;
 mod glob;
+mod http;
 mod lab;
 mod parse;
 mod session;
@@ -13,6 +14,7 @@ mod vfs;
 
 pub use def::{Check, FileDef, GoalDef, GroupDef, LabDef, LabError, UserDef};
 pub use glob::Completion;
+pub use http::RouteDef;
 pub use lab::LabSession;
 pub use session::{Output, Session};
 pub use sql::{Rows, Select, SqlError, Table};
