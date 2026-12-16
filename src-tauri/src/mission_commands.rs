@@ -40,7 +40,7 @@ struct Run {
     hints: Vec<u8>,
     /// 지금까지 실행한 입력 줄.
     lines: Vec<String>,
-    /// 성공한 명령 이름(처음 쓴 순서, 중복 없음).
+    /// 성공한 입력 줄(친 순서).
     used: Vec<String>,
     /// 보스를 격파했다: 이후 입력은 채점도 저장도 하지 않는다.
     cleared: bool,
@@ -106,14 +106,27 @@ fn code(e: EnvError) -> String {
     e.code().to_string()
 }
 
-/// 방금 실행한 줄의 명령 이름을 `used`에 보탠다.
-fn note_used(env: &mut LabEnv, session: &str, used: &mut Vec<String>) -> Result<(), String> {
-    for name in env.shell(session).map_err(code)?.ran() {
-        if !used.iter().any(|u| u == name) {
-            used.push(name.to_string());
+/// 클리어 화면의 "내가 친 명령"에 실패한 줄, 빈 줄, `clear`는 빼고 담는다.
+fn note_used(used: &mut Vec<String>, line: &str, failed: bool, clear: bool) {
+    if !failed && !clear && !line.trim().is_empty() {
+        used.push(line.trim().to_string());
+    }
+}
+
+/// 목표별 정답 명령을 순서대로, 겹치는 줄 없이. 보스는 정답이 없어 비어 있다.
+fn answers(m: &Mission) -> Vec<String> {
+    let mut all: Vec<String> = Vec::new();
+    for line in m
+        .goals
+        .iter()
+        .filter_map(|g| g.hint.as_ref())
+        .flat_map(|h| &h.answer)
+    {
+        if !all.contains(line) {
+            all.push(line.clone());
         }
     }
-    Ok(())
+    all
 }
 
 /// 아직 못 깬 목표에 필요한 파일을 잃었는가.
@@ -202,8 +215,10 @@ pub struct LogEntry {
 pub struct MissionResult {
     assisted: bool,
     secs: u64,
-    /// 이 스테이지에서 실제로 쓴 명령.
+    /// 이 스테이지에서 성공한 입력 줄.
     commands: Vec<String>,
+    /// 모범 답안 명령.
+    answer: Vec<String>,
     line: String,
     explain: Vec<String>,
     /// 끝냈는데 진행도를 저장하지 못했다.
@@ -378,7 +393,7 @@ fn start(
         };
         done = r.goals;
         stale |= r.failed && line.contains("student");
-        note_used(&mut inner.env, &session, &mut used)?;
+        note_used(&mut used, line, r.failed, r.clear);
         log.push(LogEntry {
             prompt: std::mem::replace(&mut prompt, r.prompt),
             line: line.clone(),
@@ -441,7 +456,7 @@ fn input(
     let r = inner.env.input(session, line).map_err(code)?;
     let Inner { env, run } = &mut *inner;
     let run = run_of(run, session)?;
-    note_used(env, session, &mut run.used)?;
+    note_used(&mut run.used, line, r.failed, r.clear);
     let m = missions.mission(&run.mission)?;
     if m.placement {
         let mut game_over = false;
@@ -496,6 +511,7 @@ fn input(
             assisted,
             secs,
             commands: run.used.clone(),
+            answer: answers(m),
             line: line.clone(),
             explain: m.success.explain.clone(),
             save_failed,
@@ -565,6 +581,7 @@ fn check(app: &AppState, missions: &MissionState, session: &str) -> Result<Check
                 assisted: false,
                 secs: run.elapsed().as_secs(),
                 commands: run.used.clone(),
+                answer: answers(m),
                 line: m.success.line.clone(),
                 explain: m.success.explain.clone(),
                 save_failed,
@@ -857,7 +874,11 @@ mod tests {
         let r = input(&app, &ms, &again.session, "cat welcome.txt").unwrap();
         let result = r.result.unwrap();
         assert!(result.assisted);
-        assert_eq!(result.commands, ["whoami", "touch", "ls", "cat"]);
+        assert_eq!(
+            result.commands,
+            ["whoami", "touch made", "ls", "cat welcome.txt"]
+        );
+        assert_eq!(result.answer, ["whoami", "ls", "cat ~/welcome.txt"]);
         // 끝낸 미션은 처음부터.
         let done = start(&app, &ms, FIRST).unwrap();
         assert!(!done.resumed);

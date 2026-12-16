@@ -35,12 +35,11 @@ describe("스테이지 클리어", () => {
 
     await expect($("button=다음 스테이지")).toBeFocused();
     await expect($("dialog")).toHaveText(expect.stringContaining("노힌트"));
-    await expect($("dialog")).toHaveText(
-      expect.stringContaining("개념 도감에 등록됨: 터미널과 프롬프트"),
-    );
-    // 실패한 sl은 빠지고, 실제로 쓴 명령만 칩으로 나온다.
-    const chips = await $$("dialog code").map((c) => c.getText());
-    expect(chips).toEqual(["whoami", "ls", "cat"]);
+    // 실패한 sl은 빠지고, 성공한 줄과 모범 답안이 한 줄씩 나온다.
+    const lines = await $$("dialog pre").map((c) => c.getText());
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).not.toContain("sl ;");
+    expect(lines[1]).toBe("whoami ; ls ; cat ~/welcome.txt");
     await shot("clear-dialog");
     // 버튼 줄: [닫기][다음 스테이지]만, 오른쪽 정렬, 같은 높이.
     const footer = await browser.execute(() =>

@@ -35,9 +35,15 @@ const reply = (extra: Partial<api.MissionReply> = {}): api.MissionReply => ({
 });
 
 async function open(id = "a") {
-  const router = createMemoryRouter([{ path: "/missions/:missionId", element: <Mission /> }], {
-    initialEntries: [`/missions/${id}`],
-  });
+  const router = createMemoryRouter(
+    [
+      { path: "/missions", element: <p>지도</p> },
+      { path: "/missions/:missionId", element: <Mission /> },
+    ],
+    {
+      initialEntries: [`/missions/${id}`],
+    },
+  );
   render(
     <QueryClientProvider client={new QueryClient()}>
       <RouterProvider router={router} />
@@ -138,7 +144,8 @@ test("힌트는 3단계까지 열리고, 완료하면 해설과 새 카드를 �
       result: {
         assisted: true,
         secs: 75,
-        commands: ["ls", "cat"],
+        commands: ["ls -a", "cat x"],
+        answer: ["ls", "cat"],
         line: "흥.",
         explain: ["하나", "둘", "셋"],
         saveFailed: false,
@@ -150,11 +157,13 @@ test("힌트는 3단계까지 열리고, 완료하면 해설과 새 카드를 �
   expect(screen.getByRole("heading", { name: "카드 a" })).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "다음 미션" })).toBeNull();
 
-  const dialog = screen.getByRole("dialog", { name: "STAGE 01 CLEAR" });
+  const dialog = screen.getByRole("dialog", { name: "STAGE 01 결과" });
   expect(dialog).toHaveTextContent("1분 15초");
   expect(dialog).toHaveTextContent("3개");
-  expect(dialog).toHaveTextContent("개념 도감에 등록됨: 카드 a");
-  expect([...dialog.querySelectorAll("code")].map((c) => c.textContent)).toEqual(["ls", "cat"]);
+  expect([...dialog.querySelectorAll("pre")].map((c) => c.textContent)).toEqual([
+    "ls -a ; cat x",
+    "ls ; cat",
+  ]);
   expect(useJustCleared.getState().id).toBe("a");
   fireEvent.keyDown(dialog, { key: "Escape" });
   expect(dialog).toBeInTheDocument();
@@ -181,6 +190,7 @@ test("다음 스테이지는 다른 챕터의 열린 미션으로 넘어가지 �
         assisted: false,
         secs: 1,
         commands: [],
+        answer: [],
         line: "흥.",
         explain: ["하나", "둘", "셋"],
         saveFailed: false,
@@ -234,6 +244,7 @@ test("보스: 힌트 없이 확인으로만 채점한다. 실패하면 멘트, �
       assisted: false,
       secs: 1,
       commands: [],
+      answer: [],
       line: "흥.",
       explain: ["하나", "둘", "셋"],
       saveFailed: false,
@@ -241,10 +252,9 @@ test("보스: 힌트 없이 확인으로만 채점한다. 실패하면 멘트, �
   });
   await click("확인");
   await click("채점");
-  expect(screen.getByRole("heading", { name: "혼자 격파" })).toBeInTheDocument();
-  expect(document.querySelectorAll("li .lucide-check")).toHaveLength(2);
-  expect(screen.getByRole("link", { name: "미션" })).toHaveAttribute("href", "/missions");
-  expect(screen.queryByRole("link", { name: "다음 미션" })).toBeNull();
+  expect(screen.getByText("CLEAR")).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(await screen.findByText("지도", {}, { timeout: 3000 })).toBeInTheDocument();
 });
 
 test("보스: 되돌릴 수 없는 실수는 게임오버, 처음부터 다시 한다", async () => {

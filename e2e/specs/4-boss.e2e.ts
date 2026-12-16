@@ -105,11 +105,10 @@ describe("보스 HOODINAL", () => {
     for (const cmd of SOLUTION) await run(cmd);
     await $("button=확인").click();
     await $("button=채점").click();
-    await expect($("h2=혼자 격파")).toBeDisplayed();
-    await expect($$("li .lucide-check")).toBeElementsArrayOfSize(7);
-    await expect($("main aside").$("a=미션")).toBeDisplayed();
+    // 다이얼로그 없이 CLEAR 연출 뒤 미션 지도로 간다.
+    await expect($("p=CLEAR")).toBeDisplayed();
     await shot("boss-clear");
-    await go("미션");
+    await expect($("h1")).toHaveElementProperty("textContent", "미션");
     expect(await trackCount("Terminal")).toBe("7/7");
     expect(await $$(`${BOSS} svg text`).length).toBeGreaterThan(0);
     await browser.pause(500); // 도장이 찍힌 뒤의 지도를 남긴다.

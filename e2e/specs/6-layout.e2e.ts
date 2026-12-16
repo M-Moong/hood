@@ -1,4 +1,4 @@
-import { $, $$, browser, expect } from "@wdio/globals";
+import { $, browser, expect } from "@wdio/globals";
 import { go, rootFontSize, run, shot, skipPluginWait, term, terminalReady, zoom } from "../helpers";
 
 async function resize(width: number, height: number) {
@@ -247,7 +247,10 @@ describe("반응형·한글 폭·화면 검수", () => {
     await terminalReady();
     // 힌트를 다 열어 비활성이 된 상태까지 잰다.
     for (const opened of [1, 2, 3]) {
-      await browser.waitUntil(async () => (await $$('[aria-label="힌트"] li').length) === opened);
+      if (opened > 0)
+        await expect($('[aria-label="힌트"] li span')).toHaveText(
+          expect.stringContaining(`${opened}/3`),
+        );
       const row = await browser.execute(() => {
         const aside = document.querySelector<HTMLElement>("main aside")!;
         const reset = [...aside.querySelectorAll("button")].find(

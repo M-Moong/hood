@@ -1,4 +1,4 @@
-import { $, $$, browser, expect } from "@wdio/globals";
+import { $, expect } from "@wdio/globals";
 import { closeResult, go, run, shot, skipPluginWait, terminalReady } from "../helpers";
 
 describe("힌트 3단계", () => {
@@ -12,7 +12,9 @@ describe("힌트 3단계", () => {
     // 문구는 단계와 상관없이 같다. 앞 힌트가 열린 뒤에 다시 누른다.
     for (const shown of [1, 2, 3]) {
       await $("button=힌트 보기").click();
-      await browser.waitUntil(async () => (await $$('[aria-label="힌트"] li').length) === shown);
+      await expect($('[aria-label="힌트"] li span')).toHaveText(
+        expect.stringContaining(`${shown}/3`),
+      );
     }
     await expect($('[aria-label="힌트"] pre')).toHaveText("cd ~/Downloads");
     await expect($("button=힌트 보기")).toBeDisabled();

@@ -97,8 +97,10 @@ export interface MissionResult {
   assisted: boolean;
   /** 이 스테이지에 쓴 시간(초). 앱을 닫아 둔 시간은 빠진다. */
   secs: number;
-  /** 이 스테이지에서 실제로 쓴 명령. */
+  /** 이 스테이지에서 성공한 입력 줄. */
   commands: string[];
+  /** 모범 답안 명령. */
+  answer: string[];
   line: string;
   explain: string[];
   /** 끝냈는데 진행도를 저장하지 못했다. */
