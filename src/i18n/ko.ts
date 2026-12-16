@@ -221,7 +221,7 @@ export const ko = {
   },
   about: {
     legend: "안내",
-    report: "버그 신고는 GitHub Issues에 남겨 주세요. 아래 주소를 브라우저에 입력하면 됩니다.",
+    report: "버그 신고는 GitHub Issues에 남겨 주세요.",
     issuesUrl: "https://github.com/M-Moong/hood/issues",
   },
   routeError: {
