@@ -127,75 +127,80 @@ function ChapterCard({
   return (
     <section
       aria-label={track.title}
-      className="flex h-[100cqh] min-h-96 w-full max-w-96 flex-col rounded-md border border-t-3 border-border border-t-accent bg-panel p-3"
+      className="grid h-[100cqh] min-h-96 w-full max-w-96 grid-rows-subgrid gap-y-0 rounded-md border border-t-3 border-border border-t-accent bg-panel p-3 [grid-row:span_2]"
     >
-      <p className="text-[0.6875rem] font-semibold tracking-widest text-muted">
-        {ko.chapter.label(n)}
-      </p>
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-[1rem] font-semibold">{track.title}</h2>
-        <span className="shrink-0 text-secondary">{ko.track.count(done, total)}</span>
+      {/* 윗줄은 같은 줄 카드끼리 높이를 맞춘다(subgrid): 설명이 두 줄인 카드가 있으면 막대가 함께 내려간다. */}
+      <div className="pb-2">
+        <p className="text-[0.6875rem] font-semibold tracking-widest text-muted">
+          {ko.chapter.label(n)}
+        </p>
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="text-[1rem] font-semibold">{track.title}</h2>
+          <span className="shrink-0 text-secondary">{ko.track.count(done, total)}</span>
+        </div>
+        <p className="text-secondary">{track.description}</p>
       </div>
-      <p className="mb-2 text-secondary">{track.description}</p>
-      <ProgressBar value={done} max={total} label={ko.track.progress(track.title)} />
-      <ol
-        ref={list}
-        className="relative z-10 mt-2 min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
-      >
-        {stages.map((m, i) => {
-          const s = status.get(m.id)!;
-          const Icon = icons[s];
-          const fx = effect(fresh, stages, i, s);
-          return (
-            <li
-              key={m.id}
-              data-current={m.id === target || undefined}
-              className="border-t border-border"
-            >
-              <MissionLink
-                mission={m}
-                status={s}
-                className={cn(
-                  "flex items-center gap-2 rounded-md px-1 py-1.5",
-                  s === "locked" && "text-muted",
-                  m.id === target && "bg-raised",
-                )}
+      <div className="flex min-h-0 flex-col">
+        <ProgressBar value={done} max={total} label={ko.track.progress(track.title)} />
+        <ol
+          ref={list}
+          className="relative z-10 mt-2 min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
+        >
+          {stages.map((m, i) => {
+            const s = status.get(m.id)!;
+            const Icon = icons[s];
+            const fx = effect(fresh, stages, i, s);
+            return (
+              <li
+                key={m.id}
+                data-current={m.id === target || undefined}
+                className="border-t border-border"
               >
-                <Motion fx={fx} locked={<Lock className="size-4 text-muted" />}>
-                  <Icon className={cn("size-4 shrink-0", tone[s])} aria-hidden />
-                </Motion>
-                <span className="min-w-0 flex-1 leading-tight">
-                  <span className="block text-[0.6875rem] font-semibold text-accent-hover">
-                    {ko.mission.stage(i + 1)}
-                  </span>
-                  <span className="text-[0.875rem] break-keep">{m.title}</span>
-                </span>
-                <Motion
-                  fx={fx}
-                  locked={
-                    <span className="text-[0.6875rem] text-muted">{ko.track.status.locked}</span>
-                  }
+                <MissionLink
+                  mission={m}
+                  status={s}
+                  className={cn(
+                    "flex items-center gap-2 rounded-md px-1 py-1.5",
+                    s === "locked" && "text-muted",
+                    m.id === target && "bg-raised",
+                  )}
                 >
-                  <span className={cn("shrink-0 text-[0.6875rem]", tone[s])}>
-                    {ko.track.status[s]}
+                  <Motion fx={fx} locked={<Lock className="size-4 text-muted" />}>
+                    <Icon className={cn("size-4 shrink-0", tone[s])} aria-hidden />
+                  </Motion>
+                  <span className="min-w-0 flex-1 leading-tight">
+                    <span className="block text-[0.6875rem] font-semibold text-accent-hover">
+                      {ko.mission.stage(i + 1)}
+                    </span>
+                    <span className="text-[0.875rem] break-keep">{m.title}</span>
                   </span>
-                </Motion>
-              </MissionLink>
-            </li>
-          );
-        })}
-      </ol>
-      {boss && (
-        // key: 낡은 캐시로 먼저 그린 뒤 상태가 바뀌어도 문 열림을 놓치지 않는다.
-        <BossBlock
-          key={status.get(boss.id)}
-          track={track}
-          boss={boss}
-          status={status.get(boss.id)!}
-          completions={data.completions}
-          delay={doorDelay(fresh, stages)}
-        />
-      )}
+                  <Motion
+                    fx={fx}
+                    locked={
+                      <span className="text-[0.6875rem] text-muted">{ko.track.status.locked}</span>
+                    }
+                  >
+                    <span className={cn("shrink-0 text-[0.6875rem]", tone[s])}>
+                      {ko.track.status[s]}
+                    </span>
+                  </Motion>
+                </MissionLink>
+              </li>
+            );
+          })}
+        </ol>
+        {boss && (
+          // key: 낡은 캐시로 먼저 그린 뒤 상태가 바뀌어도 문 열림을 놓치지 않는다.
+          <BossBlock
+            key={status.get(boss.id)}
+            track={track}
+            boss={boss}
+            status={status.get(boss.id)!}
+            completions={data.completions}
+            delay={doorDelay(fresh, stages)}
+          />
+        )}
+      </div>
     </section>
   );
 }
@@ -206,7 +211,7 @@ function SoonCard({ track, n, wide }: { track: Track; n: number; wide?: boolean 
     <section
       aria-label={track.title}
       className={cn(
-        "w-full self-start rounded-md border border-border bg-panel p-3 text-muted",
+        "w-full self-start rounded-md border border-border bg-panel p-3 text-muted [grid-row:span_2]",
         !wide && "max-w-96",
       )}
     >
@@ -228,7 +233,7 @@ export function ChapterCards({ data }: { data: Overview }) {
   return (
     // 카드 높이의 기준(cqh). 창이 좁아 줄이 바뀌면 이 안에서 스크롤한다.
     <div className="min-h-0 flex-1 overflow-y-auto [container-type:size]">
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(14.5rem,100%),1fr))] items-start gap-3">
+      <div className="grid auto-rows-[auto_minmax(0,1fr)] grid-cols-[repeat(auto-fit,minmax(min(14.5rem,100%),1fr))] items-start gap-3">
         {data.tracks.map((track, i) =>
           track.missions.length > 0 ? (
             <ChapterCard key={track.id} track={track} data={data} n={i + 1} fresh={fresh} />

@@ -63,6 +63,36 @@ describe("반응형·한글 폭·화면 검수", () => {
     await $("nav").saveScreenshot("screenshots/sidebar.png");
   });
 
+  it("같은 줄 챕터 카드는 설명 줄 수와 상관없이 진행 막대와 첫 스테이지가 같은 높이에서 시작한다", async () => {
+    for (const [w, h, name] of [
+      [1280, 800, "chapter-align-1280x800"],
+      [1100, 628, "chapter-align-1100x600"],
+    ] as const) {
+      await resize(w, h);
+      await go("미션");
+      const tops = await browser.execute(() =>
+        [...document.querySelectorAll<HTMLElement>("section[aria-label]")]
+          .filter((c) => c.querySelector("progress"))
+          .map((c) => ({
+            row: Math.round(c.getBoundingClientRect().top),
+            bar: c.querySelector("progress")!.getBoundingClientRect().top,
+            stage: c.querySelector("ol li")!.getBoundingClientRect().top,
+          })),
+      );
+      const row = tops.filter((t) => t.row === tops[0]!.row);
+      expect(row.length).toBeGreaterThanOrEqual(2);
+      for (const t of row) {
+        expect(t.bar).toBeCloseTo(row[0]!.bar, 0);
+        expect(t.stage).toBeCloseTo(row[0]!.stage, 0);
+      }
+      await shot(name);
+    }
+    for (let i = 0; i < 5; i++) await zoom("+"); // 10%씩, 150%까지
+    await browser.pause(300);
+    await shot("chapter-align-1100x600-zoom150");
+    await zoom("0");
+  });
+
   it("보기 전환 토글은 고른 쪽을 저장한다", async () => {
     await resize(1100, 628);
     await go("미션");
