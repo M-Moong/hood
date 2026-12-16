@@ -893,6 +893,9 @@ fn wildcards_expand_outside_quotes_only() {
         "a.txt docs/n.txt docs/\n"
     );
     assert_eq!(run(&mut s, "echo ~/*.txt"), "/home/rookie/a.txt\n");
+    assert_eq!(run(&mut s, "echo hi? *.md *.txt"), "hi? *.md a.txt\n");
+    assert_eq!(run(&mut s, "echo hi? > f && cat f"), "hi?\n");
+    assert!(run(&mut s, "ls hi?").contains("맞는 파일이 없어요"));
     let out = run(&mut s, "cat *.md > a.txt");
     assert!(out.contains("맞는 파일이 없어요"), "{out}");
     assert!(run(&mut s, "cat a.txt").contains("hello"));
