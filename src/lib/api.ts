@@ -139,6 +139,13 @@ export const startMission = (missionId: string) =>
   invoke<MissionStarted>("start_mission", { missionId });
 export const missionInput = (session: string, line: string) =>
   invoke<MissionReply>("mission_input", { session, line });
+/** Tab 완성: 커서 자리에 넣을 글자와, 후보가 여럿일 때 보여 줄 이름. */
+export interface TabCompletion {
+  insert: string;
+  options: string[];
+}
+export const missionComplete = (line: string) =>
+  invoke<TabCompletion>("mission_complete", { line });
 export const missionHint = (session: string) => invoke<Hint | null>("mission_hint", { session });
 export const checkMission = (session: string) => invoke<Checked>("check_mission", { session });
 export const resetMission = (session: string) =>

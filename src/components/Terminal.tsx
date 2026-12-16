@@ -3,7 +3,7 @@ import { Terminal as XTerm } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import { useEffect, useRef, useState } from "react";
 import { ko } from "@/i18n/ko";
-import type { LogEntry } from "@/lib/api";
+import { missionComplete, type LogEntry } from "@/lib/api";
 import { clearSteps, introSteps, type Step } from "@/lib/intro";
 import { cells, emptyEditor, feed, paintPrompt } from "@/lib/lineEditor";
 
@@ -37,6 +37,24 @@ const toTerminal = (s: string) => s.replace(/\r?\n/g, "\r\n");
 const CLEAR = "\x1b[2J\x1b[3J\x1b[H";
 const HANGUL = /\p{Script=Hangul}/u;
 const TOAST_MS = 3000;
+const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
+
+/** `inside` 밖의 다음 포커스 가능 요소(끝이면 처음부터). */
+function focusAfter(inside: HTMLElement) {
+  const all = Array.from(document.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+    (el) =>
+      !inside.contains(el) &&
+      el.tabIndex >= 0 &&
+      !el.matches(":disabled") &&
+      (el.checkVisibility?.() ?? true),
+  );
+  const after = all.find(
+    (el) => inside.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+  const next = after ?? all[0];
+  if (next) next.focus();
+  else (document.activeElement as HTMLElement | null)?.blur();
+}
 
 /** xterm.js 가상 터미널. 장식 틀 없이 부모를 꽉 채운다. 입력 편집은 `lineEditor`, 명령 해석은 Rust 시뮬레이터. */
 export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, run }: Props) {
@@ -98,8 +116,20 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
     fit.fit();
     term.focus();
     view.current = { term, fit };
-    // Tab 완성이 없으므로 Tab은 브라우저에 맡긴다: 키보드 사용자가 터미널 밖으로 나가는 길.
-    term.attachCustomKeyEventHandler((e) => e.key !== "Tab");
+    // Tab은 완성에 쓰고, 키보드 사용자가 터미널 밖으로 나가는 길은 Esc(다음)와 Shift+Tab(이전)이다.
+    term.attachCustomKeyEventHandler((e) => {
+      if (e.key !== "Tab" && e.key !== "Escape") return true;
+      if (e.key === "Tab" && e.shiftKey) return false;
+      // 한글 조합 중의 키는 입력기 몫이다. Tab이 포커스를 옮겨 조합을 끊지 않게만 한다.
+      const composing = e.isComposing || e.keyCode === 229;
+      if (composing && e.key === "Escape") return false;
+      e.preventDefault();
+      if (composing || e.type !== "keydown") return false;
+      e.stopPropagation();
+      if (e.key === "Escape") focusAfter(el);
+      else void complete();
+      return false;
+    });
 
     let disposed = false;
     let busy = false;
@@ -180,6 +210,30 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
     };
     el.addEventListener("input", hangul, true);
     el.addEventListener("compositionupdate", hangul, true);
+
+    const complete = async () => {
+      if (busy || steps.length || ended) return;
+      const asked = editor;
+      let c;
+      try {
+        c = await missionComplete(asked.line.slice(0, asked.cursor));
+      } catch {
+        return;
+      }
+      // 기다리는 동안 더 쳤으면 버린다.
+      if (disposed || editor !== asked) return;
+      if (c.insert) {
+        const r = feed(editor, c.insert, current);
+        editor = r.editor;
+        term.write(r.output);
+      }
+      if (c.options.length) {
+        const back = cells(editor.line.slice(editor.cursor));
+        term.write(
+          `\r\n${c.options.join("  ")}\r\n${current}${editor.line}${back ? `\x1b[${back}D` : ""}`,
+        );
+      }
+    };
 
     const data = term.onData(async (input) => {
       // 조합 완료·붙여넣기가 여기로 온다.

@@ -32,7 +32,7 @@ impl CmdOut {
 
 pub const COMMANDS: &[&str] = &[
     "pwd", "ls", "cd", "cat", "echo", "mkdir", "touch", "mv", "cp", "rm", "chmod", "grep", "head",
-    "tail", "wc", "whoami", "id", "clear", "help", "history", "sort", "uniq", "cut",
+    "tail", "wc", "whoami", "id", "clear", "help", "history", "sort", "uniq", "cut", "rmdir",
 ];
 
 const HELP: &str = "\
@@ -47,18 +47,23 @@ Hood 실습 터미널 — 쓸 수 있는 명령
   mv [-i -n -f -v] 원본 대상      옮기기, 이름 바꾸기
   cp [-r -i -n -f -v] 원본 대상   복사 (폴더는 -r)
   rm [-r -f -i -d -v] 대상        삭제 (되돌릴 수 없어요)
+  rmdir [-v] 폴더     빈 폴더 삭제
   chmod [-R -v] 모드 파일         권한 바꾸기 (예: chmod 600 파일, chmod u+x 파일)
   grep [-i -n -v -c -r -w -o -l -h -F] 글자 [파일]   글자가 든 줄 찾기
   head [-n N | -c N] [파일]  앞쪽 N줄      tail [-n N | -n +N | -c N] [파일]  뒤쪽
   wc [-l -w -c -m] [파일]    줄·단어·바이트·글자 수
-  sort [-r -n] [파일]        줄 정렬 (-n 숫자 크기순, -r 거꾸로)
+  sort [-r -n -u] [파일]     줄 정렬 (-n 숫자 크기순, -r 거꾸로, -u 겹치는 줄 빼기)
   uniq [-c] [파일]           이어진 같은 줄 합치기 (-c 몇 번인지 세기)
   cut -f 번호 [-d 글자] [파일]  칸 골라내기 (예: cut -d' ' -f1 access.log)
   whoami, id          나는 누구인가
   history             입력한 명령 기록
+  help                이 안내
   clear               화면 지우기
 파이프(|)로 명령을 잇고 >, >>로 파일에 저장할 수 있어요.
-와일드카드(*)와 변수($)는 아직 지원하지 않아요.
+a && b 는 a가 성공할 때만 b를, a ; b 는 차례로 둘 다 실행해요.
+* 는 아무 글자나, ? 는 글자 하나예요 (예: ls *.txt). 따옴표 안에서는 글자 그대로예요.
+Tab을 누르면 명령과 파일 이름을 이어 써 줘요.
+변수($)와 입력 리다이렉트(<)는 아직 지원하지 않아요.
 이 터미널은 앱 안의 시뮬레이션이에요. 진짜 컴퓨터의 파일은 건드리지 않아요.
 ";
 
@@ -336,6 +341,18 @@ fn matches_in(line: &str, needle: &[char], ci: bool, word: bool) -> Vec<(usize, 
     found
 }
 
+/// 진짜 grep이라면 정규식으로 읽었을 글자가 들어 있는가.
+fn looks_regex(p: &str) -> bool {
+    p.starts_with('^')
+        || p.ends_with('$')
+        || p.contains('\\')
+        || p.contains(".*")
+        || p.contains(".+")
+        || p.contains(".?")
+        || p.find('*').is_some_and(|i| i > 0)
+        || p.find('[').is_some_and(|i| p[i..].contains(']'))
+}
+
 fn perm_string(n: &Node) -> String {
     let mut s = String::from(if n.is_dir() { 'd' } else { '-' });
     for shift in [6, 3, 0] {
@@ -489,6 +506,7 @@ impl Session {
             "mkdir" => self.cmd_mkdir(args),
             "touch" => self.cmd_touch(args),
             "rm" => self.cmd_rm(args),
+            "rmdir" => self.cmd_rmdir(args),
             "cp" | "mv" => self.cmd_cp_mv(name == "mv", args),
             "chmod" => self.cmd_chmod(args),
             "grep" => self.cmd_grep(args, stdin),
@@ -505,6 +523,17 @@ impl Session {
         let mut msg = format!(
             "bash: {name}: command not found\n  → '{name}'은(는) 이 실습에서 쓸 수 없는 명령이에요."
         );
+        // 자주 찾는 명령은 엉뚱한 오타 추천 대신 대신할 방법을 알려 준다.
+        let instead = match name {
+            "find" => Some(" 파일 목록은 ls -R, 파일 속 글자 찾기는 grep -r 글자 를 써 보세요."),
+            "man" => Some(" 명령 설명은 help로 볼 수 있어요."),
+            _ => None,
+        };
+        if let Some(tip) = instead {
+            msg.push_str(tip);
+            msg.push('\n');
+            return CmdOut::fail(msg, 127);
+        }
         let max = if name.chars().count() >= 4 { 2 } else { 1 };
         if let Some(near) = COMMANDS.iter().find(|c| edit_distance(name, c) <= max) {
             msg.push_str(&format!(" 혹시 '{near}'을(를) 말씀하셨나요?"));
@@ -949,6 +978,50 @@ impl Session {
         }
     }
 
+    fn cmd_rmdir(&mut self, args: &[String]) -> CmdOut {
+        let (fl, ops) = match flags("rmdir", args, "v") {
+            Ok(x) => x,
+            Err(e) => return CmdOut::fail(e, 1),
+        };
+        if ops.is_empty() {
+            return CmdOut::fail(
+                "rmdir: 지울 폴더 이름을 적어 주세요. 예: rmdir notes\n".into(),
+                1,
+            );
+        }
+        let cred = self.cred();
+        let (mut out, mut err) = (String::new(), String::new());
+        for op in &ops {
+            let res = self.path(op).and_then(|p| {
+                if self.holds_cwd(&p) {
+                    return Err(Errno::Other(
+                        "Device or resource busy",
+                        "지금 있는 폴더(또는 그 위 폴더)는 지울 수 없어요. cd로 다른 곳에 가서 지우세요.",
+                    ));
+                }
+                match &self.fs.get(&p, &cred)?.data {
+                    Data::File(_) => return Err(Errno::NotDir),
+                    Data::Dir(ch) if !ch.is_empty() => return Err(Errno::NotEmpty),
+                    Data::Dir(_) => {}
+                }
+                self.fs.remove(&p, &cred)
+            });
+            match res {
+                Ok(()) if fl.contains('v') => {
+                    out.push_str(&format!("rmdir: removing directory, '{op}'\n"));
+                }
+                Ok(()) => {}
+                Err(e) => err.push_str(&errline("rmdir", &format!("failed to remove '{op}'"), &e)),
+            }
+        }
+        CmdOut {
+            out,
+            code: i32::from(!err.is_empty()),
+            err,
+            clear: false,
+        }
+    }
+
     fn cmd_cp_mv(&mut self, is_mv: bool, args: &[String]) -> CmdOut {
         let cmd = if is_mv { "mv" } else { "cp" };
         let (fl, ops) = match flags(cmd, args, if is_mv { "infv" } else { "rRinfv" }) {
@@ -1227,7 +1300,7 @@ impl Session {
                 .is_some_and(|(name, _)| files.first() != Some(name));
         let named = !has('h') && (inputs.len() > 1 || from_dir);
         let needle: Vec<char> = pattern.chars().collect();
-        let (mut out, mut matched) = (String::new(), false);
+        let (mut out, mut matched, mut hit) = (String::new(), false, false);
         for (name, text) in &inputs {
             let prefix = if named {
                 format!("{name}:")
@@ -1237,6 +1310,7 @@ impl Session {
             let mut count = 0;
             for (i, line) in text.lines().enumerate() {
                 let found = matches_in(line, &needle, has('i'), has('w'));
+                hit |= !found.is_empty();
                 if found.is_empty() != has('v') {
                     continue;
                 }
@@ -1279,6 +1353,12 @@ impl Session {
         } else {
             i32::from(!matched)
         };
+        // 정규식처럼 보이는 글자를 하나도 못 찾았으면 조용히 넘기지 않는다.
+        if !hit && !has('F') && looks_regex(pattern) {
+            err.push_str(&format!(
+                "grep: '{pattern}'은(는) 글자 그대로 찾았고, 그런 글자가 없어요.\n  → 이 실습의 grep은 정규식(. * ^ $ [ ] \\)을 아직 지원하지 않아요. 찾을 글자를 그대로 적어 주세요.\n"
+            ));
+        }
         CmdOut {
             out,
             err,
@@ -1413,7 +1493,7 @@ impl Session {
 
     /// 글자 코드 순서(C 로캘)로 정렬한다. `-n`에서 값이 같으면 줄 전체로 가른다.
     fn cmd_sort(&self, args: &[String], stdin: Option<&str>) -> CmdOut {
-        let (fl, files) = match flags("sort", args, "rn") {
+        let (fl, files) = match flags("sort", args, "rnu") {
             Ok(x) => x,
             Err(e) => return CmdOut::fail(e, 2),
         };
@@ -1427,14 +1507,25 @@ impl Session {
             return CmdOut::fail(err, 2);
         }
         let mut lines: Vec<&str> = inputs.iter().flat_map(|(_, t)| t.lines()).collect();
+        let unique = fl.contains('u');
         if fl.contains('n') {
+            // `-u`는 숫자가 같으면 같은 줄로 보고 먼저 나온 것을 남긴다(GNU sort).
             lines.sort_by(|a, b| {
-                leading_number(a)
-                    .total_cmp(&leading_number(b))
-                    .then_with(|| a.cmp(b))
+                let by_number = leading_number(a).total_cmp(&leading_number(b));
+                if unique {
+                    by_number
+                } else {
+                    by_number.then_with(|| a.cmp(b))
+                }
             });
+            if unique {
+                lines.dedup_by(|a, b| leading_number(a) == leading_number(b));
+            }
         } else {
             lines.sort_unstable();
+            if unique {
+                lines.dedup();
+            }
         }
         if fl.contains('r') {
             lines.reverse();

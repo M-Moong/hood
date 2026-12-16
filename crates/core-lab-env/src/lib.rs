@@ -2,7 +2,7 @@
 //!
 //! 상태 전이: `start`(Ready) → `input`(Running) → `reset`(재생성 후 Ready) → `stop`(Destroyed).
 //! 환경은 메모리에만 있고, 정리할 호스트 파일·프로세스가 없다. 앱이 끝나면 함께 사라진다.
-pub use core_lab_engine::{Exchange, WebAction, WebReply};
+pub use core_lab_engine::{Completion, Exchange, WebAction, WebReply};
 use core_lab_engine::{LabDef, LabError, LabSession, Limits, Session};
 use std::{
     collections::HashMap,

@@ -2,7 +2,7 @@
 //! 실제 셸·프로세스·파일·네트워크를 쓰지 않는다 (ADR 0002).
 use crate::commands::{AppState, storage};
 use core_content::{Card, Mission, Track};
-use core_lab_env::{EnvConfig, EnvError, LabEnv, View};
+use core_lab_env::{Completion as TabCompletion, EnvConfig, EnvError, LabEnv, View};
 use core_progress::Completion;
 use serde::{Deserialize, Serialize};
 use std::hash::{BuildHasher, RandomState};
@@ -667,6 +667,18 @@ pub fn mission_hint(
     hint(&app, &missions, &session)
 }
 
+/// Tab 완성: 지금 미션의 터미널에서 커서 앞의 글을 이어 쓴다.
+#[tauri::command(async)]
+pub fn mission_complete(
+    missions: State<'_, MissionState>,
+    line: String,
+) -> Result<TabCompletion, String> {
+    let mut inner = missions.lock();
+    let Inner { env, run } = &mut *inner;
+    let session = &run.as_ref().ok_or("unknown_session")?.session;
+    Ok(env.shell(session).map_err(code)?.complete(&line))
+}
+
 /// 보스 채점.
 #[tauri::command(async)]
 pub fn check_mission(
@@ -721,6 +733,20 @@ mod tests {
             assert!(input(app, ms, session, line).unwrap().result.is_none());
         }
         input(app, ms, session, "cat welcome.txt").unwrap()
+    }
+
+    #[test]
+    fn one_line_with_several_commands_clears_once() {
+        let (app, ms) = state();
+        let s = start(&app, &ms, FIRST).unwrap();
+        let r = input(&app, &ms, &s.session, "whoami && ls; cat welcome.txt").unwrap();
+        assert!(r.done.iter().all(|&d| d));
+        assert_eq!(r.result.unwrap().commands, ["whoami", "ls", "cat"]);
+
+        // 앞이 실패하면 뒤는 실행되지 않아 목표로 치지 않는다.
+        let s = start(&app, &ms, FIRST).unwrap();
+        let r = input(&app, &ms, &s.session, "cat nofile && whoami").unwrap();
+        assert!(r.failed && r.done.iter().all(|&d| !d));
     }
 
     #[test]

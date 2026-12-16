@@ -3,6 +3,7 @@
 //! 모든 상태는 세션별 메모리에만 있다. 호스트 프로세스·파일·네트워크에 접근하지 않는다 (ADR 0002).
 mod cmds;
 mod def;
+mod glob;
 mod lab;
 mod parse;
 mod session;
@@ -11,6 +12,7 @@ mod sqli;
 mod vfs;
 
 pub use def::{Check, FileDef, GoalDef, GroupDef, LabDef, LabError, UserDef};
+pub use glob::Completion;
 pub use lab::LabSession;
 pub use session::{Output, Session};
 pub use sql::{Rows, Select, SqlError, Table};

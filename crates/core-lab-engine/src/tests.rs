@@ -703,6 +703,7 @@ fn engine_source_has_no_host_access() {
         include_str!("lib.rs"),
         include_str!("cmds.rs"),
         include_str!("def.rs"),
+        include_str!("glob.rs"),
         include_str!("lab.rs"),
         include_str!("parse.rs"),
         include_str!("session.rs"),
@@ -767,6 +768,10 @@ fn arbitrary_input_never_panics_or_escapes_limits() {
         "*",
         "$",
         ";",
+        "&&",
+        "?",
+        "rmdir",
+        "-u",
         " ",
         "  ",
     ];
@@ -857,7 +862,7 @@ fn sort_uniq_cut() {
     assert_eq!(run(&mut s, "cut -d: -f9 f"), "\nplain\n");
     assert_eq!(run(&mut s, "echo -e 'x\\ty' | cut -f2"), "y\n");
 
-    for line in ["sort -u n", "uniq -d n", "cut -c1 f", "cut -s -f1 f"] {
+    for line in ["sort -k2 n", "uniq -d n", "cut -c1 f", "cut -s -f1 f"] {
         assert!(run(&mut s, line).contains("아직 지원하지 않는"), "{line}");
     }
     for (line, want) in [
@@ -875,4 +880,128 @@ fn sort_uniq_cut() {
         assert!(out.contains(want), "{line}: {out}");
     }
     assert!(!run(&mut s, "sort n nope").contains("10\n"));
+}
+
+#[test]
+fn wildcards_expand_outside_quotes_only() {
+    let mut s = session();
+    assert_eq!(run(&mut s, "echo *"), "a.txt docs\n");
+    assert_eq!(run(&mut s, "echo .h*"), ".hidden\n");
+    assert_eq!(run(&mut s, "echo '*' \"a?\" \\*"), "* a? *\n");
+    assert_eq!(
+        run(&mut s, "echo ?.txt d*/n.t?t */"),
+        "a.txt docs/n.txt docs/\n"
+    );
+    assert_eq!(run(&mut s, "echo ~/*.txt"), "/home/rookie/a.txt\n");
+    let out = run(&mut s, "cat *.md > a.txt");
+    assert!(out.contains("맞는 파일이 없어요"), "{out}");
+    assert!(run(&mut s, "cat a.txt").contains("hello"));
+    assert_eq!(run(&mut s, "cd docs && echo *.txt"), "n.txt\n");
+}
+
+#[test]
+fn and_and_semicolon_follow_status() {
+    let mut s = session();
+    assert_eq!(run(&mut s, "echo a; echo b;"), "a\nb\n");
+    assert_eq!(run(&mut s, "echo a && echo b"), "a\nb\n");
+    let out = run(&mut s, "cat no && echo XX && echo YY; echo z");
+    assert!(
+        out.contains("No such file") && out.ends_with("z\n"),
+        "{out}"
+    );
+    assert!(!out.contains("XX") && !out.contains("YY"), "{out}");
+    let cleared = s.run("echo a; clear; echo b");
+    assert!(cleared.clear);
+    assert_eq!(cleared.text, "b\n");
+}
+
+#[test]
+fn goals_are_graded_after_each_command_on_a_line() {
+    let mut def = lab();
+    def.goals = vec![
+        goal(
+            "there",
+            Check::Cwd {
+                path: "/home/rookie/docs".into(),
+            },
+        ),
+        goal(
+            "both",
+            Check::All {
+                checks: vec![
+                    Check::Cwd {
+                        path: "/home/rookie".into(),
+                    },
+                    Check::Ran {
+                        command: Some("cat".into()),
+                        arg: None,
+                    },
+                ],
+            },
+        ),
+    ];
+    let mut s = Session::new(&def, Limits::default()).unwrap();
+    // 앞 명령의 `ran`은 뒤 명령의 상태와 섞이지 않는다.
+    run(&mut s, "cd docs; cat n.txt; cd ..");
+    assert_eq!(s.goals(), [true, false]);
+    assert_eq!(s.ran().collect::<Vec<_>>(), ["cd", "cat", "cd"]);
+    run(&mut s, "pwd && cat a.txt");
+    assert!(s.is_complete());
+}
+
+#[test]
+fn sort_unique_rmdir_and_guidance() {
+    let mut s = session();
+    assert_eq!(run(&mut s, "echo -e 'b\\na\\nb' | sort -u"), "a\nb\n");
+    assert_eq!(
+        run(&mut s, "echo -e '2 x\\n1\\n2 a' | sort -nu"),
+        "1\n2 x\n"
+    );
+    assert!(run(&mut s, "rmdir docs").contains("Directory not empty"));
+    assert!(run(&mut s, "rmdir a.txt").contains("Not a directory"));
+    assert_eq!(run(&mut s, "mkdir e && rmdir e && echo ok"), "ok\n");
+    assert!(run(&mut s, "cat >> a.txt").contains("echo 글 >> a.txt"));
+    assert!(run(&mut s, "cat > a.txt").contains("echo 글 > a.txt"));
+    assert!(run(&mut s, "cat a.txt").contains("hello"));
+    assert!(run(&mut s, "find . -name x").contains("ls -R"));
+    assert!(!run(&mut s, "find .").contains("'id'"));
+    assert!(run(&mut s, "man ls").contains("help"));
+    assert!(run(&mut s, "grep 'h.*o' a.txt").contains("정규식"));
+    assert!(run(&mut s, "grep -v '^#' a.txt").contains("정규식"));
+    assert!(!run(&mut s, "grep -F 'h.*o' a.txt").contains("정규식"));
+    assert!(!run(&mut s, "grep zzz a.txt").contains("정규식"));
+    let help = run(&mut s, "help");
+    for name in crate::cmds::COMMANDS {
+        assert!(help.contains(name), "{name}");
+    }
+}
+
+#[test]
+fn tab_completion() {
+    let mut s = session();
+    let c = |s: &Session, line: &str| {
+        let c = s.complete(line);
+        (c.insert, c.options)
+    };
+    let none = Vec::<String>::new();
+    assert_eq!(c(&s, "who"), ("ami ".into(), none.clone()));
+    assert_eq!(c(&s, "ls | gr"), ("ep ".into(), none.clone()));
+    assert_eq!(c(&s, "pwd && mkd"), ("ir ".into(), none.clone()));
+    assert_eq!(c(&s, "r"), ("m".into(), vec!["rm".into(), "rmdir".into()]));
+    assert_eq!(c(&s, ""), ("".into(), none.clone()));
+    assert_eq!(c(&s, "cat a"), (".txt ".into(), none.clone()));
+    assert_eq!(c(&s, "cat do"), ("cs/".into(), none.clone()));
+    assert_eq!(c(&s, "cat ~/docs/n"), (".txt ".into(), none.clone()));
+    assert_eq!(c(&s, "cat .h"), ("idden ".into(), none.clone()));
+    assert_eq!(c(&s, "cat '.h"), ("idden' ".into(), none.clone()));
+    assert_eq!(
+        c(&s, "cat "),
+        ("".into(), vec!["a.txt".into(), "docs/".into()])
+    );
+    assert_eq!(c(&s, "cat nope/"), ("".into(), none.clone()));
+    run(&mut s, "touch 'my memo1' 'my memo2'");
+    assert_eq!(
+        c(&s, "cat my"),
+        ("\\ memo".into(), vec!["my memo1".into(), "my memo2".into()])
+    );
 }
