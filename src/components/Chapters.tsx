@@ -138,7 +138,7 @@ function ChapterCard({
           <h2 className="text-[1rem] font-semibold">{track.title}</h2>
           <span className="shrink-0 text-secondary">{ko.track.count(done, total)}</span>
         </div>
-        <p className="text-secondary">{track.description}</p>
+        <p className="text-secondary break-keep">{track.description}</p>
       </div>
       <div className="flex min-h-0 flex-col">
         <ProgressBar value={done} max={total} label={ko.track.progress(track.title)} />

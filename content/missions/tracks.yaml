@@ -10,4 +10,4 @@
   description: 브라우저와 서버가 무엇을 주고받는지 봅니다.
 - id: sqli
   title: SQL
-  description: 입력이 명령으로 바뀌는 순간과 막는 법을 배웁니다.
+  description: 입력이 명령으로 바뀌는 순간을 막습니다.

@@ -8,7 +8,7 @@ const state=s=>`<span class="state ${s}">${icon(ICON[s])}${NAME[s]}</span>`;
 const m=(label,title,min,s,boss)=>({label,title,min,s,boss});
 const STAGES=[m("STAGE 01","나는 누구인가",3,"solo"),m("STAGE 02","숨긴 쪽지 찾기",5,"assisted"),m("STAGE 03","보고서 옮기기",5,"solo"),m("STAGE 04","백업하고 지우기",5,"open"),m("STAGE 05","허술한 파일 찾기",5,"locked"),m("STAGE 06","권한 잠그기",5,"locked"),m("BOSS STAGE","찾고 잠그기",5,"open",true)];
 const TERM={title:"터미널",desc:"길을 찾고, 파일을 다루고, 권한을 잠급니다.",done:3,total:6};
-const SOON=[["로그 읽기","남은 기록에서 누가 무엇을 했는지 찾아냅니다."],["웹 기초","브라우저와 서버가 무엇을 주고받는지 봅니다."],["SQL 인젝션","입력이 명령으로 바뀌는 순간과 막는 법을 배웁니다."]];
+const SOON=[["로그 읽기","남은 기록에서 누가 무엇을 했는지 찾아냅니다."],["웹 기초","브라우저와 서버가 무엇을 주고받는지 봅니다."],["SQL 인젝션","입력이 명령으로 바뀌는 순간을 막습니다."]];
 const NOTE="이미 안다면 도전하세요. 통과하면 트랙을 건너뜁니다.";
 const seg=()=>`<div class="seg" role="img" aria-label="터미널 트랙 진행 3/6">${STAGES.filter(x=>!x.boss).map(x=>`<i class="${x.s}"></i>`).join("")}</div>`;
 function shell(html){
