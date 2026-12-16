@@ -129,13 +129,14 @@ function ChapterCard({
   return (
     <section
       aria-label={track.title}
-      // 높이는 내용만큼, 화면보다 길면 화면에 맞추고 목록이 스크롤한다.
       className={cn(
-        "flex max-h-[max(100cqh,24rem)] flex-col rounded-md border border-t-3 border-border bg-panel p-3",
+        "grid grid-rows-subgrid gap-y-0 rounded-md border border-t-3 border-border bg-panel p-3 [grid-row:span_2] after:pointer-events-none after:col-start-1 after:row-start-1 after:row-span-2 after:h-[calc(max(100cqh,24rem)-1.5rem-4px)] after:content-['']",
         main && "border-t-accent",
       )}
     >
-      <div className="pb-2">
+      {/* subgrid는 height를 무시한다: 카드 높이는 ::after가 주고, 둘째 줄은 contain:size로 목록 길이를 빼서 목록이 스크롤한다. */}
+      {/* 윗줄은 같은 줄 카드끼리 높이를 맞춘다(subgrid): 설명이 두 줄인 카드가 있으면 막대가 함께 내려간다. */}
+      <div className="col-start-1 row-start-1 pb-2">
         <p className="text-[0.6875rem] font-semibold tracking-widest text-muted">
           {ko.chapter.label(n)}
         </p>
@@ -145,11 +146,11 @@ function ChapterCard({
         </div>
         <p className="text-secondary break-keep">{track.description}</p>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div className="col-start-1 row-start-2 flex min-h-0 flex-col [contain:size]">
         <ProgressBar value={done} max={total} label={ko.track.progress(track.title)} />
         <ol
           ref={list}
-          className="relative z-10 mt-2 min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
+          className="relative z-10 mt-2 flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto"
         >
           {stages.map((m, i) => {
             const s = status.get(m.id)!;
@@ -159,13 +160,14 @@ function ChapterCard({
               <li
                 key={m.id}
                 data-current={m.id === target || undefined}
-                className="border-t border-border"
+                // 높이가 남으면 줄이 나눠 가져 목록과 보스 사이를 비우지 않는다.
+                className="flex max-h-[4.5rem] flex-[1_0_auto] flex-col border-t border-border"
               >
                 <MissionLink
                   mission={m}
                   status={s}
                   className={cn(
-                    "flex items-center gap-2 rounded-md px-1 py-1.5",
+                    "flex flex-1 items-center gap-2 rounded-md px-1 py-1.5",
                     s === "locked" && "text-muted",
                     m.id === target && "bg-raised",
                   )}
@@ -245,7 +247,7 @@ export function ChapterCards({ data }: { data: Overview }) {
   return (
     // 카드 높이의 기준(cqh). 창이 좁아 줄이 바뀌면 이 안에서 스크롤한다.
     <div className="min-h-0 flex-1 overflow-y-auto [container-type:size]">
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(14.5rem,100%),1fr))] gap-3">
+      <div className="grid auto-rows-[minmax(min-content,0px)_auto] grid-cols-[repeat(auto-fit,minmax(min(14.5rem,100%),1fr))] items-start gap-3">
         {data.tracks.map((track, i) =>
           track.missions.length > 0 ? (
             <ChapterCard
@@ -260,7 +262,7 @@ export function ChapterCards({ data }: { data: Overview }) {
         )}
         {/* 준비 중 챕터는 한 열에 쌓는다: 짧은 카드가 열을 하나씩 차지하지 않게. */}
         {soon.length > 0 && (
-          <div className="grid content-start gap-3">
+          <div className="grid content-start gap-3 self-start [grid-row:span_2]">
             {soon.map((track) => (
               <SoonCard key={track.id} track={track} n={data.tracks.indexOf(track) + 1} />
             ))}
