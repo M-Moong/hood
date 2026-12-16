@@ -182,7 +182,6 @@ export const ko = {
     restart: "다시 시작",
     inputError: "명령을 처리하지 못했습니다.",
     expired: "30분 동안 쓰지 않아 실습 환경이 만료됐어요. 다시 시작해 주세요.",
-    tabNote: "Tab은 이름 자동완성, Esc는 터미널 밖으로 나가기예요.",
   },
   reset: {
     button: "전체 초기화",
@@ -221,7 +220,7 @@ export const ko = {
   },
   about: {
     legend: "안내",
-    report: "버그 신고는 GitHub Issues에 남겨 주세요. 아래 주소를 브라우저에 입력하면 됩니다.",
+    report: "버그 신고는 GitHub Issues에 남겨 주세요.",
     issuesUrl: "https://github.com/M-Moong/hood/issues",
   },
   routeError: {

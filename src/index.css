@@ -242,6 +242,21 @@ main:has(> div > [data-fill]) {
   --ls-panel: 32rem;
 }
 
+/* 도감 본문은 선 없이 여백과 바탕색으로만 나눈다. */
+.codex-reader .markdown.markdown {
+  h2 {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+  code,
+  pre {
+    border: 0;
+  }
+  blockquote {
+    border-width: 0 0 0 3px;
+  }
+}
+
 /* 개념 카드 본문·"더 보기": 제목 단계 h2 > h3, 코드는 더 어두운 바탕(--bg)으로 구분. */
 .markdown {
   font-size: 0.9375rem;

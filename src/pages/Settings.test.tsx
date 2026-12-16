@@ -22,7 +22,8 @@ test("확대는 단축키 안내 한 줄뿐이고 설정 묶음은 내 데이터
   open();
   expect(screen.getByText("확대·축소: Ctrl +/-, 초기화: Ctrl 0")).toBeInTheDocument();
   expect(screen.queryByRole("radio")).not.toBeInTheDocument();
-  expect(screen.getAllByRole("group")).toHaveLength(3);
+  for (const name of ["내 데이터", "업데이트", "안내"])
+    expect(screen.getByRole("region", { name })).toBeInTheDocument();
 });
 
 test("내보내면 저장한 파일 경로를 알려 준다", async () => {

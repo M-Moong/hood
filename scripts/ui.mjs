@@ -56,8 +56,8 @@ const server = await createServer({
           injectTo: "head-prepend",
           // 새로 고칠 때마다 content/를 다시 읽는다.
           children: readFileSync(path.join(root, "scripts/ui/mock.js"), "utf8").replace(
-            "__DATA__",
-            () => JSON.stringify(load()).replaceAll("<", "\\u003c"),
+            "= __DATA__",
+            () => "= " + JSON.stringify(load()).replaceAll("<", "\\u003c"),
           ),
         },
       ],
