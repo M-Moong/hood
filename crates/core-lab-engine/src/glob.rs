@@ -88,7 +88,7 @@ impl Session {
         found
     }
 
-    /// 한 단계의 낱말을 펼친다. 맞는 파일이 없으면 안내 문장이 오류다.
+    /// 한 단계의 낱말을 펼친다. 맞는 파일이 없으면 안내 문장이 오류다(`echo`는 bash처럼 글자 그대로).
     pub(crate) fn expand(&self, stage: &Stage) -> Result<Vec<String>, String> {
         let mut words = Vec::new();
         for (i, word) in stage.words.iter().enumerate() {
@@ -98,6 +98,11 @@ impl Session {
             };
             let found = self.glob(pattern);
             if found.is_empty() {
+                // `echo hi?`처럼 문장으로 치는 일이 흔하다.
+                if words.first().is_some_and(|w| w == "echo") {
+                    words.push(word.clone());
+                    continue;
+                }
                 return Err(format!(
                     "bash: no matches found: {word}\n  → 패턴에 맞는 파일이 없어요. ls로 이름을 확인해 보세요. *, ?를 글자 그대로 쓰려면 따옴표로 감싸세요.\n"
                 ));
