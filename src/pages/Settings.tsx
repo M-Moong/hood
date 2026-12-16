@@ -148,8 +148,13 @@ function Updates() {
       : null;
 
   return (
-    <fieldset className="mb-4 rounded-md border border-border bg-panel p-4">
-      <legend className="px-1 text-muted">{ko.update.legend}</legend>
+    <section
+      aria-labelledby="settings-update"
+      className="rounded-md border border-border bg-panel p-4"
+    >
+      <h2 id="settings-update" className="mb-3 font-semibold">
+        {ko.update.legend}
+      </h2>
       <div className="flex flex-wrap gap-2">
         <Button
           variant="outline"
@@ -177,7 +182,7 @@ function Updates() {
           {ko.update.failed}
         </p>
       )}
-    </fieldset>
+    </section>
   );
 }
 
@@ -186,41 +191,59 @@ export function Settings() {
   const logDir = useQuery({ queryKey: ["log_dir"], queryFn: getLogDir });
 
   return (
-    <section className="max-w-md">
+    <section>
       <h1 className="mb-4 text-[1.25rem] font-semibold">{ko.nav.settings}</h1>
       <p className="mb-4 text-muted">{ko.settings.zoomHint}</p>
-      <fieldset className="mb-4 rounded-md border border-border bg-panel p-4">
-        <legend className="px-1 text-muted">{ko.settings.data}</legend>
-        <Button onClick={() => exporting.mutate()} disabled={exporting.isPending}>
-          {ko.settings.export}
-        </Button>
-        {exporting.data && (
-          <p role="status" className="mt-2 break-all select-text">
-            {ko.settings.exported} <code>{exporting.data}</code>
-          </p>
-        )}
-        {exporting.isError && (
-          <p role="alert" className="mt-2 text-danger">
-            {ko.settings.exportError}
-          </p>
-        )}
-        <Import />
-        {logDir.data && (
-          <p className="mt-2 break-all text-muted select-text">
-            {ko.settings.logDir} <code>{logDir.data}</code>
-          </p>
-        )}
-        <ResetAll />
-      </fieldset>
-      <Updates />
-      <fieldset className="mb-4 rounded-md border border-border bg-panel p-4 break-keep">
-        <legend className="px-1 text-muted">{ko.about.legend}</legend>
-        <p className="mb-2">{ko.legal}</p>
-        <p>{ko.about.report}</p>
-        <p className="break-all select-text">
-          <code>{ko.about.issuesUrl}</code>
-        </p>
-      </fieldset>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(20rem,100%),1fr))] items-start gap-4">
+        <section
+          aria-labelledby="settings-data"
+          className="rounded-md border border-border bg-panel p-4"
+        >
+          <h2 id="settings-data" className="mb-3 font-semibold">
+            {ko.settings.data}
+          </h2>
+          <Button
+            variant="outline"
+            onClick={() => exporting.mutate()}
+            disabled={exporting.isPending}
+          >
+            {ko.settings.export}
+          </Button>
+          {exporting.data && (
+            <p role="status" className="mt-2 break-all select-text">
+              {ko.settings.exported} <code>{exporting.data}</code>
+            </p>
+          )}
+          {exporting.isError && (
+            <p role="alert" className="mt-2 text-danger">
+              {ko.settings.exportError}
+            </p>
+          )}
+          <Import />
+          {logDir.data && (
+            <p className="mt-2 break-all text-muted select-text">
+              {ko.settings.logDir} <code>{logDir.data}</code>
+            </p>
+          )}
+          <ResetAll />
+        </section>
+        <div className="grid gap-4">
+          <Updates />
+          <section
+            aria-labelledby="settings-about"
+            className="rounded-md border border-border bg-panel p-4 break-keep"
+          >
+            <h2 id="settings-about" className="mb-3 font-semibold">
+              {ko.about.legend}
+            </h2>
+            <p className="mb-2">{ko.legal}</p>
+            <p>{ko.about.report}</p>
+            <p className="break-all text-muted select-text">
+              <code>{ko.about.issuesUrl}</code>
+            </p>
+          </section>
+        </div>
+      </div>
       {import.meta.env.DEV && <DevTools />}
     </section>
   );
