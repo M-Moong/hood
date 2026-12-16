@@ -129,7 +129,7 @@ const Pillars = ({ className }: { className?: string }) => (
 const mist =
   "pointer-events-none absolute inset-x-0 -bottom-2 h-12 bg-[radial-gradient(38%_45%_at_24%_55%,color-mix(in_srgb,currentColor_30%,transparent),transparent),radial-gradient(38%_45%_at_76%_55%,color-mix(in_srgb,currentColor_30%,transparent),transparent),radial-gradient(50%_35%_at_50%_65%,color-mix(in_srgb,currentColor_16%,transparent),transparent)]";
 
-function Icon({ id, className }: { id: string; className: string }) {
+export function Icon({ id, className }: { id: string; className: string }) {
   const src = bossIcons[id];
   return src ? (
     <img src={src} alt="" className={className} />

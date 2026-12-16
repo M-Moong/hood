@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { LayoutGrid, Route } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
+import { Icon as BossIcon } from "@/components/Boss";
 import { ChapterCards, ChapterPath } from "@/components/Chapters";
 import { QueryState } from "@/components/QueryState";
 import { Button } from "@/components/ui/button";
@@ -95,7 +96,11 @@ function Resume({ data, children }: { data: Overview; children: ReactNode }) {
   const stage = next && stageNumber(data, next.mission.id);
   return (
     <div className="mb-4 flex items-center gap-3">
-      {face("size-12")}
+      {next?.mission.placement ? (
+        <BossIcon id={next.track.id} className="size-12 shrink-0" />
+      ) : (
+        face("size-12")
+      )}
       {next ? (
         <div className="min-w-0 flex-1 leading-tight">
           <p className="truncate text-secondary">

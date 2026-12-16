@@ -106,11 +106,13 @@ function ChapterCard({
   data,
   n,
   fresh,
+  main,
 }: {
   track: Track;
   data: Overview;
   n: number;
   fresh: Fresh;
+  main: boolean;
 }) {
   const { status, done, total, stages, boss, current } = chapter(track, data);
   const list = useRef<HTMLOListElement>(null);
@@ -127,11 +129,13 @@ function ChapterCard({
   return (
     <section
       aria-label={track.title}
-      className="grid w-full max-w-96 grid-rows-subgrid gap-y-0 rounded-md border border-t-3 border-border border-t-accent bg-panel p-3 [grid-row:span_2] after:pointer-events-none after:col-start-1 after:row-start-1 after:row-span-2 after:h-[calc(max(100cqh,24rem)-1.5rem-4px)] after:content-['']"
+      // 높이는 내용만큼, 화면보다 길면 화면에 맞추고 목록이 스크롤한다.
+      className={cn(
+        "flex max-h-[max(100cqh,24rem)] flex-col rounded-md border border-t-3 border-border bg-panel p-3",
+        main && "border-t-accent",
+      )}
     >
-      {/* subgrid는 height를 무시한다: 카드 높이는 ::after가 주고, 둘째 줄은 contain:size로 목록 길이를 빼서 목록이 스크롤한다. */}
-      {/* 윗줄은 같은 줄 카드끼리 높이를 맞춘다(subgrid): 설명이 두 줄인 카드가 있으면 막대가 함께 내려간다. */}
-      <div className="col-start-1 row-start-1 pb-2">
+      <div className="pb-2">
         <p className="text-[0.6875rem] font-semibold tracking-widest text-muted">
           {ko.chapter.label(n)}
         </p>
@@ -141,7 +145,7 @@ function ChapterCard({
         </div>
         <p className="text-secondary break-keep">{track.description}</p>
       </div>
-      <div className="col-start-1 row-start-2 flex min-h-0 flex-col [contain:size]">
+      <div className="flex min-h-0 flex-1 flex-col">
         <ProgressBar value={done} max={total} label={ko.track.progress(track.title)} />
         <ol
           ref={list}
@@ -170,7 +174,12 @@ function ChapterCard({
                     <Icon className={cn("size-4 shrink-0", tone[s])} aria-hidden />
                   </Motion>
                   <span className="min-w-0 flex-1 leading-tight">
-                    <span className="block text-[0.6875rem] font-semibold text-accent-hover">
+                    <span
+                      className={cn(
+                        "block text-[0.6875rem] font-semibold",
+                        m.id === target ? "text-accent-hover" : "text-muted",
+                      )}
+                    >
                       {ko.mission.stage(i + 1)}
                     </span>
                     <span className="text-[0.875rem] break-keep">{m.title}</span>
@@ -191,15 +200,18 @@ function ChapterCard({
           })}
         </ol>
         {boss && (
-          // key: 낡은 캐시로 먼저 그린 뒤 상태가 바뀌어도 문 열림을 놓치지 않는다.
-          <BossBlock
-            key={status.get(boss.id)}
-            track={track}
-            boss={boss}
-            status={status.get(boss.id)!}
-            completions={data.completions}
-            delay={doorDelay(fresh, stages)}
-          />
+          // pt-4: 인물은 블록 위로 38px 넘친다. 목록 바로 밑까지 올라오지 않게 띄운다.
+          <div className="flex shrink-0 flex-col pt-4">
+            {/* key: 낡은 캐시로 먼저 그린 뒤 상태가 바뀌어도 문 열림을 놓치지 않는다. */}
+            <BossBlock
+              key={status.get(boss.id)}
+              track={track}
+              boss={boss}
+              status={status.get(boss.id)!}
+              completions={data.completions}
+              delay={doorDelay(fresh, stages)}
+            />
+          </div>
         )}
       </div>
     </section>
@@ -207,14 +219,11 @@ function ChapterCard({
 }
 
 /** 준비 중 챕터: 내용만큼 짧게. */
-function SoonCard({ track, n, wide }: { track: Track; n: number; wide?: boolean }) {
+function SoonCard({ track, n }: { track: Track; n: number }) {
   return (
     <section
       aria-label={track.title}
-      className={cn(
-        "w-full self-start rounded-md border border-border bg-panel p-3 text-muted [grid-row:span_2]",
-        !wide && "max-w-96",
-      )}
+      className="rounded-md border border-border bg-panel p-3 text-muted"
     >
       <p className="text-[0.6875rem] font-semibold tracking-widest">{ko.chapter.label(n)}</p>
       <div className="flex items-center justify-between gap-3">
@@ -231,16 +240,31 @@ function SoonCard({ track, n, wide }: { track: Track; n: number; wide?: boolean 
 
 export function ChapterCards({ data }: { data: Overview }) {
   const fresh = useFresh();
+  const main = nextMission(data)?.track;
+  const soon = data.tracks.filter((t) => t.missions.length === 0);
   return (
     // 카드 높이의 기준(cqh). 창이 좁아 줄이 바뀌면 이 안에서 스크롤한다.
     <div className="min-h-0 flex-1 overflow-y-auto [container-type:size]">
-      <div className="grid auto-rows-[minmax(min-content,0px)_auto] grid-cols-[repeat(auto-fit,minmax(min(14.5rem,100%),1fr))] items-start gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(14.5rem,100%),1fr))] gap-3">
         {data.tracks.map((track, i) =>
           track.missions.length > 0 ? (
-            <ChapterCard key={track.id} track={track} data={data} n={i + 1} fresh={fresh} />
-          ) : (
-            <SoonCard key={track.id} track={track} n={i + 1} />
-          ),
+            <ChapterCard
+              key={track.id}
+              track={track}
+              data={data}
+              n={i + 1}
+              fresh={fresh}
+              main={track === main}
+            />
+          ) : null,
+        )}
+        {/* 준비 중 챕터는 한 열에 쌓는다: 짧은 카드가 열을 하나씩 차지하지 않게. */}
+        {soon.length > 0 && (
+          <div className="grid content-start gap-3">
+            {soon.map((track) => (
+              <SoonCard key={track.id} track={track} n={data.tracks.indexOf(track) + 1} />
+            ))}
+          </div>
         )}
       </div>
     </div>
@@ -322,7 +346,12 @@ function Path({ track, data, fresh }: { track: Track; data: Overview; fresh: Fre
               </Motion>
             }
           >
-            <span className="text-[0.6875rem] font-semibold text-accent-hover">
+            <span
+              className={cn(
+                "text-[0.6875rem] font-semibold",
+                now ? "text-accent-hover" : "text-muted",
+              )}
+            >
               {ko.mission.stage(i + 1)}
             </span>
             <span className={cn(s === "locked" && "text-muted")}>{m.title}</span>
@@ -353,57 +382,45 @@ function Path({ track, data, fresh }: { track: Track; data: Overview; fresh: Fre
 
 export function ChapterPath({ data }: { data: Overview }) {
   const fresh = useFresh();
-  const next = nextMission(data);
-  const main = next?.track ?? data.tracks.find((t) => t.missions.length > 0);
-  const state = main && chapter(main, data);
+  const open = data.tracks.filter((t) => t.missions.length > 0);
+  const main = nextMission(data)?.track ?? open[0];
+  const soon = data.tracks.filter((t) => t.missions.length === 0);
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
-      {main && state && (
-        <section
-          aria-label={main.title}
-          className="rounded-md border border-t-3 border-border border-t-accent bg-panel px-6 py-5"
-        >
-          <h2 className="text-secondary">
-            {ko.chapter.label(data.tracks.indexOf(main) + 1)} · {main.title}
-          </h2>
-          <div className="mt-4 mb-1.5 flex justify-between gap-3 text-secondary">
-            <p>{main.description}</p>
-            <span className="shrink-0">{ko.track.count(state.done, state.total)}</span>
-          </div>
-          <ProgressBar value={state.done} max={state.total} label={ko.track.progress(main.title)} />
-          <Path track={main} data={data} fresh={fresh} />
-        </section>
-      )}
-      <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(15rem,100%),1fr))] gap-3">
-        {data.tracks.map((track, i) => {
-          if (track === main) return null;
-          if (track.missions.length === 0)
-            return <SoonCard key={track.id} track={track} n={i + 1} wide />;
-          const { done, total, current } = chapter(track, data);
+    <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">
+      {/* 지금 할 챕터가 맨 위, 나머지 챕터도 같은 경로로 보여 준다. */}
+      {[...open]
+        .sort((a, b) => Number(b === main) - Number(a === main))
+        .map((track) => {
+          const { done, total } = chapter(track, data);
           return (
             <section
               key={track.id}
               aria-label={track.title}
-              className="rounded-md border border-border bg-panel p-3"
-            >
-              <p className="text-[0.6875rem] font-semibold tracking-widest text-muted">
-                {ko.chapter.label(i + 1)}
-              </p>
-              <div className="flex items-baseline justify-between gap-3">
-                <h2 className="text-[1rem] font-semibold">{track.title}</h2>
-                <span className="shrink-0 text-secondary">{ko.track.count(done, total)}</span>
-              </div>
-              <p className="text-secondary">{track.description}</p>
-              {current && (
-                <Link to={`/missions/${current.id}`} className="text-accent-hover underline">
-                  {current.title}
-                </Link>
+              className={cn(
+                "rounded-md border border-t-3 border-border bg-panel px-6 py-4",
+                track === main && "border-t-accent",
               )}
+            >
+              <h2 className="text-secondary">
+                {ko.chapter.label(data.tracks.indexOf(track) + 1)} · {track.title}
+              </h2>
+              <div className="mt-2 mb-1.5 flex justify-between gap-3 text-secondary">
+                <p>{track.description}</p>
+                <span className="shrink-0">{ko.track.count(done, total)}</span>
+              </div>
+              <ProgressBar value={done} max={total} label={ko.track.progress(track.title)} />
+              <Path track={track} data={data} fresh={fresh} />
             </section>
           );
         })}
-      </div>
+      {soon.length > 0 && (
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(15rem,100%),1fr))] gap-3">
+          {soon.map((track) => (
+            <SoonCard key={track.id} track={track} n={data.tracks.indexOf(track) + 1} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
