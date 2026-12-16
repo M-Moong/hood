@@ -25,7 +25,7 @@ export function CardToggle({ cards }: { cards: Card[] }) {
   return (
     <div
       className={cn(
-        "mt-2 rounded-md border transition-colors duration-200",
+        "mt-5 rounded-md border transition-colors duration-200",
         open ? "border-control" : "border-border",
       )}
     >
@@ -33,7 +33,7 @@ export function CardToggle({ cards }: { cards: Card[] }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex h-[30px] w-full cursor-pointer items-center gap-2 rounded-[5px] px-3 font-semibold whitespace-nowrap hover:bg-raised"
+        className="flex h-11 w-full cursor-pointer items-center gap-2 rounded-[5px] px-4 text-[0.875rem] font-semibold whitespace-nowrap hover:bg-raised"
       >
         <BookOpen className="size-4 shrink-0" aria-hidden />
         {ko.mission.cards}
@@ -49,7 +49,7 @@ export function CardToggle({ cards }: { cards: Card[] }) {
         />
       </button>
       <Fold open={open}>
-        <div className="grid gap-4 border-t border-border p-3">
+        <div className="grid gap-6 border-t border-border p-4">
           {cards.map((c) => (
             <ConceptCard key={c.id} card={c} bare />
           ))}
@@ -68,8 +68,22 @@ export function ConceptCard({ card, bare }: { card: Card; bare?: boolean }) {
     </div>
   );
   return (
-    <article className={cn("min-w-0", !bare && "rounded-md border border-border bg-raised p-3")}>
-      <h3 className="mb-1 text-[0.9375rem] font-semibold">{card.title}</h3>
+    <article
+      className={cn(
+        "min-w-0",
+        bare
+          ? "text-[0.9375rem] leading-relaxed text-secondary"
+          : "rounded-md border border-border bg-raised p-3",
+      )}
+    >
+      <h3
+        className={cn(
+          "font-semibold",
+          bare ? "mb-2 text-[1.0625rem] leading-snug text-primary" : "mb-1 text-[0.9375rem]",
+        )}
+      >
+        {card.title}
+      </h3>
       <Markdown>{card.body}</Markdown>
       {more &&
         (bare ? (

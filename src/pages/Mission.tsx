@@ -434,26 +434,17 @@ function MissionView({ missionId }: { missionId: string }) {
 
             {!completed && (
               <>
-                {boss ? (
-                  <>
-                    <Button
-                      className="mt-3"
-                      onClick={() => setAsking(true)}
-                      disabled={check.isPending}
-                    >
-                      {ko.mission.bossCheck}
-                    </Button>
-                    <p className="mt-1 text-muted">{ko.mission.bossCheckNote}</p>
-                    {check.isError && !lost && (
-                      <p role="alert" className="mt-1 text-danger">
-                        {ko.mission.bossCheckError}
-                      </p>
-                    )}
-                  </>
-                ) : (
-                  <ol aria-live="polite" aria-label={ko.mission.hint} className="mt-3 grid gap-2">
+                {!boss && (
+                  <ol
+                    aria-live="polite"
+                    aria-label={ko.mission.hint}
+                    className={cn("grid gap-3", shown.length > 0 && "mt-6")}
+                  >
                     {shown.map((h) => (
-                      <li key={h.level} className="rounded-md border border-warning px-3 py-2">
+                      <li
+                        key={h.level}
+                        className="rounded-md border border-warning px-4 py-3 text-[0.9375rem] leading-relaxed"
+                      >
                         <span className="mr-2 font-semibold text-warning">
                           {ko.mission.hintLevels[h.level - 1]}
                         </span>
@@ -468,9 +459,24 @@ function MissionView({ missionId }: { missionId: string }) {
                     ))}
                   </ol>
                 )}
-                <div className="mt-3 flex gap-2 whitespace-nowrap">
-                  {!boss && (
+                {/* 주 동작은 왼쪽, 다시하기는 오른쪽 끝. 아래 안내 문구는 주 동작의 설명이다. */}
+                <div
+                  className={cn(
+                    "flex items-center gap-2 whitespace-nowrap",
+                    shown.length > 0 && !boss ? "mt-4" : "mt-6",
+                  )}
+                >
+                  {boss ? (
                     <Button
+                      className="h-10 px-12 text-[0.9375rem]"
+                      onClick={() => setAsking(true)}
+                      disabled={check.isPending}
+                    >
+                      {ko.mission.bossCheck}
+                    </Button>
+                  ) : (
+                    <Button
+                      className="h-10 px-6"
                       variant={nudged && !missing && shown.length === 0 ? "default" : "outline"}
                       onClick={(e) => {
                         hint.mutate();
@@ -487,7 +493,8 @@ function MissionView({ missionId }: { missionId: string }) {
                   {!confirming && (
                     <Button
                       ref={resetTrigger}
-                      variant={missing ? "default" : "outline"}
+                      variant={missing ? "default" : "ghost"}
+                      className="ml-auto h-10"
                       onClick={() => setConfirming(true)}
                     >
                       <RotateCcw className="size-4" aria-hidden />
@@ -495,11 +502,29 @@ function MissionView({ missionId }: { missionId: string }) {
                     </Button>
                   )}
                 </div>
+                {boss && (
+                  <>
+                    <p className="mt-2 text-muted">{ko.mission.bossCheckNote}</p>
+                    {check.isError && !lost && (
+                      <p role="alert" className="mt-1 text-danger">
+                        {ko.mission.bossCheckError}
+                      </p>
+                    )}
+                  </>
+                )}
+                {!boss && !result && hints.length === 0 && (
+                  <p className="mt-2 text-muted">{ko.mission.hintNote}</p>
+                )}
+                {!boss && hint.isError && !lost && (
+                  <p role="alert" className="mt-1 text-danger">
+                    {ko.mission.hintError}
+                  </p>
+                )}
                 {confirming && (
                   <div
                     role="group"
                     aria-label={ko.mission.reset}
-                    className="mt-2 rounded-md border border-danger p-3"
+                    className="mt-3 rounded-md border border-danger p-3"
                     onKeyDown={(e) => e.key === "Escape" && cancelReset()}
                   >
                     <p className="mb-2">
@@ -516,20 +541,7 @@ function MissionView({ missionId }: { missionId: string }) {
                     </div>
                   </div>
                 )}
-                {!boss && (
-                  <>
-                    {!result && hints.length === 0 && (
-                      <p className="mt-1 text-muted">{ko.mission.hintNote}</p>
-                    )}
-                    {hint.isError && !lost && (
-                      <p role="alert" className="mt-1 text-danger">
-                        {ko.mission.hintError}
-                      </p>
-                    )}
-
-                    {info && <CardToggle cards={info.cards} />}
-                  </>
-                )}
+                {!boss && info && <CardToggle cards={info.cards} />}
               </>
             )}
             {reset.isError && !lost && (
