@@ -11,8 +11,8 @@ import type { Card, Mission } from "@/lib/api";
 import { nextMission, useMissions } from "@/lib/missions";
 import { cn } from "@/lib/utils";
 
-/** stage 0은 보스. at은 얻은 시각(못 얻었으면 없음). */
-type Entry = { card: Card; mission: Mission; stage: number; at: number | undefined };
+/** stage 0은 보스. at은 얻은 시각(못 얻었으면 없음). more는 같은 미션의 둘째 카드부터. */
+type Entry = { card: Card; mission: Mission; stage: number; more: boolean; at: number | undefined };
 
 /** 개념 도감: 왼쪽은 챕터별 카드 칸, 오른쪽은 고른 카드의 본문. */
 export function Codex() {
@@ -30,7 +30,7 @@ export function Codex() {
       const entries = track.missions.flatMap((mission): Entry[] => {
         const stage = mission.placement ? 0 : ++n;
         const at = done.get(mission.id);
-        return mission.cards.map((card) => ({ card, mission, stage, at }));
+        return mission.cards.map((card, i) => ({ card, mission, stage, more: i > 0, at }));
       });
       return { track, entries };
     });
@@ -107,7 +107,7 @@ function Count({ entries }: { entries: Entry[] }) {
 const stageName = (stage: number) => (stage ? ko.mission.stage(stage) : ko.mission.boss);
 
 function Tile({
-  entry: { card, stage, at },
+  entry: { card, stage, more, at },
   selected,
   onSelect,
 }: {
@@ -119,7 +119,7 @@ function Tile({
     return (
       <div className="flex h-32 flex-col justify-end gap-2 rounded-md bg-panel/50 px-3 pb-2 text-[0.75rem] break-keep text-muted">
         <Lock className="size-4" aria-hidden />
-        {stage ? ko.codex.unlock(stage) : ko.codex.unlockBoss}
+        {more ? ko.codex.unlockWith(stage) : stage ? ko.codex.unlock(stage) : ko.codex.unlockBoss}
       </div>
     );
   return (

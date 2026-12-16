@@ -60,6 +60,8 @@ export const ko = {
     unlock: (n: number) =>
       `STAGE ${String(n).padStart(2, "0")}${[2, 4, 5, 9].includes(n % 10) ? "를" : "을"} 깨면 열림`,
     unlockBoss: "보스를 깨면 열림",
+    unlockWith: (n: number) =>
+      `${n ? `STAGE ${String(n).padStart(2, "0")}` : "보스"}에서 함께 열림`,
     reader: "카드 본문",
     resize: "카드 본문 폭 조절",
     figure: "조각 그림",

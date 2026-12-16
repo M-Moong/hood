@@ -161,7 +161,7 @@ function ChapterCard({
                 key={m.id}
                 data-current={m.id === target || undefined}
                 // 높이가 남으면 줄이 나눠 가져 목록과 보스 사이를 비우지 않는다.
-                className="flex max-h-[4.5rem] flex-[1_0_auto] flex-col border-t border-border"
+                className="flex flex-[1_0_auto] flex-col border-t border-border"
               >
                 <MissionLink
                   mission={m}

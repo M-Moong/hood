@@ -77,3 +77,13 @@ test("스테이지 번호에 맞는 조사", () => {
     "을",
   ]);
 });
+
+test("한 미션에서 여러 장이 열리면 둘째 잠긴 카드는 함께 열린다고 알린다", async () => {
+  const data = overview([["a", true], ["b"]]);
+  data.completions = data.completions.filter((c) => c.missionId !== "b");
+  const b = data.tracks.flatMap((t) => t.missions).find((m) => m.id === "b")!;
+  b.cards.push({ ...b.cards[0]!, id: "b2" });
+  await open(data);
+  expect(screen.getAllByText("STAGE 02를 깨면 열림")).toHaveLength(1);
+  expect(screen.getByText("STAGE 02에서 함께 열림")).toBeInTheDocument();
+});
