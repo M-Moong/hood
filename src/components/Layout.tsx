@@ -8,7 +8,6 @@ import { UpdateToast } from "@/components/UpdateToast";
 import { ZoomToast } from "@/components/ZoomToast";
 import { ko } from "@/i18n/ko";
 import { getAppInfo, getStartupNotice } from "@/lib/api";
-import { findMission, stageNumber, useMissions } from "@/lib/missions";
 import { useApplySettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
@@ -90,7 +89,13 @@ export function Layout() {
             /
           </span>
           {inMission ? (
-            <MissionCrumb id={pathname.slice("/missions/".length)} />
+            // 스테이지 이름은 풀이 화면 헤더에만 둔다.
+            <Link
+              to="/missions"
+              className="shrink-0 text-secondary hover:text-primary hover:underline"
+            >
+              {ko.nav.missions}
+            </Link>
           ) : (
             <span className="truncate font-semibold text-primary">{here?.label}</span>
           )}
@@ -126,29 +131,5 @@ export function Layout() {
       <UpdateToast hidden={pathname === "/settings"} />
       <ZoomToast changed={zoomed} />
     </div>
-  );
-}
-
-/** 플레이 중 상단 경로: 지도로 가는 "미션" 링크와 지금 스테이지. */
-function MissionCrumb({ id }: { id: string }) {
-  const { data } = useMissions();
-  const stage = data && stageNumber(data, id);
-  const label = stage
-    ? ko.mission.stage(stage)
-    : data && findMission(data, id)?.placement && ko.mission.boss;
-  return (
-    <>
-      <Link to="/missions" className="shrink-0 text-secondary hover:text-primary hover:underline">
-        {ko.nav.missions}
-      </Link>
-      {label && (
-        <>
-          <span aria-hidden className="text-muted">
-            /
-          </span>
-          <span className="truncate font-semibold text-primary">{label}</span>
-        </>
-      )}
-    </>
   );
 }

@@ -21,7 +21,7 @@ test("사이드바 맨 아래에 앱 이름과 버전이 보인다", async () =>
   expect(screen.getByRole("navigation").lastElementChild).toBe(info);
 });
 
-test("플레이 중 상단 경로는 지도 링크와 STAGE 번호이고 사이드바 미션이 활성이다", async () => {
+test("플레이 중 상단 경로는 스테이지 이름 없이 지도 링크이고 사이드바 미션이 활성이다", async () => {
   vi.mocked(api.getMissions).mockResolvedValue(overview());
   const router = createMemoryRouter(
     [{ element: <Layout />, children: [{ path: "/missions/:id", element: null }] }],
@@ -32,8 +32,8 @@ test("플레이 중 상단 경로는 지도 링크와 STAGE 번호이고 사이�
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  expect(await screen.findByText("STAGE 02")).toBeInTheDocument();
-  const links = screen.getAllByRole("link", { name: "미션" });
+  const links = await screen.findAllByRole("link", { name: "미션" });
+  expect(screen.queryByText(/STAGE/)).toBeNull();
   expect(links.map((a) => a.getAttribute("href"))).toEqual(["/missions", "/missions"]);
   expect(links[0]).toHaveAttribute("aria-current", "page");
 });

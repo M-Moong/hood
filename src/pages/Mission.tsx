@@ -297,8 +297,8 @@ function MissionView({ missionId }: { missionId: string }) {
             result ? "max-h-[65%]" : "max-h-[45%]",
           )}
         >
-          <div className="flex shrink-0 items-center gap-2 px-2 py-1.5">
-            <div className="min-w-0 flex-1 pl-2">
+          <div className="flex shrink-0 items-center gap-2 px-4 pt-2.5 pb-1.5 @min-[56rem]:pt-4 @min-[56rem]:pb-3">
+            <div className="min-w-0 flex-1">
               {(info?.placement || gate > 0) && (
                 <p
                   className={cn(
@@ -727,7 +727,6 @@ function MissionView({ missionId }: { missionId: string }) {
               />
             )}
           </div>
-          <p className="shrink-0 px-3 py-1 text-[0.6875rem] text-muted">{ko.mission.tabNote}</p>
         </section>
       </div>
     </div>
