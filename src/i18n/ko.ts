@@ -95,7 +95,6 @@ export const ko = {
   home: {
     tagline: "터미널에 직접 명령을 치면서 배우는 해킹 입문 실습실.",
     hoodman: "읽기만 해서 느는 해커는 없다. 와서 쳐 봐라, 애송이.",
-    go: "미션 이어하기",
     skills: "이 앱으로 기르는 것",
     steps: {
       terminal: {
