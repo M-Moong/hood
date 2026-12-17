@@ -1,8 +1,6 @@
 import { ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
-import { Link } from "react-router";
 import { Figure } from "@/components/Figure";
-import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
 import { cn } from "@/lib/utils";
 // 예시 명령과 출력. crates/core-content/tests/home_guide.rs가 실습 엔진과 대조한다.
@@ -23,9 +21,6 @@ export function Home() {
             {ko.home.hoodman}
           </p>
         </div>
-        <Button asChild size="lg">
-          <Link to="/missions">{ko.home.go}</Link>
-        </Button>
       </div>
 
       <section aria-labelledby="home-skills">
