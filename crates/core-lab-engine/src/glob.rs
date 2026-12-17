@@ -1,6 +1,6 @@
 //! 와일드카드 펼치기와 Tab 완성. 둘 다 가상 파일시스템의 이름만 읽는다.
 use crate::cmds::COMMANDS;
-use crate::parse::{Pattern, Stage};
+use crate::parse::Pattern;
 use crate::session::Session;
 use crate::vfs::{self, Node};
 
@@ -13,21 +13,53 @@ pub struct Completion {
     pub options: Vec<String>,
 }
 
+/// `[abc]`, `[a-z]`, `[!a]`가 `c`를 받는가와 `]` 다음 위치. 닫는 `]`가 없으면 `None`.
+fn class(pattern: &[(char, bool)], open: usize, c: char) -> Option<(bool, usize)> {
+    let mut i = open + 1;
+    let negated = matches!(pattern.get(i), Some(('!' | '^', _)));
+    i += usize::from(negated);
+    let (mut hit, mut first) = (false, true);
+    loop {
+        let &(from, _) = pattern.get(i)?;
+        if from == ']' && !first {
+            return Some((hit != negated, i + 1));
+        }
+        first = false;
+        match (pattern.get(i + 1), pattern.get(i + 2)) {
+            (Some(('-', _)), Some(&(to, _))) if to != ']' => {
+                hit |= (from..=to).contains(&c);
+                i += 3;
+            }
+            _ => {
+                hit |= from == c;
+                i += 1;
+            }
+        }
+    }
+}
+
 /// `*`는 아무 글자열, `?`는 글자 하나. 되돌아가기는 마지막 `*` 하나만 해서 지수 시간이 없다.
-fn matches(pattern: &[(char, bool)], name: &str) -> bool {
+pub(crate) fn matches(pattern: &[(char, bool)], name: &str) -> bool {
     let name: Vec<char> = name.chars().collect();
     let (mut p, mut n, mut star) = (0, 0, None);
     while n < name.len() {
-        match pattern.get(p) {
-            Some(('*', true)) => {
-                star = Some((p, n));
-                p += 1;
-            }
-            Some(&(c, wild)) if c == name[n] || (wild && c == '?') => {
-                p += 1;
-                n += 1;
-            }
-            _ => {
+        if pattern.get(p) == Some(&('*', true)) {
+            star = Some((p, n));
+            p += 1;
+            continue;
+        }
+        let next = match pattern.get(p) {
+            Some(('?', true)) => Some(p + 1),
+            Some(('[', true)) => match class(pattern, p, name[n]) {
+                Some((hit, end)) => hit.then_some(end),
+                None => (name[n] == '[').then_some(p + 1),
+            },
+            Some(&(c, _)) => (c == name[n]).then_some(p + 1),
+            None => None,
+        };
+        match next {
+            Some(next) => (p, n) = (next, n + 1),
+            None => {
                 let Some((sp, sn)) = star else {
                     return false;
                 };
@@ -60,7 +92,7 @@ impl Session {
     }
 
     /// 패턴에 맞는 경로. 적은 모양(상대·절대, 끝의 `/`)을 지킨다.
-    fn glob(&self, pattern: &Pattern) -> Vec<String> {
+    pub(crate) fn glob(&self, pattern: &Pattern) -> Vec<String> {
         let parts: Vec<_> = pattern.split(|c| c.0 == '/').collect();
         let mut found = vec![String::new()];
         for (i, part) in parts.iter().enumerate() {
@@ -79,6 +111,8 @@ impl Session {
                     }
                 }
             }
+            // `*/../*/../*`처럼 곱으로 불어나는 패턴의 상한.
+            next.truncate(4096);
             found = next;
         }
         found.retain(|p| {
@@ -86,30 +120,6 @@ impl Session {
                 .is_some_and(|n| !p.ends_with('/') || n.is_dir())
         });
         found
-    }
-
-    /// 한 단계의 낱말을 펼친다. 맞는 파일이 없으면 안내 문장이 오류다(`echo`는 bash처럼 글자 그대로).
-    pub(crate) fn expand(&self, stage: &Stage) -> Result<Vec<String>, String> {
-        let mut words = Vec::new();
-        for (i, word) in stage.words.iter().enumerate() {
-            let Some((_, pattern)) = stage.globs.iter().find(|g| g.0 == i) else {
-                words.push(word.clone());
-                continue;
-            };
-            let found = self.glob(pattern);
-            if found.is_empty() {
-                // `echo hi?`처럼 문장으로, `curl hood.lab/search?q=a`처럼 주소로 치는 일이 흔하다.
-                if words.first().is_some_and(|w| w == "echo" || w == "curl") {
-                    words.push(word.clone());
-                    continue;
-                }
-                return Err(format!(
-                    "bash: no matches found: {word}\n  → 패턴에 맞는 파일이 없어요. ls로 이름을 확인해 보세요. *, ?를 글자 그대로 쓰려면 따옴표로 감싸세요.\n"
-                ));
-            }
-            words.extend(found);
-        }
-        Ok(words)
     }
 
     /// `before`(커서 앞의 글)의 마지막 낱말을 명령 이름이나 파일 경로로 완성한다.
@@ -133,13 +143,13 @@ impl Session {
                 continue;
             }
             match c {
-                ' ' | '\t' | '|' | ';' | '&' | '>' => {
+                ' ' | '\t' | '|' | ';' | '&' | '>' | '<' => {
                     if in_word {
                         command = false;
                     }
                     match c {
                         '|' | ';' | '&' => command = true,
-                        '>' => command = false,
+                        '>' | '<' => command = false,
                         _ => {}
                     }
                     word.clear();
@@ -198,7 +208,7 @@ impl Session {
         let special = match quote {
             Some('\'') => "",
             Some(_) => "\"\\",
-            None => " '\"\\|<>&;()$`*?",
+            None => " '\"\\|<>&;()$`*?[]{}#!",
         };
         let mut insert = String::new();
         for c in common[prefix.len()..].chars() {

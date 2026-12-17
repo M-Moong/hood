@@ -8,6 +8,7 @@ Linux는 파일마다 **누가 무엇을 할 수 있는지** 정해 둡니다. `
 
 ```bash
 $ ls -l share
+total 16
 -rw------- 1 rookie rookie 37 Dec  9 09:00 diary.txt
 -rw------- 1 root   root   16 Dec  9 09:00 master.key
 -rw-r--r-- 1 rookie rookie 32 Dec  9 09:00 menu.txt

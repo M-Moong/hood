@@ -44,6 +44,8 @@ pub struct Node {
     pub mode: u16,
     pub uid: u32,
     pub gid: u32,
+    /// 바뀐 순서(`ls -t`). 처음부터 있던 것은 0.
+    pub mtime: u64,
     pub data: Data,
 }
 
@@ -59,6 +61,7 @@ impl Node {
             mode,
             uid,
             gid,
+            mtime: 0,
             data: Data::Dir(BTreeMap::new()),
         }
     }
@@ -68,6 +71,7 @@ impl Node {
             mode,
             uid,
             gid,
+            mtime: 0,
             data: Data::File(text.to_string()),
         }
     }
@@ -195,13 +199,22 @@ pub fn display(p: &[String]) -> String {
 
 pub struct Vfs {
     root: Node,
+    /// `/dev/null`. 트리에 심지 않아 `ls /`와 파일 수 한도는 그대로다.
+    null: Node,
+    clock: u64,
     limits: Limits,
+}
+
+fn is_null(p: &[String]) -> bool {
+    p == ["dev", "null"]
 }
 
 impl Vfs {
     pub fn new(limits: Limits) -> Self {
         Self {
             root: Node::dir(0o755, 0, 0),
+            null: Node::file("", 0o666, 0, 0),
+            clock: 0,
             limits,
         }
     }
@@ -262,6 +275,9 @@ impl Vfs {
 
     /// 경로의 노드. 지나는 모든 폴더에 실행(x) 권한이 있어야 한다.
     pub fn get(&self, p: &[String], c: &Cred) -> Res<&Node> {
+        if is_null(p) {
+            return Ok(&self.null);
+        }
         let mut cur = &self.root;
         for name in p {
             let Data::Dir(ch) = &cur.data else {
@@ -292,8 +308,28 @@ impl Vfs {
         Ok(cur)
     }
 
+    fn tick(&mut self) -> u64 {
+        self.clock += 1;
+        self.clock
+    }
+
+    /// 수정 시각만 지금으로 바꾼다. 주인이거나 쓸 수 있어야 한다.
+    pub fn touch(&mut self, p: &[String], c: &Cred) -> Res<()> {
+        if is_null(p) {
+            return Ok(());
+        }
+        let now = self.tick();
+        let node = self.get_mut(p, c)?;
+        if c.uid != node.uid && !c.allows(node, W) {
+            return Err(Errno::Acces);
+        }
+        node.mtime = now;
+        Ok(())
+    }
+
     /// 새 항목을 넣을 수 있는 폴더(쓰기+실행 권한)의 자식 목록.
     fn children_mut(&mut self, dir: &[String], c: &Cred) -> Res<&mut BTreeMap<String, Node>> {
+        let now = self.tick();
         let node = self.get_mut(dir, c)?;
         if !node.is_dir() {
             return Err(Errno::NotDir);
@@ -301,6 +337,7 @@ impl Vfs {
         if !c.allows(node, W) || !c.allows(node, X) {
             return Err(Errno::Acces);
         }
+        node.mtime = now;
         let Data::Dir(ch) = &mut node.data else {
             return Err(Errno::NotDir);
         };
@@ -345,6 +382,10 @@ impl Vfs {
     /// 새 파일을 만들거나(없을 때, 모드 644) 내용을 덮어쓰거나 이어 쓴다.
     pub fn write(&mut self, p: &[String], text: &str, append: bool, c: &Cred, gid: u32) -> Res<()> {
         let (name, dir) = p.split_last().ok_or(Errno::IsDir)?;
+        if is_null(p) {
+            return Ok(());
+        }
+        let now = self.tick();
         match self.get(p, c) {
             Ok(node) => {
                 let Data::File(old) = &node.data else {
@@ -359,7 +400,12 @@ impl Vfs {
                     (text.len(), old.len())
                 };
                 self.room(0, add, freed)?;
-                let Data::File(old) = &mut self.get_mut(p, c)?.data else {
+                let node = self.get_mut(p, c)?;
+                // `>>`로 아무것도 안 쓰면 그대로다.
+                if !append || !text.is_empty() {
+                    node.mtime = now;
+                }
+                let Data::File(old) = &mut node.data else {
                     return Err(Errno::IsDir);
                 };
                 if !append {
@@ -370,8 +416,9 @@ impl Vfs {
             }
             Err(Errno::NoEnt) => {
                 self.room(1, text.len(), 0)?;
-                let ch = self.children_mut(dir, c)?;
-                ch.insert(name.clone(), Node::file(text, 0o644, c.uid, gid));
+                let mut file = Node::file(text, 0o644, c.uid, gid);
+                file.mtime = now;
+                self.children_mut(dir, c)?.insert(name.clone(), file);
                 Ok(())
             }
             Err(e) => Err(e),
@@ -384,11 +431,13 @@ impl Vfs {
             return Err(Errno::Exist);
         }
         self.room(1, 0, 0)?;
+        let mut new = Node::dir(0o755, c.uid, gid);
+        new.mtime = self.tick();
         let ch = self.children_mut(dir, c)?;
         if ch.contains_key(name) {
             return Err(Errno::Exist);
         }
-        ch.insert(name.clone(), Node::dir(0o755, c.uid, gid));
+        ch.insert(name.clone(), new);
         Ok(())
     }
 
@@ -440,8 +489,15 @@ impl Vfs {
     }
 
     /// `from`을 `to`(최종 경로)로 복사한다. 새 항목은 호출자 소유가 되고 쓰기 권한 일부(022)는 빠진다.
-    pub fn copy(&mut self, from: &[String], to: &[String], c: &Cred, gid: u32) -> Res<()> {
-        let (to_name, to_dir) = to.split_last().ok_or(Errno::Exist)?;
+    /// 이미 있는 폴더에는 합친다. `keep`(`cp -p`, `-a`)은 권한과 수정 시각을 그대로 둔다.
+    pub fn copy(
+        &mut self,
+        from: &[String],
+        to: &[String],
+        c: &Cred,
+        gid: u32,
+        keep: bool,
+    ) -> Res<()> {
         if from == to {
             return Err(Errno::Other(
                 "are the same file",
@@ -456,15 +512,27 @@ impl Vfs {
         }
         let src = self.get(from, c)?;
         check_readable(src, c)?;
-        let copy = src.clone();
-        let (nodes, bytes) = copy.usage();
+        let mut copy = src.clone();
+        if is_null(to) {
+            return Ok(());
+        }
+        let (to_name, to_dir) = to.split_last().ok_or(Errno::Exist)?;
         let existing = match self.get(to, c) {
             Ok(dst) => Some((dst.is_dir(), dst.size(), c.allows(dst, W))),
             Err(Errno::NoEnt) => None,
             Err(e) => return Err(e),
         };
+        let now = self.tick();
         match existing {
-            Some((true, ..)) => return Err(Errno::Exist),
+            Some((true, ..)) => {
+                let Data::Dir(kids) = copy.data else {
+                    return Err(Errno::IsDir);
+                };
+                return kids.keys().try_for_each(|k| {
+                    let child = |p: &[String]| [p, std::slice::from_ref(k)].concat();
+                    self.copy(&child(from), &child(to), c, gid, keep)
+                });
+            }
             Some((false, old_len, can_write)) => {
                 if copy.is_dir() {
                     return Err(Errno::NotDir);
@@ -472,15 +540,17 @@ impl Vfs {
                 if !can_write {
                     return Err(Errno::Acces);
                 }
-                self.room(0, bytes, old_len)?;
-                self.get_mut(to, c)?.data = copy.data;
+                self.room(0, copy.usage().1, old_len)?;
+                let node = self.get_mut(to, c)?;
+                node.mtime = if keep { copy.mtime } else { now };
+                node.data = copy.data;
                 return Ok(());
             }
             None => {}
         }
+        let (nodes, bytes) = copy.usage();
         self.room(nodes, bytes, 0)?;
-        let mut copy = copy;
-        reown(&mut copy, c.uid, gid);
+        reown(&mut copy, c.uid, gid, (!keep).then_some(now));
         self.children_mut(to_dir, c)?.insert(to_name.clone(), copy);
         Ok(())
     }
@@ -512,12 +582,15 @@ fn check_readable(node: &Node, c: &Cred) -> Res<()> {
     Ok(())
 }
 
-fn reown(node: &mut Node, uid: u32, gid: u32) {
+fn reown(node: &mut Node, uid: u32, gid: u32, now: Option<u64>) {
     node.uid = uid;
     node.gid = gid;
-    node.mode &= !0o022;
+    if let Some(now) = now {
+        node.mode &= !0o022;
+        node.mtime = now;
+    }
     if let Data::Dir(ch) = &mut node.data {
-        ch.values_mut().for_each(|n| reown(n, uid, gid));
+        ch.values_mut().for_each(|n| reown(n, uid, gid, now));
     }
 }
 
@@ -565,6 +638,7 @@ mod tests {
             mode: 0o640,
             uid: 5,
             gid: 6,
+            mtime: 0,
             data: Data::File(String::new()),
         };
         let cred = |uid, gids: &[u32]| Cred {
@@ -643,12 +717,12 @@ mod tests {
         let mut v = fs();
         v.seed(&p("/etc/pub"), Node::file("p", 0o644, 0, 0))
             .unwrap();
-        v.copy(&p("/etc/pub"), &p("/home/u/pub"), &user(), 1000)
+        v.copy(&p("/etc/pub"), &p("/home/u/pub"), &user(), 1000, false)
             .unwrap();
         let n = v.get(&p("/home/u/pub"), &user()).unwrap();
         assert_eq!((n.uid, n.gid, n.mode), (1000, 1000, 0o644));
         assert_eq!(
-            v.copy(&p("/etc/secret"), &p("/home/u/s"), &user(), 1000),
+            v.copy(&p("/etc/secret"), &p("/home/u/s"), &user(), 1000, false),
             Err(Errno::Acces)
         );
     }
@@ -678,7 +752,7 @@ mod tests {
         v.mkdir(&p("/h/d1"), &u, 1000).unwrap();
         assert_eq!(v.mkdir(&p("/h/d2"), &u, 1000), Err(Errno::NoSpace));
         assert_eq!(
-            v.copy(&p("/h/d1"), &p("/h/d3"), &u, 1000),
+            v.copy(&p("/h/d1"), &p("/h/d3"), &u, 1000, false),
             Err(Errno::NoSpace)
         );
     }

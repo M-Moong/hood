@@ -3,14 +3,18 @@
 //! 모든 상태는 세션별 메모리에만 있다. 호스트 프로세스·파일·네트워크에 접근하지 않는다 (ADR 0002).
 mod cmds;
 mod def;
+mod expand;
 mod glob;
+mod grep;
 mod http;
 mod lab;
+mod opts;
 mod parse;
 mod session;
 mod sql;
 mod sqli;
 mod sqlite;
+mod text;
 mod vfs;
 
 pub use def::{Check, FileDef, GoalDef, GroupDef, LabDef, LabError, UserDef};
@@ -63,3 +67,6 @@ mod sqli_tests;
 
 #[cfg(test)]
 mod fuzz_tests;
+
+#[cfg(test)]
+mod parity_tests;
