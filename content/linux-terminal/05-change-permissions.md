@@ -14,6 +14,7 @@ minutes: 10
 $ chmod u+x hello.sh
 $ chmod o-w plan.txt
 $ ls -l
+total 12
 -rwxr--r-- 1 rookie rookie 11 Dec  9 09:00 hello.sh
 -rw-rw-r-- 1 rookie rookie 30 Dec  9 09:00 plan.txt
 -rw-r--r-- 1 rookie rookie 26 Dec  9 09:00 secret.txt
@@ -35,6 +36,7 @@ $ ls -l
 $ chmod 600 secret.txt
 $ chmod 755 hello.sh
 $ ls -l
+total 12
 -rwxr-xr-x 1 rookie rookie 11 Dec  9 09:00 hello.sh
 -rw-rw-r-- 1 rookie rookie 30 Dec  9 09:00 plan.txt
 -rw------- 1 rookie rookie 26 Dec  9 09:00 secret.txt

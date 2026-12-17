@@ -1,6 +1,7 @@
 //! 흉내 낸 웹 서버와 `curl`. 응답은 미션 정의(`http:`)의 표에서 고를 뿐이고, 소켓·DNS·포트를 쓰지 않는다 (ADR 0002).
-use crate::cmds::{CmdOut, unsupported_opt};
+use crate::cmds::{CmdOut, write_errline};
 use crate::def::LabError;
+use crate::opts::unsupported_opt;
 use crate::session::Session;
 use crate::sql::{OUT_OF_LAB, Select, Table};
 use serde::Deserialize;
@@ -163,7 +164,9 @@ pub(crate) const HELP: &str = "
   curl -H '이름: 값' 주소   요청 헤더를 붙이거나 바꾸기
   curl -d '이름=값&이름=값' 주소   폼 값을 POST로 보내기
   curl -b '이름=값' 주소    쿠키를 붙여 보내기
-  -X 메서드 (요청 방식 정하기), -s (조용히)도 돼요.
+  curl -L 주소        옮겨 간 주소(301·302)까지 따라가기
+  curl -o 파일 주소   응답을 파일에 저장 (> 파일 도 돼요)
+  -X 메서드, -s, -f, -G, --data-urlencode, -w '%{http_code}'도 돼요 (curl --help).
   주소에 ?나 &가 있으면 따옴표로 감싸세요: curl 'hood.lab/search?q=latte'
 ";
 
@@ -278,6 +281,29 @@ struct Request {
     include: bool,
     head: bool,
     verbose: bool,
+    /// `-L`: Location을 따라간다.
+    follow: bool,
+    /// `-f`: 400 이상이면 본문 없이 실패.
+    fail: bool,
+    /// `-G`: `-d` 값을 주소 뒤에 붙인다.
+    get: bool,
+    output: Option<String>,
+    write_out: Option<String>,
+}
+
+const OPTIONS: &str = "iIvsSHdbXALfkGow";
+
+/// 폼에 실을 값의 %XX 인코딩.
+fn encode(text: &str) -> String {
+    text.bytes()
+        .map(|b| {
+            if b.is_ascii_alphanumeric() || b"-._~".contains(&b) {
+                char::from(b).to_string()
+            } else {
+                format!("%{b:02X}")
+            }
+        })
+        .collect()
 }
 
 fn parse(args: &[String]) -> Result<Request, String> {
@@ -295,6 +321,25 @@ fn parse(args: &[String]) -> Result<Request, String> {
             "--cookie" => "-b",
             "--request" => "-X",
             "--user-agent" => "-A",
+            "--location" => "-L",
+            "--fail" => "-f",
+            "--insecure" => "-k",
+            "--get" => "-G",
+            "--output" => "-o",
+            "--write-out" => "-w",
+            "--show-error" => "-S",
+            "--data-raw" => "-d",
+            "--data-urlencode" => {
+                let value = it.next().ok_or(
+                    "curl: option --data-urlencode: requires parameter\n  → 뒤에 '이름=값'을 적어 주세요.\n",
+                )?;
+                req.data.push(match value.split_once('=') {
+                    Some(("", v)) => encode(v),
+                    Some((name, v)) => format!("{name}={}", encode(v)),
+                    None => encode(value),
+                });
+                continue;
+            }
             other => other,
         };
         let Some(flags) = short.strip_prefix('-').filter(|f| !f.is_empty()) else {
@@ -306,15 +351,18 @@ fn parse(args: &[String]) -> Result<Request, String> {
             continue;
         };
         if flags.starts_with('-') {
-            return Err(unsupported_opt("curl", a, "iIvsHdbXA"));
+            return Err(unsupported_opt("curl", a, OPTIONS));
         }
         for (i, ch) in flags.char_indices() {
             match ch {
                 'i' => req.include = true,
                 'I' => req.head = true,
                 'v' => req.verbose = true,
-                's' => {}
-                'H' | 'd' | 'b' | 'X' | 'A' => {
+                's' | 'S' | 'k' => {}
+                'L' => req.follow = true,
+                'f' => req.fail = true,
+                'G' => req.get = true,
+                'H' | 'd' | 'b' | 'X' | 'A' | 'o' | 'w' => {
                     let value = match &flags[i + 1..] {
                         "" => it.next().cloned().ok_or_else(|| {
                             format!("curl: option -{ch}: requires parameter\n  → -{ch} 뒤에 값을 적어 주세요. help에 예시가 있어요.\n")
@@ -323,6 +371,8 @@ fn parse(args: &[String]) -> Result<Request, String> {
                     };
                     match ch {
                         'X' => req.method = Some(value.to_uppercase()),
+                        'o' => req.output = Some(value),
+                        'w' => req.write_out = Some(value),
                         'd' => req.data.push(value),
                         'A' => req.headers.push(("User-Agent".into(), value)),
                         'b' if value.contains('=') => req.cookies.push(value),
@@ -342,13 +392,7 @@ fn parse(args: &[String]) -> Result<Request, String> {
                     }
                     break;
                 }
-                _ => {
-                    let mut m = unsupported_opt("curl", &format!("-{ch}"), "iIvsHdbXA");
-                    if ch == 'o' {
-                        m.push_str("  → 파일에 저장할 때는 뒤에 > 파일이름 을 붙이세요.\n");
-                    }
-                    return Err(m);
-                }
+                _ => return Err(unsupported_opt("curl", &format!("-{ch}"), OPTIONS)),
             }
         }
     }
@@ -356,36 +400,113 @@ fn parse(args: &[String]) -> Result<Request, String> {
 }
 
 impl Session {
-    pub(crate) fn cmd_curl(&self, args: &[String]) -> CmdOut {
-        let req = match parse(args) {
+    pub(crate) fn cmd_curl(&mut self, args: &[String]) -> CmdOut {
+        let mut req = match parse(args) {
             Ok(r) => r,
             Err(m) => return CmdOut::fail(m, 2),
         };
-        let Some(url) = &req.url else {
+        let Some(mut url) = req.url.take() else {
             return CmdOut::fail(
                 "curl: no URL specified\n  → 어디에 말을 걸지 주소를 적어 주세요. 예: curl hood.lab\n".into(),
                 2,
             );
         };
-        let t = target(url);
-        let host_of = |r: &RouteDef| target(r.on.split_once(' ').map_or("", |p| p.1)).host;
-        if !self.http.iter().any(|r| host_of(r) == t.host) {
-            let known = self.http.first().map(host_of).unwrap_or_default();
-            return CmdOut::fail(
-                format!(
-                    "curl: (6) Could not resolve host: {}\n  → 이 실습에는 앱 안의 가짜 서버 {known}만 있어요. 인터넷에는 연결하지 않아요.\n",
-                    t.host
-                ),
-                6,
-            );
-        }
-
-        if req.head && !req.data.is_empty() && req.method.is_none() {
+        if req.head && !req.data.is_empty() && req.method.is_none() && !req.get {
             return CmdOut::fail(
                 "curl: -I(응답 헤더만 받기)와 -d(값 보내기)는 같이 쓸 수 없어요.\n  → 값을 보내면서 헤더까지 보려면 -i를 쓰세요.\n".into(),
                 2,
             );
         }
+        if req.get {
+            let data = std::mem::take(&mut req.data).join("&");
+            if !data.is_empty() {
+                url.push(if url.contains('?') { '&' } else { '?' });
+                url.push_str(&data);
+            }
+        }
+        let (mut out, mut err, mut last) = (String::new(), String::new(), 0);
+        for hop in 0.. {
+            let (status, location) = match self.request(&req, &url, &mut out, &mut err) {
+                Ok(r) => r,
+                Err((m, code)) => return CmdOut::fail(err + &m, code),
+            };
+            let Some(next) = location.filter(|_| req.follow && (300..400).contains(&status)) else {
+                if req.fail && status >= 400 {
+                    err.push_str(&format!(
+                        "curl: (22) The requested URL returned error: {status}\n  → -f는 4xx·5xx 응답을 실패로 쳐요.\n"
+                    ));
+                    return CmdOut {
+                        out: String::new(),
+                        err,
+                        code: 22,
+                        clear: false,
+                    };
+                }
+                last = status;
+                break;
+            };
+            if hop == 5 {
+                return CmdOut::fail(
+                    err + "curl: (47) Maximum redirects followed\n  → 옮겨 가라는 응답이 되풀이돼요.\n",
+                    47,
+                );
+            }
+            url = if next.starts_with('/') {
+                format!("{}{next}", target(&url).host)
+            } else {
+                next
+            };
+            // 301·302·303 뒤에는 curl처럼 GET으로 다시 묻는다.
+            if matches!(status, 301..=303) {
+                req.data.clear();
+            }
+        }
+        if let Some(file) = req.output.as_deref().filter(|f| *f != "-") {
+            let (cred, gid) = (self.cred(), self.acc.primary_gid(self.uid));
+            let saved = self
+                .path(file)
+                .and_then(|p| self.fs.write(&p, &out, false, &cred, gid));
+            if let Err(e) = saved {
+                err.push_str(&write_errline("curl", file, file, &e));
+                return CmdOut::fail(err, 23);
+            }
+            out.clear();
+        }
+        // `-w`는 `-o`와 상관없이 화면(표준 출력)으로 간다.
+        if let Some(format) = &req.write_out {
+            let format = format.replace("%{http_code}", &last.to_string());
+            out.push_str(&crate::parse::unescape(&format).0);
+        }
+        // 진짜 curl처럼 404·500도 "응답을 받았다"이므로 성공이다.
+        CmdOut {
+            out,
+            err,
+            code: 0,
+            clear: false,
+        }
+    }
+
+    /// 요청 하나를 보내고 (상태 코드, Location)을 돌려준다. 응답은 `out`, `-v` 글은 `err`에.
+    fn request(
+        &self,
+        req: &Request,
+        url: &str,
+        out: &mut String,
+        err: &mut String,
+    ) -> Result<(u16, Option<String>), (String, i32)> {
+        let t = target(url);
+        let host_of = |r: &RouteDef| target(r.on.split_once(' ').map_or("", |p| p.1)).host;
+        if !self.http.iter().any(|r| host_of(r) == t.host) {
+            let known = self.http.first().map(host_of).unwrap_or_default();
+            return Err((
+                format!(
+                    "curl: (6) Could not resolve host: {}\n  → 이 실습에는 앱 안의 가짜 서버 {known}만 있어요. 인터넷에는 연결하지 않아요.\n",
+                    t.host
+                ),
+                6,
+            ));
+        }
+
         let body = req.data.join("&");
         let default_method = if req.head {
             "HEAD"
@@ -458,7 +579,6 @@ impl Session {
         };
 
         let status_line = format!("HTTP/1.1 {status} {}", reason(status));
-        let mut out = String::new();
         if req.include || req.head {
             out.push_str(&format!("{status_line}\n"));
             for h in &headers {
@@ -466,13 +586,12 @@ impl Session {
             }
             out.push('\n');
         }
-        if method != "HEAD" {
+        if method != "HEAD" && !(req.fail && status >= 400) {
             out.push_str(&page);
             if !page.is_empty() && !page.ends_with('\n') {
                 out.push('\n');
             }
         }
-        let mut err = String::new();
         if req.verbose {
             let query = t.query.map(|q| format!("?{q}")).unwrap_or_default();
             err.push_str(&format!("> {method} {}{query} HTTP/1.1\n", t.path));
@@ -489,13 +608,12 @@ impl Session {
             }
             err.push_str("<\n");
         }
-        // 진짜 curl처럼 404·500도 "응답을 받았다"이므로 성공이다.
-        CmdOut {
-            out,
-            err,
-            code: 0,
-            clear: false,
-        }
+        let location = headers
+            .iter()
+            .filter_map(|h| header(h))
+            .find(|(n, _)| n.eq_ignore_ascii_case("location"))
+            .map(|(_, v)| v.to_string());
+        Ok((status, location))
     }
 }
 
@@ -582,13 +700,10 @@ mod tests {
             ("curl example.com", "Could not resolve host: example.com"),
             ("curl 127.0.0.1:8080", "인터넷에는 연결하지 않아요"),
             ("curl file:///etc/passwd", "Could not resolve host"),
-            ("curl -L t.lab", "지원하지 않는 옵션이에요: -L"),
-            (
-                "curl --data-urlencode x t.lab",
-                "지원하지 않는 옵션이에요: --data-urlencode",
-            ),
+            ("curl -Z t.lab", "지원하지 않는 옵션이에요: -Z"),
+            ("curl --http2 t.lab", "지원하지 않는 옵션이에요: --http2"),
+            ("curl -f t.lab/nope", "returned error: 404"),
             ("curl -I -d a=1 t.lab", "같이 쓸 수 없어요"),
-            ("curl -o f t.lab", "> 파일이름"),
             ("curl", "no URL specified"),
             ("curl -H", "requires parameter"),
             ("curl -H nocolon t.lab", "'이름: 값'"),
@@ -599,6 +714,13 @@ mod tests {
             let r = s.run(line);
             assert!(r.failed && r.text.contains(want), "{line}: {}", r.text);
         }
+        assert_eq!(s.run("curl -o page t.lab && cat page").text, "home\n");
+        assert_eq!(
+            s.run("curl -s -o /dev/null -w '%{http_code}\\n' t.lab/nope")
+                .text,
+            "404\n"
+        );
+        assert_eq!(s.run("curl -G -d b=2 -d a=1 t.lab/s").text, "query\n");
         assert!(s.run("help").text.contains("curl -i"));
         assert_eq!(s.complete("cur").insert, "l ");
     }

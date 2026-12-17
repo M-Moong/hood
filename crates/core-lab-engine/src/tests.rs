@@ -151,15 +151,16 @@ fn ls_variants() {
     assert_eq!(run(&mut s, "ls -a"), ".\n..\na.txt\ndocs\n.hidden\n");
     let long = run(&mut s, "ls -l");
     let lines: Vec<_> = long.lines().collect();
+    assert_eq!(lines[0], "total 8");
     assert_eq!(
-        lines[0],
+        lines[1],
         "-rw-r--r-- 1 rookie rookie   24 Dec  9 09:00 a.txt"
     );
     assert_eq!(
-        lines[1],
+        lines[2],
         "drwxr-xr-x 2 rookie rookie 4096 Dec  9 09:00 docs"
     );
-    assert_eq!(run(&mut s, "ls -la docs | wc -l"), "3\n");
+    assert_eq!(run(&mut s, "ls -la docs | wc -l"), "4\n");
     assert_eq!(run(&mut s, "ls a.txt docs"), "a.txt\n\ndocs:\nn.txt\n");
     assert!(run(&mut s, "ls /nope").contains("cannot access '/nope': No such file or directory"));
     assert!(run(&mut s, "ls /srv/locked").contains("Permission denied"));
@@ -302,7 +303,7 @@ fn chmod_changes_what_can_be_read_and_written() {
     run(&mut s, "chmod 0644 a.txt");
     assert!(run(&mut s, "ls -l a.txt").starts_with("-rw-r--r--"));
     run(&mut s, "chmod 600 a.txt docs/n.txt");
-    assert!(run(&mut s, "ls -l docs").starts_with("-rw-------"));
+    assert!(run(&mut s, "ls -l docs").contains("\n-rw-------"));
     // 폴더 권한: x가 없으면 들어갈 수 없다.
     run(&mut s, "chmod 600 docs");
     assert!(run(&mut s, "cd docs").contains("Permission denied"));
@@ -362,7 +363,7 @@ fn grep_head_tail_wc() {
     assert_eq!(run(&mut s, "grep zzz a.txt | wc -l"), "0\n");
     assert!(run(&mut s, "grep x nope").contains("No such file"));
     assert!(run(&mut s, "grep").contains("찾을 글자"));
-    assert!(run(&mut s, "grep -E x a.txt").contains("아직 지원하지 않는 옵션"));
+    assert_eq!(run(&mut s, "grep -E 'h|w' a.txt"), "hello\nworld\n");
     assert!(run(&mut s, "grep x").contains("파일 이름"));
 
     assert_eq!(run(&mut s, "head -n 1 a.txt"), "hello\n");
@@ -385,7 +386,7 @@ fn grep_head_tail_wc() {
     assert_eq!(run(&mut s, "cat a.txt | wc -l"), "3\n");
     assert_eq!(
         run(&mut s, "wc -l a.txt docs/n.txt"),
-        "3 a.txt\n3 docs/n.txt\n6 total\n"
+        " 3 a.txt\n 3 docs/n.txt\n 6 total\n"
     );
 }
 
@@ -491,10 +492,10 @@ fn head_tail_wc_options_and_unsupported() {
     assert_eq!(run(&mut s, "echo 가나 | wc -m"), "3\n");
     for line in [
         "grep -z x a.txt",
-        "ls --color",
-        "head -q a.txt",
-        "chmod -f 600 a.txt",
-        "id -u",
+        "ls -i",
+        "head -z a.txt",
+        "chmod --reference=a a.txt",
+        "sort -R a.txt",
     ] {
         let out = run(&mut s, line);
         assert!(out.contains("아직 지원하지 않는"), "{line}: {out}");
@@ -524,8 +525,8 @@ fn history_clear_help_and_unknown() {
     let n = run(&mut s, "curl http://example.com");
     assert!(n.contains("네트워크"));
     assert!(!run(&mut s, "sudo ls").contains("'ls'을"));
-    assert!(run(&mut s, "./run.sh").contains("command not found"));
-    assert!(run(&mut s, "id root").contains("id만"));
+    assert!(run(&mut s, "./run.sh").contains("No such file"));
+    assert!(run(&mut s, "id nobody").contains("no such user"));
 }
 
 #[test]
@@ -712,6 +713,10 @@ fn engine_source_has_no_host_access() {
         include_str!("sql.rs"),
         include_str!("sqli.rs"),
         include_str!("vfs.rs"),
+        include_str!("expand.rs"),
+        include_str!("grep.rs"),
+        include_str!("opts.rs"),
+        include_str!("text.rs"),
         include_str!("../Cargo.toml"),
     ];
     for src in sources {
@@ -864,9 +869,6 @@ fn sort_uniq_cut() {
     assert_eq!(run(&mut s, "cut -d: -f9 f"), "\nplain\n");
     assert_eq!(run(&mut s, "echo -e 'x\\ty' | cut -f2"), "y\n");
 
-    for line in ["sort -k2 n", "uniq -d n", "cut -c1 f", "cut -s -f1 f"] {
-        assert!(run(&mut s, line).contains("아직 지원하지 않는"), "{line}");
-    }
     for (line, want) in [
         ("cut f", "you must specify"),
         ("cut -f0 f", "invalid field"),
@@ -874,7 +876,7 @@ fn sort_uniq_cut() {
         ("cut -f- f", "invalid field"),
         ("cut -dab -f1 f", "single character"),
         ("cut -f", "requires an argument"),
-        ("uniq n f", "하나만"),
+        ("uniq n f g", "extra operand"),
         ("sort", "파일 이름"),
         ("sort n nope", "No such file"),
     ] {
@@ -897,10 +899,11 @@ fn wildcards_expand_outside_quotes_only() {
     assert_eq!(run(&mut s, "echo ~/*.txt"), "/home/rookie/a.txt\n");
     assert_eq!(run(&mut s, "echo hi? *.md *.txt"), "hi? *.md a.txt\n");
     assert_eq!(run(&mut s, "echo hi? > f && cat f"), "hi?\n");
-    assert!(run(&mut s, "ls hi?").contains("맞는 파일이 없어요"));
+    // 맞는 파일이 없으면 bash처럼 글자 그대로 넘어간다.
+    assert!(run(&mut s, "ls hi?").contains("cannot access 'hi?'"));
     let out = run(&mut s, "cat *.md > a.txt");
-    assert!(out.contains("맞는 파일이 없어요"), "{out}");
-    assert!(run(&mut s, "cat a.txt").contains("hello"));
+    assert!(out.contains("cat: *.md: No such file"), "{out}");
+    assert_eq!(run(&mut s, "cat a.txt"), "");
     assert_eq!(run(&mut s, "cd docs && echo *.txt"), "n.txt\n");
 }
 
@@ -971,10 +974,6 @@ fn sort_unique_rmdir_and_guidance() {
     assert!(run(&mut s, "find . -name x").contains("ls -R"));
     assert!(!run(&mut s, "find .").contains("'id'"));
     assert!(run(&mut s, "man ls").contains("help"));
-    assert!(run(&mut s, "grep 'h.*o' a.txt").contains("정규식"));
-    assert!(run(&mut s, "grep -v '^#' a.txt").contains("정규식"));
-    assert!(!run(&mut s, "grep -F 'h.*o' a.txt").contains("정규식"));
-    assert!(!run(&mut s, "grep zzz a.txt").contains("정규식"));
     let help = run(&mut s, "help");
     for name in crate::cmds::COMMANDS {
         assert!(help.contains(name), "{name}");

@@ -2,8 +2,29 @@
 use crate::Limits;
 use crate::cmds::write_errline;
 use crate::def::{Accounts, Check, LabDef, LabError, parse_mode};
-use crate::parse::{self, Redirect, Stage};
-use crate::vfs::{self, Comps, Cred, Data, Vfs};
+use crate::expand::Var;
+use crate::opts::wants_help;
+use crate::parse::{self, Link, Pipeline, Redirect, Stage, Word};
+use crate::vfs::{self, Comps, Cred, Data, Errno, Vfs};
+use std::collections::BTreeMap;
+
+/// 한 줄에서 쓸 수 있는 `$( )`의 수.
+const MAX_SUBS: usize = 32;
+/// 변수 하나의 길이와 변수 개수의 상한.
+const MAX_VAR: usize = 16 * 1024;
+const MAX_VARS: usize = 128;
+
+/// 1번(출력)과 2번(오류)이 가는 곳.
+#[derive(Clone)]
+enum Dest {
+    /// 파이프의 다음 명령, 마지막이면 화면.
+    Out,
+    Screen,
+    File(Comps, String),
+}
+
+/// `$( )`와 파이프 단계가 끝나면 되돌리는 것(bash의 하위 셸).
+type Shell = (Comps, Option<Comps>, BTreeMap<String, Var>);
 
 /// 명령 한 줄의 결과.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -25,6 +46,20 @@ pub struct Session {
     pub(crate) prev: Option<Comps>,
     pub(crate) limits: Limits,
     pub(crate) history: Vec<String>,
+    /// 상한을 넘어 버린 기록 수(`history`의 번호가 이어지게).
+    pub(crate) history_dropped: usize,
+    pub(crate) vars: BTreeMap<String, Var>,
+    /// `$?`
+    pub(crate) status: i32,
+    /// 표준 입력이 `< 파일`인가(`wc`의 칸 너비가 달라진다).
+    pub(crate) stdin_file: bool,
+    /// 이번 파이프라인에서 화면에 바로 보일 글.
+    screen: String,
+    failed: bool,
+    clear: bool,
+    cut: bool,
+    subs: usize,
+    sub_status: Option<i32>,
     /// 이번 줄에서 성공한 명령 (이름, 인자를 소문자로 이은 글).
     ran: Vec<(String, String)>,
     /// `ran` 가운데 채점할 파이프라인이 시작하는 곳.
@@ -47,6 +82,19 @@ impl Session {
             vec!["home".to_string(), def.user.clone()]
         };
         let cwd = vfs::normalize(&[], &def.cwd, limits.max_depth).unwrap_or_default();
+        let mut vars = BTreeMap::new();
+        let shown_home = vfs::display(&home);
+        for (name, value, exported) in [
+            ("HOME", shown_home.as_str(), true),
+            ("USER", def.user.as_str(), true),
+            ("LOGNAME", def.user.as_str(), true),
+            ("SHELL", "/bin/bash", true),
+            ("PATH", "/usr/local/bin:/usr/bin:/bin", true),
+            ("HOSTNAME", "hoodlab", false),
+        ] {
+            let value = value.to_string();
+            vars.insert(name.to_string(), Var { value, exported });
+        }
         Ok(Self {
             fs,
             acc,
@@ -56,6 +104,16 @@ impl Session {
             prev: None,
             limits,
             history: Vec::new(),
+            history_dropped: 0,
+            vars,
+            status: 0,
+            stdin_file: false,
+            screen: String::new(),
+            failed: false,
+            clear: false,
+            cut: false,
+            subs: 0,
+            sub_status: None,
             ran: Vec::new(),
             ran_from: 0,
             goals: def.goals.iter().map(|g| (g.check.clone(), false)).collect(),
@@ -131,11 +189,14 @@ impl Session {
             clear: false,
             failed: true,
         };
-        if line.len() > self.limits.max_line {
-            return msg(format!(
+        let too_long = || {
+            msg(format!(
                 "명령이 너무 길어요(최대 {}바이트).\n",
                 self.limits.max_line
-            ));
+            ))
+        };
+        if line.len() > self.limits.max_line {
+            return too_long();
         }
         if line.chars().any(|c| c.is_control() && c != '\t') {
             return msg("입력할 수 없는 제어 문자가 들어 있어요.\n".into());
@@ -144,147 +205,318 @@ impl Session {
         if line.is_empty() {
             return Output::default();
         }
+        let recalled = match self.recall(line) {
+            Ok(r) => r,
+            Err(m) => {
+                self.status = 1;
+                return msg(m);
+            }
+        };
+        if recalled
+            .as_ref()
+            .is_some_and(|l| l.len() > self.limits.max_line)
+        {
+            return too_long();
+        }
+        let line = recalled.as_deref().unwrap_or(line);
         if self.history.len() >= self.limits.max_history {
             self.history.remove(0);
+            self.history_dropped += 1;
         }
         self.history.push(line.to_string());
 
         self.ran.clear();
         self.ran_from = 0;
-        let (mut out, mut cut) = self.exec_line(line);
-        cut |= out.text.len() > self.limits.max_output;
+        (self.subs, self.cut) = (0, false);
+        let mut out = self.exec_line(line);
+        self.cut |= out.text.len() > self.limits.max_output;
         truncate(&mut out.text, self.limits.max_output);
-        if cut {
+        if self.cut {
             out.text
                 .push_str("\n… 출력이 너무 길어서 여기까지만 보여 드려요.\n");
+        }
+        // bash처럼 불러온 명령을 먼저 보여 준다.
+        if let Some(l) = &recalled {
+            out.text = format!("{l}\n{}", out.text);
         }
         self.update_goals();
         out
     }
 
-    /// 결과와 "출력이 한도를 넘어 잘렸는가".
-    fn exec_line(&mut self, line: &str) -> (Output, bool) {
-        let home = vfs::display(&self.home);
-        let pipelines = match parse::parse(line, &home) {
-            Ok(p) => p,
-            Err(m) => {
-                return (
-                    Output {
-                        text: format!("{m}\n"),
-                        clear: false,
-                        failed: true,
-                    },
-                    false,
-                );
-            }
-        };
-        if pipelines
-            .iter()
-            .any(|p| p.stages.len() > self.limits.max_stages)
-        {
-            let text = format!(
+    fn exec_line(&mut self, line: &str) -> Output {
+        let mut all = Output::default();
+        let error = match parse::parse(line) {
+            Err(m) => format!("{m}\n"),
+            Ok(list) if self.too_many_stages(&list) => format!(
                 "파이프(|)는 {}개까지만 이을 수 있어요.\n",
                 self.limits.max_stages
-            );
-            let out = Output {
-                text,
-                clear: false,
-                failed: true,
-            };
-            return (out, false);
-        }
-        let (mut all, mut cut, mut ok) = (Output::default(), false, true);
-        for p in &pipelines {
-            if p.and && !ok {
-                continue;
+            ),
+            Ok(list) => {
+                for p in &list {
+                    if self.skipped(p) {
+                        continue;
+                    }
+                    self.ran_from = self.ran.len();
+                    self.screen.clear();
+                    (self.failed, self.clear) = (false, false);
+                    let out = self.pipeline(&p.stages, false);
+                    if self.clear {
+                        all.text.clear();
+                        all.clear = true;
+                    }
+                    all.text.push_str(&self.screen);
+                    all.text.push_str(&out);
+                    all.failed |= self.failed;
+                    self.cut |= all.text.len() > self.limits.max_output;
+                    truncate(&mut all.text, self.limits.max_output);
+                    // 한 줄씩 친 것과 같게, 명령마다 채점한다.
+                    self.update_goals();
+                }
+                return all;
             }
-            self.ran_from = self.ran.len();
-            let (out, succeeded, over) = self.pipeline(&p.stages);
-            ok = succeeded;
-            if out.clear {
-                all.text.clear();
-                all.clear = true;
-            }
-            all.text.push_str(&out.text);
-            all.failed |= out.failed;
-            cut |= over || all.text.len() > self.limits.max_output;
-            truncate(&mut all.text, self.limits.max_output);
-            // 한 줄씩 친 것과 같게, 명령마다 채점한다.
-            self.update_goals();
-        }
-        (all, cut)
+        };
+        self.status = 2;
+        all.text = error;
+        all.failed = true;
+        all
     }
 
-    /// (출력, 마지막 단계가 성공했는가, 잘렸는가)
-    fn pipeline(&mut self, stages: &[Stage]) -> (Output, bool, bool) {
-        let (mut errs, mut clear, mut cut, mut data) =
-            (String::new(), false, false, None::<String>);
-        let (mut failed, mut ok) = (false, true);
-        for stage in stages {
-            let words = match self.expand(stage) {
-                Ok(w) => w,
-                Err(e) => {
-                    errs.push_str(&e);
-                    (failed, ok) = (true, false);
-                    data = Some(String::new());
-                    continue;
-                }
-            };
-            let (name, args) = words.split_first().expect("빈 단계는 파서가 거절한다");
-            // 키보드로 내용을 받는 `cat > f`는 없다. 파일을 비우지 않고 방법을 알려 준다.
-            if let Some(rd) = &stage.redirect
-                && name == "cat"
-                && args.is_empty()
-                && data.is_none()
-            {
-                let op = if rd.append { ">>" } else { ">" };
-                errs.push_str(&format!(
-                    "cat: 키보드로 내용을 입력받는 기능은 없어요.\n  → 대신 이렇게 쓰세요: echo 글 {op} {}\n",
-                    rd.target
-                ));
-                (failed, ok) = (true, false);
-                data = Some(String::new());
-                continue;
-            }
-            let r = self.exec(name, args, data.as_deref());
-            errs.push_str(&r.err);
-            clear |= r.clear;
-            ok = r.code == 0;
-            failed |= !ok;
-            if ok {
-                let args = args.join(" ").to_lowercase();
-                self.ran.push((name.clone(), args));
-            }
-            let mut out = r.out;
-            // 단계 사이에 흐르는 데이터도 한도를 넘지 않게 자른다.
-            cut |= out.len() > self.limits.max_output;
-            truncate(&mut out, self.limits.max_output);
-            if let Some(rd) = &stage.redirect {
-                if let Err(e) = self.redirect(rd, &out) {
-                    errs.push_str(&e);
-                    (failed, ok) = (true, false);
-                }
-                out.clear();
-            }
-            data = Some(out);
-        }
-        let text = errs + &data.unwrap_or_default();
-        (
-            Output {
-                text,
-                clear,
-                failed,
-            },
-            ok,
-            cut,
-        )
+    fn too_many_stages(&self, list: &[Pipeline]) -> bool {
+        list.iter().any(|p| p.stages.len() > self.limits.max_stages)
     }
 
-    fn redirect(&mut self, rd: &Redirect, text: &str) -> Result<(), String> {
-        let (cred, gid) = (self.acc.cred(self.uid), self.acc.primary_gid(self.uid));
-        vfs::normalize(&self.cwd, &rd.target, self.limits.max_depth)
-            .and_then(|p| self.fs.write(&p, text, rd.append, &cred, gid))
-            .map_err(|e| write_errline("bash", &rd.target, &rd.target, &e))
+    fn skipped(&self, p: &Pipeline) -> bool {
+        match p.link {
+            Link::Then => false,
+            Link::And => self.status != 0,
+            Link::Or => self.status == 0,
+        }
+    }
+
+    fn snapshot(&self) -> Shell {
+        (self.cwd.clone(), self.prev.clone(), self.vars.clone())
+    }
+
+    fn restore(&mut self, (cwd, prev, vars): Shell) {
+        (self.cwd, self.prev, self.vars) = (cwd, prev, vars);
+    }
+
+    /// 마지막 단계의 표준 출력을 돌려준다. `capture`는 `$( )` 안.
+    fn pipeline(&mut self, stages: &[Stage], capture: bool) -> String {
+        let mut data = None;
+        for (i, stage) in stages.iter().enumerate() {
+            let last = i + 1 == stages.len();
+            // 파이프 속의 cd·대입은 밖에 남지 않는다.
+            let outer = (stages.len() > 1).then(|| self.snapshot());
+            data = Some(self.stage(stage, data.take(), last && !capture));
+            if let Some(outer) = outer {
+                self.restore(outer);
+            }
+        }
+        data.unwrap_or_default()
+    }
+
+    /// `$( )`. 끝의 줄바꿈은 떼고, 오류는 화면에 남긴다.
+    pub(crate) fn substitute(&mut self, list: &[Pipeline]) -> String {
+        self.subs += 1;
+        if self.subs > MAX_SUBS || self.too_many_stages(list) {
+            self.screen
+                .push_str("bash: 명령 치환 $( )이나 파이프가 너무 많아요. 나눠서 쳐 주세요.\n");
+            (self.status, self.failed) = (1, true);
+            return String::new();
+        }
+        let (outer, clear) = (self.snapshot(), self.clear);
+        let mut out = String::new();
+        for p in list {
+            if !self.skipped(p) {
+                out.push_str(&self.pipeline(&p.stages, true));
+                self.cut |= out.len() > self.limits.max_output;
+                truncate(&mut out, self.limits.max_output);
+            }
+        }
+        self.restore(outer);
+        self.clear = clear;
+        self.sub_status = Some(self.status);
+        out.truncate(out.trim_end_matches('\n').len());
+        out
+    }
+
+    pub(crate) fn assign(&mut self, name: &str, value: String, append: bool) -> Result<(), String> {
+        let old = self.vars.get(name);
+        let exported = old.is_some_and(|v| v.exported);
+        let value = match old {
+            Some(old) if append => old.value.clone() + &value,
+            _ => value,
+        };
+        if value.len() > MAX_VAR || (old.is_none() && self.vars.len() >= MAX_VARS) {
+            return Err(format!(
+                "bash: {name}: 변수가 너무 크거나 많아요(값 {MAX_VAR}바이트, {MAX_VARS}개까지).\n"
+            ));
+        }
+        self.vars.insert(name.to_string(), Var { value, exported });
+        Ok(())
+    }
+
+    /// 리다이렉트 대상 낱말 하나.
+    fn target(&mut self, word: &Word) -> Result<String, String> {
+        let mut found = self.expand(std::slice::from_ref(word))?;
+        match found.pop() {
+            Some(name) if found.is_empty() => Ok(name),
+            _ => Err(
+                "bash: ambiguous redirect\n  → 리다이렉트 대상은 파일 이름 하나여야 해요.\n".into(),
+            ),
+        }
+    }
+
+    fn path_of(&self, name: &str) -> Result<Comps, Errno> {
+        vfs::normalize(&self.cwd, name, self.limits.max_depth)
+    }
+
+    /// 파이프 한 단계. 다음 단계(마지막이면 화면)로 갈 표준 출력을 돌려준다.
+    fn stage(&mut self, stage: &Stage, piped: Option<String>, to_screen: bool) -> String {
+        let mut out = String::new();
+        let (mut fd1, mut fd2) = (Dest::Out, Dest::Screen);
+        if let Err(e) = self.try_stage(stage, piped, to_screen, &mut fd1, &mut fd2, &mut out) {
+            (self.status, self.failed) = (1, true);
+            // `2>/dev/null > /없는/곳`처럼 이미 돌려놓은 곳으로 보낸다.
+            self.route(&fd2, &e, true, to_screen, &mut out);
+        }
+        out
+    }
+
+    fn try_stage(
+        &mut self,
+        stage: &Stage,
+        piped: Option<String>,
+        to_screen: bool,
+        fd1: &mut Dest,
+        fd2: &mut Dest,
+        out: &mut String,
+    ) -> Result<(), String> {
+        self.sub_status = None;
+        let words = self.expand(&stage.words)?;
+        for a in &stage.assigns {
+            let value = self.expand_one(&a.value)?;
+            // shortcut: `이름=값 명령`은 값을 버린다. 환경 변수를 읽는 명령이 생기면 그때 넘긴다.
+            if words.is_empty() {
+                self.assign(&a.name, value, a.append)?;
+            }
+        }
+        let typed = stage
+            .redirects
+            .iter()
+            .any(|r| matches!(r, Redirect::Input(_) | Redirect::Text(_)));
+        // 키보드로 내용을 받는 `cat > f`는 없다. 파일을 비우지 않고 방법을 알려 준다.
+        if words.len() == 1 && words[0] == "cat" && piped.is_none() && !typed {
+            for r in &stage.redirects {
+                if let Redirect::File {
+                    out: true,
+                    append,
+                    target,
+                    ..
+                } = r
+                {
+                    let op = if *append { ">>" } else { ">" };
+                    let name = self.target(target)?;
+                    return Err(format!(
+                        "cat: 키보드로 내용을 입력받는 기능은 없어요.\n  → 대신 이렇게 쓰세요: echo 글 {op} {name}\n"
+                    ));
+                }
+            }
+        }
+        let (mut stdin, mut from_file, mut read) = (piped, false, Vec::new());
+        for r in &stage.redirects {
+            match r {
+                Redirect::Dup { from, to } => {
+                    let dest = if *to == 1 { fd1.clone() } else { fd2.clone() };
+                    *if *from == 1 { &mut *fd1 } else { &mut *fd2 } = dest;
+                }
+                Redirect::Text(word) => {
+                    stdin = Some(self.expand_one(word)? + "\n");
+                    from_file = false;
+                }
+                Redirect::Input(word) => {
+                    let name = self.target(word)?;
+                    let cred = self.acc.cred(self.uid);
+                    let text = self
+                        .path_of(&name)
+                        .and_then(|p| self.fs.read(&p, &cred))
+                        .map_err(|e| write_errline("bash", &name, &name, &e))?;
+                    stdin = Some(text.to_string());
+                    from_file = true;
+                    read.push(name);
+                }
+                Redirect::File {
+                    out: to_out,
+                    err: to_err,
+                    append,
+                    target,
+                } => {
+                    let name = self.target(target)?;
+                    let (cred, gid) = (self.acc.cred(self.uid), self.acc.primary_gid(self.uid));
+                    // bash처럼 명령보다 먼저 열어서, 못 열면 명령을 실행하지 않는다.
+                    let path = self
+                        .path_of(&name)
+                        .and_then(|p| self.fs.write(&p, "", *append, &cred, gid).map(|()| p))
+                        .map_err(|e| write_errline("bash", &name, &name, &e))?;
+                    let dest = Dest::File(path, name);
+                    if *to_out {
+                        *fd1 = dest.clone();
+                    }
+                    if *to_err {
+                        *fd2 = dest;
+                    }
+                }
+            }
+        }
+        let Some((name, args)) = words.split_first() else {
+            self.status = self.sub_status.unwrap_or(0);
+            self.failed |= self.status != 0;
+            return Ok(());
+        };
+        self.stdin_file = from_file;
+        let mut r = self.exec(name, args, stdin.as_deref());
+        self.clear |= r.clear;
+        self.status = r.code;
+        self.failed |= r.code != 0;
+        // `--help`는 명령을 실행한 것으로 치지 않는다.
+        if r.code == 0 && !wants_help(name, args) {
+            let args = [args, &read].concat().join(" ").to_lowercase();
+            self.ran.push((name.clone(), args));
+        }
+        // 단계 사이에 흐르는 데이터도 한도를 넘지 않게 자른다.
+        self.cut |= r.out.len() > self.limits.max_output;
+        truncate(&mut r.out, self.limits.max_output);
+        self.route(fd2, &r.err, true, to_screen, out);
+        self.route(fd1, &r.out, false, to_screen, out);
+        Ok(())
+    }
+
+    fn route(&mut self, dest: &Dest, text: &str, error: bool, to_screen: bool, out: &mut String) {
+        // 파일이나 파이프로 가는 오류에는 우리말 안내를 빼서 실제 리눅스와 같은 줄만 남긴다.
+        let plain = || -> String {
+            text.split_inclusive('\n')
+                .filter(|l| !l.starts_with("  → "))
+                .collect()
+        };
+        match dest {
+            Dest::Screen => self.screen.push_str(text),
+            Dest::Out if !error => out.push_str(text),
+            Dest::Out if to_screen => self.screen.push_str(text),
+            Dest::Out => out.push_str(&plain()),
+            Dest::File(path, name) => {
+                let text = if error { plain() } else { text.to_string() };
+                // 명령이 그 파일을 지웠다면 버린다(지워진 파일에 쓰는 것과 같다).
+                if text.is_empty() || self.fs.get(path, &Cred::root()).is_err() {
+                    return;
+                }
+                let gid = self.acc.primary_gid(self.uid);
+                if let Err(e) = self.fs.write(path, &text, true, &Cred::root(), gid) {
+                    self.screen.push_str(&write_errline("bash", name, name, &e));
+                    (self.status, self.failed) = (1, true);
+                }
+            }
+        }
     }
 
     fn update_goals(&mut self) {
