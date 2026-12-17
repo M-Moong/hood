@@ -3,6 +3,11 @@
 ## [Unreleased]
 
 ### Added
+- 홈 탭: Hood로 할 수 있는 일, 챕터별 능력과 진행도, 터미널에서 쓸 수 있는 명령을 한 곳에서 보는 가이드. 사이드바에서 연다.
+- 오늘의 한 문제, HoodMan의 실력 평가, 실제로 있었던 보안 사고 이야기를 홈에서 볼 수 있다.
+- CHAPTER 02 Log: 로그를 읽고 수상한 흔적을 찾는 STAGE 01~07과 보스 HOODLOG.
+- 실습 터미널이 실제 리눅스에 훨씬 가까워졌다. `find`·`less`·`man`·`test`·`sed`·`awk`·`tr`·`tee`·`xargs`, `sort`·`uniq`·`cut`, 와일드카드·`&&`·`;`·Tab 완성, 반복·조건·함수 문법, `curl`·`sqlite3` 옵션을 쓸 수 있고 명령 옵션도 실제와 맞췄다.
+- 보스에서 실패하면 몇 개 목표까지 달성했는지 알려 준다.
 - CHAPTER 04 SQL: 앱 안의 가짜 DB와 가짜 웹 서버에서 SELECT·WHERE부터 SQL 인젝션(로그인 우회, UNION, 블라인드)과 매개변수화 쿼리까지 익히는 STAGE 01~07과 보스 SQHOOD.
 - CHAPTER 03 Web: 앱 안의 가짜 웹 서버에 `curl`로 요청을 보내며 상태 코드, 헤더, 숨겨진 경로, 폼, 쿠키, 서버 뒤의 DB를 익히는 STAGE 01~07과 보스 WEBHOOD.
 - Homebrew(`brew install --cask m-moong/hood/hood`)와 winget(`winget install M-Moong.Hood`, 첫 등록 승인 뒤)으로 설치할 수 있다.
@@ -12,6 +17,8 @@
 - macOS에서 내려받은 앱이 "손상되었기 때문에 열 수 없습니다"로 막히던 번들 서명 문제를 고쳤다.
 
 ### Changed
+- 챕터 이름을 Terminal, Log, Web, SQL로 바꾸고, 실습 터미널 계정은 `rookie@hoodlab`이다.
+- 미션 화면의 보기 전환을 분할 토글로 바꾸고, 챕터 카드·설정·미션 풀이 화면의 배치와 여백을 다듬었다.
 - 개념 도감을 챕터별 카드 칸과 본문 두 칸으로 다시 만들고, 카드마다 명령·로그를 조각내 뜻을 붙인 그림을 넣었다.
 - 창 최소 높이를 720에서 600으로 낮춰 배율이 큰 화면에서도 창이 화면 안에 들어온다.
 
