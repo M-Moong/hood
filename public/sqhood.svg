@@ -10,9 +10,8 @@
 <g fill="none" stroke="#ffe3e4" stroke-width="6" stroke-linejoin="round"><use href="#body"/></g>
 <use href="#body" fill="#1c1824"/>
 <path d="M64 29C81 36 92 51 92 70C92 89 79 100 64 100C49 100 36 89 36 70C36 51 47 36 64 29Z" fill="#060508"/>
-<g filter="url(#glow)" fill="#ff4d4f"><path d="M45 56L60 63L48 67Z M83 56L68 63L80 67Z"/></g>
-<g stroke="#ffe3e4" stroke-width="5" stroke-linejoin="round" fill="#1c1824"><path d="M36 84V132H92V84"/><ellipse cx="64" cy="84" rx="28" ry="9"/></g>
-<g fill="none" stroke="#ffe3e4" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" opacity=".45"><path d="M36 100C36 112 92 112 92 100"/><path d="M36 117C36 129 92 129 92 117"/></g>
-<ellipse filter="url(#glow)" cx="64" cy="84" rx="16" ry="4" fill="#ff4d4f"/>
+<g filter="url(#glow)" fill="#ff4d4f"><path d="M54 49C61 49 63 56 61 63C59 70 55 75 48 78C53 71 54 66 53 62C47 63 44 59 45 55C46 51 49 49 54 49Z"/><path d="M78 49C85 49 87 56 85 63C83 70 79 75 72 78C77 71 78 66 77 62C71 63 68 59 69 55C70 51 73 49 78 49Z"/></g>
+<g fill="none" stroke="#ffe3e4" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"><path d="M49 87H60 M68 87H79"/></g>
+<g fill="none" stroke="#ffe3e4" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" opacity=".35"><path d="M46 112H82 M50 123H78"/></g>
 </g>
 </svg>

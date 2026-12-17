@@ -8,11 +8,15 @@
 </defs>
 <g clip-path="url(#tile)">
 <rect width="128" height="128" fill="url(#bg)"/>
-<g fill="none" stroke="#ffe3e4" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"><path d="M32 48L14 26L6 52 M26 64L6 54L3 82 M26 80L8 80L8 108 M32 94L18 102L22 124"/><path transform="translate(128 0) scale(-1 1)" d="M32 48L14 26L6 52 M26 64L6 54L3 82 M26 80L8 80L8 108 M32 94L18 102L22 124"/></g>
 <g fill="none" stroke="#ffe3e4" stroke-width="6" stroke-linejoin="round"><use href="#body"/></g>
 <use href="#body" fill="#1c1824"/>
 <path d="M64 29C81 36 92 51 92 70C92 89 79 100 64 100C49 100 36 89 36 70C36 51 47 36 64 29Z" fill="#060508"/>
-<g filter="url(#glow)" fill="#ff4d4f"><path d="M45 64L60 70L48 74Z M83 64L68 70L80 74Z"/><circle cx="55" cy="53" r="3.2"/><circle cx="73" cy="53" r="3.2"/></g>
-<path d="M57 84L60 94L63 85 M71 84L68 94L65 85" fill="none" stroke="#ffe3e4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<g clip-path="url(#face)" fill="none" stroke="#ffe3e4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" opacity=".38">
+<path d="M64 64V22M64 64V106M64 64H28M64 64H100M64 64L32 32M64 64L96 32M64 64L32 96M64 64L96 96"/>
+<path d="M64 48Q71 56 76 52Q73 59 80 64Q73 69 76 76Q71 72 64 80Q57 72 52 76Q55 69 48 64Q55 59 52 52Q57 56 64 48Z"/>
+<path d="M64 33Q76 46 86 42Q80 53 95 64Q80 75 86 86Q76 82 64 95Q52 82 42 86Q48 75 33 64Q48 53 42 42Q52 46 64 33Z"/>
+</g>
+<g filter="url(#glow)" fill="#ff4d4f"><path d="M45 61L60 68L48 72Z M83 61L68 68L80 72Z"/></g>
+<g fill="none" stroke="#ffe3e4" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" opacity=".35"><path d="M50 110Q64 118 78 110"/><path d="M42 118Q64 132 86 118"/></g>
 </g>
 </svg>
