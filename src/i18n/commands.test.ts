@@ -7,8 +7,8 @@ test("화면에 적는 명령 목록이 실습 엔진이 지원하는 명령과 
   // COMMANDS 밖에서 미션에 따라 열리는 명령(`"curl" if …`).
   const gated = [...exec.matchAll(/"(\w+)" if /g)].map((m) => m[1]!);
   const supported = [...[...list.matchAll(/"(\w+)"/g)].map((m) => m[1]!), ...gated];
-  const shown = Object.values(ko.home.commandGroups)
-    .flatMap((groups) => Object.values(groups).flat())
+  const shown = ko.home.commandGroups
+    .flatMap((group) => group.rows)
     .flatMap(([command]) => command.split(/, | \/ /))
     .map((c) => c.split(" ")[0]!)
     // 옵션 조각(-I)과 연산자(|, >, *, a && b)는 명령 이름이 아니다.
