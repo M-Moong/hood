@@ -2,6 +2,7 @@
 //! `regex`는 되돌아가기가 없어 어떤 패턴도 입력 길이에 비례해 끝난다.
 use regex::{Regex, RegexBuilder};
 
+use crate::backref::{self, Re};
 use crate::cmds::{CmdOut, errline};
 use crate::glob::matches as name_matches;
 use crate::opts::{Opts, getopt};
@@ -96,6 +97,11 @@ fn interval(body: &str) -> Option<String> {
 
 /// 오류는 GNU grep의 영어 문구.
 fn translate(pattern: &str, syntax: Syntax) -> Result<String, &'static str> {
+    translate_with(pattern, syntax, false)
+}
+
+/// `backref`면 `\1`을 그대로 남긴다(`backref::compile`이 읽는다).
+fn translate_with(pattern: &str, syntax: Syntax, backref: bool) -> Result<String, &'static str> {
     match syntax {
         Syntax::Fixed => return Ok(regex::escape(pattern)),
         Syntax::Perl => return Ok(pattern.to_string()),
@@ -118,6 +124,10 @@ fn translate(pattern: &str, syntax: Syntax) -> Result<String, &'static str> {
             } else {
                 match n {
                     'w' | 'W' | 's' | 'S' | 'b' | 'B' | '<' | '>' => {
+                        out.push('\\');
+                        out.push(n);
+                    }
+                    '1'..='9' if backref => {
                         out.push('\\');
                         out.push(n);
                     }
@@ -188,24 +198,32 @@ fn translate(pattern: &str, syntax: Syntax) -> Result<String, &'static str> {
     Ok(out)
 }
 
-fn build(patterns: &[&str], syntax: Syntax, ci: bool, whole: bool) -> Result<Regex, String> {
+fn build(patterns: &[&str], syntax: Syntax, ci: bool, whole: bool) -> Result<Re, String> {
     let fail = |en: &str| {
         format!("grep: {en}\n  → 정규식을 확인해 주세요. 글자 그대로 찾으려면 grep -F 를 쓰세요.\n")
     };
     let parts = patterns
         .iter()
         .flat_map(|p| p.split('\n'))
-        .map(|p| translate(p, syntax).map(|r| format!("(?:{r})")))
+        .map(|p| translate_with(p, syntax, true).map(|r| format!("(?:{r})")))
         .collect::<Result<Vec<_>, _>>()
         .map_err(fail)?;
     let mut joined = parts.join("|");
     if whole {
         joined = format!("^(?:{joined})$");
     }
+    let backref = !matches!(syntax, Syntax::Fixed | Syntax::Perl)
+        && patterns
+            .iter()
+            .any(|p| translate(p, syntax) == Err(BACKREF));
+    if backref {
+        return backref::compile(&joined, ci).map(Re::Back).map_err(fail);
+    }
     RegexBuilder::new(&joined)
         .case_insensitive(ci)
         .size_limit(1 << 20)
         .build()
+        .map(Re::Fast)
         .map_err(|_| {
             if syntax == Syntax::Perl {
                 fail("이 Perl 정규식은 읽을 수 없어요(앞뒤 보기와 \\1 은 지원하지 않아요)")
@@ -215,7 +233,16 @@ fn build(patterns: &[&str], syntax: Syntax, ci: bool, whole: bool) -> Result<Reg
         })
 }
 
-/// `sed`, `awk`의 정규식 하나. 오류는 GNU의 영어 문구.
+/// `sed`의 정규식 하나. `\1`도 된다.
+pub(crate) fn compile_sed(pattern: &str, ere: bool, ci: bool) -> Result<Re, &'static str> {
+    let syntax = if ere { Syntax::Extended } else { Syntax::Basic };
+    match compile(pattern, ere, ci) {
+        Err(BACKREF) => backref::compile(&translate_with(pattern, syntax, true)?, ci).map(Re::Back),
+        found => found.map(Re::Fast),
+    }
+}
+
+/// `awk`의 정규식 하나. 오류는 GNU의 영어 문구.
 pub(crate) fn compile(pattern: &str, ere: bool, ci: bool) -> Result<Regex, &'static str> {
     let syntax = if ere { Syntax::Extended } else { Syntax::Basic };
     RegexBuilder::new(&translate(pattern, syntax)?)
@@ -226,7 +253,7 @@ pub(crate) fn compile(pattern: &str, ere: bool, ci: bool) -> Result<Regex, &'sta
 }
 
 /// 줄에서 맞은 바이트 범위들(겹치지 않게 왼쪽부터).
-fn find(re: &Regex, line: &str, word: bool) -> Vec<(usize, usize)> {
+fn find(re: &Re, line: &str, word: bool) -> Vec<(usize, usize)> {
     let is_word = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_');
     let after = |i: usize| i + line[i..].chars().next().map_or(1, char::len_utf8);
     let (mut found, mut at) = (Vec::new(), 0);
@@ -234,16 +261,16 @@ fn find(re: &Regex, line: &str, word: bool) -> Vec<(usize, usize)> {
         let Some(m) = re.find_at(line, at) else {
             break;
         };
+        let (start, end) = m;
         let whole = !word
-            || !(is_word(line[..m.start()].chars().next_back())
-                || is_word(line[m.end()..].chars().next()));
+            || !(is_word(line[..start].chars().next_back()) || is_word(line[end..].chars().next()));
         if whole {
-            found.push((m.start(), m.end()));
+            found.push((start, end));
         }
-        at = if whole && m.end() > m.start() {
-            m.end()
+        at = if whole && end > start {
+            end
         } else {
-            after(m.start())
+            after(start)
         };
     }
     found
@@ -328,7 +355,14 @@ impl Session {
             for (name, p, dir) in found {
                 let mut parts = name.rsplit('/');
                 let base = parts.next().unwrap_or_default();
+                // grep -r은 속에서 만난 링크를 따라가지 않는다.
+                let skip = name != *op
+                    && self
+                        .fs
+                        .lget(&p, &cred)
+                        .is_ok_and(|n| !n.is_dir() && !n.is_file());
                 if dir
+                    || skip
                     || like('\x03', base)
                     || parts.any(|d| like('\x04', d))
                     || (opts.value('\x02').is_some() && !like('\x02', base))

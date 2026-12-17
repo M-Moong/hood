@@ -224,6 +224,32 @@ pub(crate) fn help_of(name: &str) -> Option<&'static str> {
         "test" | "[" => {
             "test: test 조건   또는   [ 조건 ]\n조건이 맞으면 성공, 아니면 실패해요. && 와 || 로 이어 써요.\n  -e 있다  -f 파일이다  -d 폴더다  -s 비어 있지 않다  -r -w -x 권한이 있다\n  -z 빈 글  -n 안 빈 글  a = b  a != b  -eq -ne -lt -le -gt -ge 숫자 비교  ! 반대\n예: [ -f memo.txt ] && cat memo.txt\n"
         }
+        "env" | "printenv" => "Usage: env   또는   printenv [이름...]\n환경 변수(export 한 변수)를 보여 줘요. printenv USER 처럼 하나만 물을 수도 있어요.\n",
+        "unset" => "unset: unset [-f] 이름...\n변수를 지워요. -f는 함수를 지워요. 이름 앞에 $는 붙이지 않아요.\n",
+        "alias" => "alias: alias [별명='명령']...\n별명을 만들어요. 인자가 없으면 목록. 만든 별명은 다음 줄부터 써요.\n예: alias ll='ls -l'\n",
+        "unalias" => "unalias: unalias [-a] 별명...\n별명을 지워요. -a는 전부.\n",
+        "which" => "Usage: which 명령...\n그 명령 파일이 어디 있는지 보여 줘요. cd 처럼 셸 안에 든 명령은 안 나와요.\n",
+        "type" => "type: type [-t] 이름...\n그 이름이 명령 파일인지, 셸 명령인지, 별명·함수·예약어인지 알려 줘요.\n",
+        "seq" => "Usage: seq [-w] [-s 구분자] [처음 [간격]] 끝\n숫자를 차례로 보여 줘요. -w는 자릿수를 0으로 맞춤.\n예: seq 5   seq 2 2 10\n",
+        "nl" => "Usage: nl [-ba] [FILE]...\n줄 번호를 붙여 보여 줘요. 빈 줄은 건너뛰고, -ba는 빈 줄에도.\n",
+        "tac" => "Usage: tac [FILE]...\n마지막 줄부터 거꾸로 보여 줘요(cat의 반대).\n",
+        "rev" => "Usage: rev [FILE]...\n줄마다 글자를 거꾸로 뒤집어요.\n",
+        "basename" => "Usage: basename 경로 [끝말]   basename -a 경로...   basename -s 끝말 경로...\n경로에서 마지막 이름만 남겨요. 예: basename /var/log/auth.log .log\n",
+        "dirname" => "Usage: dirname 경로...\n경로에서 마지막 이름을 뺀 폴더 부분만 남겨요.\n",
+        "file" => "Usage: file [-b] FILE...\n파일의 종류를 알려 줘요(글, 빈 파일, 폴더, 스크립트, 링크). -b는 이름 빼고.\n",
+        "stat" => "Usage: stat [-L] [-c 형식] FILE...\n파일의 크기, 권한, 주인, 시각을 보여 줘요. 시각은 hoodlab의 고정 시각이에요.\n  -c 형식  %n 이름 %s 크기 %a 권한 숫자 %A 권한 글자 %U 주인 %G 그룹 %F 종류 %N 링크 대상\n  -L  링크면 가리키는 파일\n",
+        "tree" => "Usage: tree [-a] [-d] [-L N] [폴더...]\n폴더 속 모양을 나뭇가지처럼 그려요. -a 숨김까지, -d 폴더만, -L 2 두 단계까지.\n",
+        "diff" => "Usage: diff [-u] [-q] 파일1 파일2\n두 파일의 다른 줄을 보여 줘요. 같으면 아무것도 안 나와요.\n  -u  앞뒤 줄과 함께 -/+ 로   -q  다른지만\n",
+        "base64" => "Usage: base64 [-d] [-w N] [FILE]\n글을 base64로 바꾸거나(-d) 되돌려요. -w 0은 줄바꿈 없이.\n예: echo aG9vZAo= | base64 -d\n",
+        "xxd" => "Usage: xxd [-p] [-r -p] [FILE]\n내용을 16진수로 보여 줘요. -p 16진수만, -r -p 16진수를 글로 되돌리기.\n",
+        "strings" => "Usage: strings [-n N] [FILE]...\n읽을 수 있는 영문·숫자·기호가 N글자(기본 4) 이상 이어진 곳만 뽑아요.\n",
+        "md5sum" => "Usage: md5sum [FILE]...\n내용의 MD5 해시를 보여 줘요. 한 글자만 달라도 완전히 달라져요.\n",
+        "sha256sum" => "Usage: sha256sum [FILE]...\n내용의 SHA-256 해시를 보여 줘요. 파일이 바뀌었는지 견줄 때 써요.\n",
+        "date" => "Usage: date [-u] [+형식]\nhoodlab의 시각을 보여 줘요. 진짜 시각이 아니라 2026-12-09 09:00 KST에 멈춰 있어요.\n형식: %Y %m %d %H %M %S %F %T %s %a %b %Z. 예: date +%F\n",
+        "du" => "Usage: du [-s] [-h] [-a] [경로...]\n폴더가 차지하는 크기를 보여 줘요(4K 단위). -s 합계만, -h K·M으로, -a 파일까지.\n",
+        "df" => "Usage: df [-h]\n디스크의 남은 자리를 보여 줘요. hoodlab의 가짜 디스크예요. -h는 K·M·G로.\n",
+        "ps" => "Usage: ps [aux | -ef | -e]\n돌고 있는 프로그램 목록을 보여 줘요. hoodlab의 가짜 목록이에요.\n",
+        "ln" => "Usage: ln -s [-f] 원본 [링크이름]\n원본을 가리키는 심볼릭 링크를 만들어요. -f는 있는 링크를 바꿔요. 하드 링크는 없어요.\n예: ln -s /var/log/auth.log auth\n",
         "whoami" => "Usage: whoami\n지금 사용자 이름을 보여 줘요.\n",
         "id" => "Usage: id [-ugGn] [사용자]\n사용자와 그룹 번호를 보여 줘요.\n",
         "clear" => "Usage: clear\n화면을 지워요.\n",
@@ -232,10 +258,11 @@ pub(crate) fn help_of(name: &str) -> Option<&'static str> {
             "history: history [-c] [N]\n친 명령을 보여 줘요. -c는 지우기.\n!! 직전 명령, !$ 직전 명령의 마지막 낱말, !3 3번 명령. 위쪽 화살표로도 불러와요.\n"
         }
         "curl" => {
-            "Usage: curl [options...] <url>\n  -i 응답 헤더까지  -I 헤더만  -v 보낸 요청까지  -s 조용히\n  -H '이름: 값'  -b '이름=값'  -A 에이전트  -X 메서드\n  -d '이름=값'  --data-urlencode '이름=값'  -G (값을 주소 뒤에)\n  -L 옮겨 간 주소 따라가기  -o 파일  -f 4xx·5xx면 실패  -k\n  -w '%{http_code}' 상태 코드 출력\n"
+            "Usage: curl [options...] <url>\n  -i 응답 헤더까지  -I 헤더만  -v 보낸 요청까지  -s 조용히\n  -H '이름: 값'  -b '이름=값'  -A 에이전트  -X 메서드\n  -d '이름=값'  --data-urlencode '이름=값'  -G (값을 주소 뒤에)\n  -L 옮겨 간 주소 따라가기  -o 파일  -f 4xx·5xx면 실패  -k
+  -c 파일  받은 쿠키 저장   -b 파일  저장한 쿠키 보내기\n  -w '%{http_code}' 상태 코드 출력\n"
         }
         "sqlite3" => {
-            "Usage: sqlite3 파일 [.tables | .schema | \"SELECT …\"]\n  -header  열 이름 (이 실습은 늘 첫 줄에 보여 줘요)\n"
+            "Usage: sqlite3 [-header | -noheader] [-column] 파일 [.tables | .schema [표] | \"SELECT …\"]\n  -header  열 이름 (이 실습은 늘 첫 줄에 보여 줘요)   -noheader  열 이름 빼기   -column  표처럼 줄 맞춤\nSELECT에는 WHERE, AND, OR, LIKE, IN, IS NULL, ORDER BY, LIMIT, GROUP BY, COUNT SUM AVG MIN MAX, DISTINCT, UNION을 쓸 수 있어요.\n"
         }
         _ => return None,
     })

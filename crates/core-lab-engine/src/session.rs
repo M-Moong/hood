@@ -4,15 +4,20 @@ use crate::cmds::write_errline;
 use crate::def::{Accounts, Check, LabDef, LabError, parse_mode};
 use crate::expand::Var;
 use crate::opts::wants_help;
-use crate::parse::{self, Link, Pipeline, Redirect, Stage, Word};
+use crate::parse::{self, Compound, INCOMPLETE, Link, Pipeline, Redirect, Script, Stage, Word};
+use crate::script::Ctl;
 use crate::vfs::{self, Comps, Cred, Data, Errno, Vfs};
 use std::collections::BTreeMap;
+use std::sync::Arc;
+use std::time::Instant;
 
 /// 한 줄에서 쓸 수 있는 `$( )`의 수.
 const MAX_SUBS: usize = 32;
 /// 변수 하나의 길이와 변수 개수의 상한.
 const MAX_VAR: usize = 16 * 1024;
 const MAX_VARS: usize = 128;
+/// 여러 줄로 이어 치는 명령 하나의 최대 바이트.
+const MAX_PENDING: usize = 16 * 1024;
 
 /// 1번(출력)과 2번(오류)이 가는 곳.
 #[derive(Clone)]
@@ -24,7 +29,14 @@ enum Dest {
 }
 
 /// `$( )`와 파이프 단계가 끝나면 되돌리는 것(bash의 하위 셸).
-type Shell = (Comps, Option<Comps>, BTreeMap<String, Var>);
+pub(crate) struct Shell {
+    cwd: Comps,
+    prev: Option<Comps>,
+    vars: BTreeMap<String, Var>,
+    funcs: BTreeMap<String, Arc<Compound>>,
+    aliases: BTreeMap<String, String>,
+    args: Vec<String>,
+}
 
 /// 명령 한 줄의 결과.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -49,15 +61,33 @@ pub struct Session {
     /// 상한을 넘어 버린 기록 수(`history`의 번호가 이어지게).
     pub(crate) history_dropped: usize,
     pub(crate) vars: BTreeMap<String, Var>,
+    pub(crate) funcs: BTreeMap<String, Arc<Compound>>,
+    pub(crate) aliases: BTreeMap<String, String>,
+    /// 함수의 인자 `$1…`
+    pub(crate) args: Vec<String>,
+    /// 함수마다 `local`이 가린 값들.
+    pub(crate) locals: Vec<Vec<(String, Option<Var>)>>,
+    /// `done < 파일`처럼 복합 명령이 받은 입력과, `read`가 읽은 자리.
+    pub(crate) input: Option<(String, usize)>,
+    /// 복합 명령에 붙은 `2>`: 안쪽 명령의 오류가 갈 곳.
+    err_to: Dest,
+    /// 아직 끝나지 않은 입력(`if …; then`, `<<EOF`).
+    pending: Option<String>,
+    pub(crate) ctl: Option<Ctl>,
+    pub(crate) steps: usize,
+    pub(crate) started: Instant,
+    pub(crate) depth: usize,
+    pub(crate) loops: usize,
+    pub(crate) calls: usize,
     /// `$?`
     pub(crate) status: i32,
     /// 표준 입력이 `< 파일`인가(`wc`의 칸 너비가 달라진다).
     pub(crate) stdin_file: bool,
     /// 이번 파이프라인에서 화면에 바로 보일 글.
-    screen: String,
-    failed: bool,
+    pub(crate) screen: String,
+    pub(crate) failed: bool,
     clear: bool,
-    cut: bool,
+    pub(crate) cut: bool,
     subs: usize,
     /// 이번 줄에서 `>`가 명령보다 먼저 비운, 그 명령이 읽을 파일: (이유, 비우기 전 내용).
     clobbered: Option<(String, String)>,
@@ -67,9 +97,9 @@ pub struct Session {
     pub(crate) nest: usize,
     sub_status: Option<i32>,
     /// 이번 줄에서 성공한 명령 (이름, 인자를 소문자로 이은 글).
-    ran: Vec<(String, String)>,
+    pub(crate) ran: Vec<(String, String)>,
     /// `ran` 가운데 채점할 파이프라인이 시작하는 곳.
-    ran_from: usize,
+    pub(crate) ran_from: usize,
     goals: Vec<(Check, bool)>,
     hints: Vec<String>,
     hints_shown: usize,
@@ -112,6 +142,19 @@ impl Session {
             history: Vec::new(),
             history_dropped: 0,
             vars,
+            funcs: BTreeMap::new(),
+            aliases: BTreeMap::new(),
+            args: Vec::new(),
+            locals: Vec::new(),
+            input: None,
+            err_to: Dest::Screen,
+            pending: None,
+            ctl: None,
+            steps: 0,
+            started: Instant::now(),
+            depth: 0,
+            loops: 0,
+            calls: 0,
             status: 0,
             stdin_file: false,
             screen: String::new(),
@@ -136,6 +179,10 @@ impl Session {
 
     /// `rookie@hoodlab:~/Downloads$ ` 꼴 프롬프트.
     pub fn prompt(&self) -> String {
+        // bash의 이어 치기 프롬프트.
+        if self.pending.is_some() {
+            return "> ".to_string();
+        }
         let place = match self.cwd.strip_prefix(self.home.as_slice()) {
             Some([]) => "~".to_string(),
             Some(rest) => format!("~/{}", rest.join("/")),
@@ -199,6 +246,7 @@ impl Session {
     }
 
     /// 명령 한 줄을 실행한다. 어떤 입력이든 패닉하지 않고 안내 문장을 돌려준다.
+    /// `if …; then`이나 `<<EOF`처럼 끝나지 않은 줄은 다음 줄들과 이어서 실행한다.
     pub fn run(&mut self, line: &str) -> Output {
         let msg = |t: String| Output {
             text: t,
@@ -211,42 +259,68 @@ impl Session {
                 self.limits.max_line
             ))
         };
+        self.ran.clear();
+        self.ran_from = 0;
+        self.clobbered = None;
+        // Ctrl+C: 이어 치던 것을 버린다.
+        if line == "\x03" {
+            self.pending = None;
+            return Output::default();
+        }
         if line.len() > self.limits.max_line {
             return too_long();
         }
         if line.chars().any(|c| c.is_control() && c != '\t') {
             return msg("입력할 수 없는 제어 문자가 들어 있어요.\n".into());
         }
-        let line = line.trim();
-        if line.is_empty() {
-            return Output::default();
-        }
-        let recalled = match self.recall(line) {
-            Ok(r) => r,
-            Err(m) => {
-                self.status = 1;
-                return msg(m);
+        let mut recalled = None;
+        let waited = self.pending.is_some();
+        let text = match self.pending.take() {
+            // 히어독 본문은 앞 빈칸도 내용이라 다듬지 않는다.
+            Some(before) => format!("{before}\n{line}"),
+            None => {
+                let line = line.trim();
+                if line.is_empty() {
+                    return Output::default();
+                }
+                recalled = match self.recall(line) {
+                    Ok(r) => r,
+                    Err(m) => {
+                        self.status = 1;
+                        return msg(m);
+                    }
+                };
+                if recalled.as_ref().is_some_and(|l| l.len() > MAX_PENDING) {
+                    return too_long();
+                }
+                recalled.clone().unwrap_or_else(|| line.to_string())
             }
         };
-        if recalled
-            .as_ref()
-            .is_some_and(|l| l.len() > self.limits.max_line)
-        {
-            return too_long();
+        if text.len() > MAX_PENDING {
+            return msg("이어 친 명령이 너무 길어요. 처음부터 더 짧게 다시 쳐 주세요.\n".into());
         }
-        let line = recalled.as_deref().unwrap_or(line);
+        let parsed = parse::parse(&text, &self.aliases);
+        if matches!(&parsed, Err(e) if e == INCOMPLETE) {
+            self.pending = Some(text);
+            return Output {
+                text: if waited {
+                    String::new()
+                } else {
+                    "  → 명령이 아직 끝나지 않았어요. 이어서 치세요. 그만두려면 Ctrl+C\n".into()
+                },
+                ..Output::default()
+            };
+        }
         if self.history.len() >= self.limits.max_history {
             self.history.remove(0);
             self.history_dropped += 1;
         }
-        self.history.push(line.to_string());
+        self.history.push(text);
 
-        self.ran.clear();
-        self.ran_from = 0;
         (self.subs, self.cut) = (0, false);
         (self.runs, self.server_runs) = (0, 0);
-        self.clobbered = None;
-        let mut out = self.exec_line(line);
+        self.start_line_budget();
+        let mut out = self.exec_line(parsed);
         self.cut |= out.text.len() > self.limits.max_output;
         truncate(&mut out.text, self.limits.max_output);
         if self.cut {
@@ -261,9 +335,9 @@ impl Session {
         out
     }
 
-    fn exec_line(&mut self, line: &str) -> Output {
+    fn exec_line(&mut self, parsed: Result<Script, String>) -> Output {
         let mut all = Output::default();
-        let error = match parse::parse(line) {
+        let error = match parsed {
             Err(m) => format!("{m}\n"),
             Ok(list) if self.too_many_stages(&list) => format!(
                 "파이프(|)는 {}개까지만 이을 수 있어요.\n",
@@ -271,13 +345,16 @@ impl Session {
             ),
             Ok(list) => {
                 for p in &list {
+                    if matches!(self.ctl, Some(Ctl::Abort)) {
+                        break;
+                    }
                     if self.skipped(p) {
                         continue;
                     }
                     self.ran_from = self.ran.len();
                     self.screen.clear();
                     (self.failed, self.clear) = (false, false);
-                    let out = self.pipeline(&p.stages, false);
+                    let out = self.pipeline(p, false);
                     if self.clear {
                         all.text.clear();
                         all.clear = true;
@@ -303,7 +380,7 @@ impl Session {
         list.iter().any(|p| p.stages.len() > self.limits.max_stages)
     }
 
-    fn skipped(&self, p: &Pipeline) -> bool {
+    pub(crate) fn skipped(&self, p: &Pipeline) -> bool {
         match p.link {
             Link::Then => false,
             Link::And => self.status != 0,
@@ -311,16 +388,25 @@ impl Session {
         }
     }
 
-    fn snapshot(&self) -> Shell {
-        (self.cwd.clone(), self.prev.clone(), self.vars.clone())
+    pub(crate) fn snapshot(&self) -> Shell {
+        Shell {
+            cwd: self.cwd.clone(),
+            prev: self.prev.clone(),
+            vars: self.vars.clone(),
+            funcs: self.funcs.clone(),
+            aliases: self.aliases.clone(),
+            args: self.args.clone(),
+        }
     }
 
-    fn restore(&mut self, (cwd, prev, vars): Shell) {
-        (self.cwd, self.prev, self.vars) = (cwd, prev, vars);
+    pub(crate) fn restore(&mut self, s: Shell) {
+        (self.cwd, self.prev, self.vars) = (s.cwd, s.prev, s.vars);
+        (self.funcs, self.aliases, self.args) = (s.funcs, s.aliases, s.args);
     }
 
     /// 마지막 단계의 표준 출력을 돌려준다. `capture`는 `$( )` 안.
-    fn pipeline(&mut self, stages: &[Stage], capture: bool) -> String {
+    pub(crate) fn pipeline(&mut self, p: &Pipeline, capture: bool) -> String {
+        let stages = &p.stages;
         let mut data = None;
         for (i, stage) in stages.iter().enumerate() {
             let last = i + 1 == stages.len();
@@ -331,29 +417,40 @@ impl Session {
                 self.restore(outer);
             }
         }
+        if p.negate && self.ctl.is_none() {
+            self.status = i32::from(self.status == 0);
+            self.failed = self.status != 0;
+        }
         data.unwrap_or_default()
     }
 
     /// `$( )`. 끝의 줄바꿈은 떼고, 오류는 화면에 남긴다.
     pub(crate) fn substitute(&mut self, list: &[Pipeline]) -> String {
-        self.subs += 1;
+        // 반복 안에서는 명령 수 상한이 막는다.
+        self.subs += usize::from(self.depth == 0);
         if self.subs > MAX_SUBS || self.too_many_stages(list) {
             self.screen
                 .push_str("bash: 명령 치환 $( )이나 파이프가 너무 많아요. 나눠서 쳐 주세요.\n");
             (self.status, self.failed) = (1, true);
             return String::new();
         }
-        let (outer, clear) = (self.snapshot(), self.clear);
+        let (outer, clear, from) = (self.snapshot(), self.clear, self.ran_from);
         let mut out = String::new();
         for p in list {
+            if self.ctl.is_some() {
+                break;
+            }
             if !self.skipped(p) {
-                out.push_str(&self.pipeline(&p.stages, true));
+                out.push_str(&self.pipeline(p, true));
                 self.cut |= out.len() > self.limits.max_output;
                 truncate(&mut out, self.limits.max_output);
             }
         }
+        if !matches!(self.ctl, Some(Ctl::Abort)) {
+            self.ctl = None;
+        }
         self.restore(outer);
-        self.clear = clear;
+        (self.clear, self.ran_from) = (clear, from);
         self.sub_status = Some(self.status);
         out.truncate(out.trim_end_matches('\n').len());
         out
@@ -393,7 +490,7 @@ impl Session {
     /// 파이프 한 단계. 다음 단계(마지막이면 화면)로 갈 표준 출력을 돌려준다.
     fn stage(&mut self, stage: &Stage, piped: Option<String>, to_screen: bool) -> String {
         let mut out = String::new();
-        let (mut fd1, mut fd2) = (Dest::Out, Dest::Screen);
+        let (mut fd1, mut fd2) = (Dest::Out, self.err_to.clone());
         if let Err(e) = self.try_stage(stage, piped, to_screen, &mut fd1, &mut fd2, &mut out) {
             (self.status, self.failed) = (1, true);
             // `2>/dev/null > /없는/곳`처럼 이미 돌려놓은 곳으로 보낸다.
@@ -411,6 +508,9 @@ impl Session {
         fd2: &mut Dest,
         out: &mut String,
     ) -> Result<(), String> {
+        if !self.tick() {
+            return Ok(());
+        }
         self.sub_status = None;
         let words = self.expand(&stage.words)?;
         for a in &stage.assigns {
@@ -420,12 +520,19 @@ impl Session {
                 self.assign(&a.name, value, a.append)?;
             }
         }
-        let typed = stage
-            .redirects
-            .iter()
-            .any(|r| matches!(r, Redirect::Input(_) | Redirect::Text(_)));
+        let typed = stage.redirects.iter().any(|r| {
+            matches!(
+                r,
+                Redirect::Input(_) | Redirect::Text(_) | Redirect::Here(_)
+            )
+        });
         // 키보드로 내용을 받는 `cat > f`는 없다. 파일을 비우지 않고 방법을 알려 준다.
-        if words.len() == 1 && words[0] == "cat" && piped.is_none() && !typed {
+        if words.len() == 1
+            && words[0] == "cat"
+            && piped.is_none()
+            && !typed
+            && self.input.is_none()
+        {
             for r in &stage.redirects {
                 if let Redirect::File {
                     out: true,
@@ -452,6 +559,13 @@ impl Session {
                 }
                 Redirect::Text(word) => {
                     stdin = Some(self.expand_one(word)? + "\n");
+                    from_file = false;
+                }
+                Redirect::Here(body) => {
+                    stdin = Some(match body.get() {
+                        Some(word) => self.expand_one(word)?,
+                        None => String::new(),
+                    });
                     from_file = false;
                 }
                 Redirect::Input(word) => {
@@ -512,11 +626,41 @@ impl Session {
                 }
             }
         }
+        let function = words.first().and_then(|w| self.funcs.get(w).cloned());
+        if let Some(body) = stage.compound.clone().or_else(|| function.clone()) {
+            // 안쪽 명령의 출력이 곧바로 화면에 갈 수 있으면 차례대로 쌓고, 아니면 모아서 보낸다.
+            let capture = !(to_screen && matches!(fd1, Dest::Out));
+            let err_to = std::mem::replace(&mut self.err_to, fd2.clone());
+            let input = stdin.map(|text| self.input.replace((text, 0)));
+            let text = if function.is_some() {
+                self.call(&body, &words[1..], capture)
+            } else {
+                self.compound(&body, capture)
+            };
+            if let Some(before) = input {
+                self.input = before;
+            }
+            self.err_to = err_to;
+            self.route(fd1, &text, false, to_screen, out);
+            return Ok(());
+        }
         let Some((name, args)) = words.split_first() else {
             self.status = self.sub_status.unwrap_or(0);
             self.failed |= self.status != 0;
             return Ok(());
         };
+        if let Some(r) = self.control(name, args, stdin.as_deref()) {
+            self.status = r.code;
+            self.failed |= r.code != 0;
+            self.route(fd2, &r.err, true, to_screen, out);
+            return Ok(());
+        }
+        if !self.may_ask_server(name) {
+            return Ok(());
+        }
+        if stdin.is_none() {
+            stdin = self.inherited_input(name, args);
+        }
         self.stdin_file = from_file;
         let mut r = self.exec(name, args, stdin.as_deref());
         self.clear |= r.clear;
@@ -533,14 +677,59 @@ impl Session {
         Ok(())
     }
 
+    /// 복합 명령이 받은 입력의 남은 부분. 파일을 받지 않은 명령이면 읽은 것으로 친다.
+    fn inherited_input(&mut self, name: &str, args: &[String]) -> Option<String> {
+        const READERS: &[&str] = &[
+            "cat",
+            "sort",
+            "uniq",
+            "wc",
+            "tr",
+            "head",
+            "tail",
+            "grep",
+            "sed",
+            "awk",
+            "cut",
+            "tac",
+            "nl",
+            "rev",
+            "tee",
+            "base64",
+            "xxd",
+            "strings",
+            "md5sum",
+            "sha256sum",
+            "less",
+            "more",
+            "xargs",
+        ];
+        let (text, at) = self.input.as_ref()?;
+        if !READERS.contains(&name) {
+            return None;
+        }
+        let rest = text[*at..].to_string();
+        let cred = self.acc.cred(self.uid);
+        let has_file = args.iter().any(|a| {
+            !a.starts_with('-')
+                && self
+                    .path_of(a)
+                    .is_ok_and(|p| self.fs.get(&p, &cred).is_ok())
+        });
+        if !has_file && let Some((text, at)) = &mut self.input {
+            *at = text.len();
+        }
+        Some(rest)
+    }
+
     /// 성공한 명령을 채점용으로 적는다. `read`는 `<`로 읽은 파일.
     pub(crate) fn note_ran(&mut self, name: &str, args: &[String], read: &[String]) {
         // `--help`와 파일을 다루지 않는 명령은 실행한 것으로 치지 않는다.
         if wants_help(name, args) || matches!(name, "true" | "false" | "test" | "[" | "man") {
             return;
         }
-        // `less`, `more`로 읽은 것은 `cat`으로 읽은 것과 같다.
-        let name = if matches!(name, "less" | "more") {
+        // `less`, `more`, `tac`, `nl`로 읽은 것은 `cat`으로 읽은 것과 같다.
+        let name = if matches!(name, "less" | "more" | "tac" | "nl") {
             "cat"
         } else {
             name
@@ -576,7 +765,7 @@ impl Session {
         }
     }
 
-    fn update_goals(&mut self) {
+    pub(crate) fn update_goals(&mut self) {
         for i in 0..self.goals.len() {
             if !self.goals[i].1 {
                 self.goals[i].1 = self.eval(&self.goals[i].0);
@@ -588,18 +777,17 @@ impl Session {
         let root = Cred::root();
         let node = |path: &str| {
             let p = vfs::normalize(&[], path, self.limits.max_depth).ok()?;
-            self.fs.get(&p, &root).ok()
+            self.fs.raw(&p, &root).ok()
         };
         match check {
             Check::Cwd { path } => {
                 vfs::normalize(&[], path, self.limits.max_depth).is_ok_and(|p| p == self.cwd)
             }
             Check::DirExists { path } => node(path).is_some_and(|n| n.is_dir()),
-            Check::FileExists { path } => node(path).is_some_and(|n| !n.is_dir()),
+            Check::FileExists { path } => node(path).is_some_and(|n| n.is_file()),
             Check::Missing { path } => node(path).is_none(),
-            Check::Mode { path, mode } => {
-                node(path).is_some_and(|n| Some(n.mode) == parse_mode(mode))
-            }
+            Check::Mode { path, mode } => node(path)
+                .is_some_and(|n| (n.is_dir() || n.is_file()) && Some(n.mode) == parse_mode(mode)),
             Check::FileText { path, equals } => node(path)
                 .is_some_and(|n| matches!(&n.data, Data::File(t) if same_text(body_of(t), equals))),
             Check::Ran { command, arg } => self.ran[self.ran_from..].iter().any(|(name, args)| {

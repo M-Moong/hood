@@ -311,6 +311,7 @@ impl Session {
                 Err(e) => {
                     let what = match cmd {
                         "head" | "tail" => format!("cannot open '{op}' for reading"),
+                        "tac" => format!("failed to open '{op}' for reading"),
                         "sort" => format!("cannot read: {op}"),
                         _ => op.clone(),
                     };

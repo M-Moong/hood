@@ -87,7 +87,18 @@ impl Session {
         };
         kids.iter()
             .filter(|(n, _)| hidden || !n.starts_with('.'))
-            .map(|(n, node)| (n.clone(), node.is_dir()))
+            .map(|(n, node)| {
+                let dir = node.is_dir()
+                    || (!node.is_file()
+                        && self
+                            .fs
+                            .get(
+                                &[p.clone(), vec![n.clone()]].concat(),
+                                &self.acc.cred(self.uid),
+                            )
+                            .is_ok_and(Node::is_dir));
+                (n.clone(), dir)
+            })
             .collect()
     }
 

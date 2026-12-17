@@ -10,6 +10,9 @@ const commands: Record<"terminal" | "logs" | "web" | "sqli", Record<string, Rows
       ["ls [-l -a -t]", "파일 목록"],
       ["cd 폴더", "폴더 이동"],
       ["find 폴더 -name '*.txt'", "조건에 맞는 파일 찾기"],
+      ["tree [-L 2]", "폴더 속 모양"],
+      ["basename / dirname 경로", "경로에서 이름만, 폴더만"],
+      ["which / type 명령", "그 명령이 무엇인지"],
     ],
     "파일 다루기": [
       ["cat 파일", "파일 내용 보기"],
@@ -22,10 +25,17 @@ const commands: Record<"terminal" | "logs" | "web" | "sqli", Record<string, Rows
       ["mv 원본 대상", "옮기기·이름 바꾸기"],
       ["cp [-r] 원본 대상", "복사"],
       ["rm [-r] 대상", "삭제(되돌릴 수 없음)"],
+      ["ln -s 원본 링크", "심볼릭 링크 만들기"],
+      ["file / stat 파일", "파일 종류, 자세한 정보"],
+      ["du [-sh] / df [-h]", "폴더 크기, 디스크(가짜)"],
+      ["base64 [-d] / xxd", "base64로 바꾸기·풀기, 16진수"],
+      ["md5sum / sha256sum 파일", "해시값"],
     ],
     "권한과 나": [
       ["chmod 모드 파일", "권한 바꾸기"],
       ["whoami, id", "나는 누구인가"],
+      ["ps [aux]", "프로세스 목록(가짜)"],
+      ["date", "hoodlab의 시각(고정)"],
     ],
     "잇기와 도움": [
       ["history, clear, help", "기록·화면 지우기·도움말"],
@@ -40,6 +50,13 @@ const commands: Record<"terminal" | "logs" | "web" | "sqli", Record<string, Rows
       ["a && b, a || b, a ; b", "이어서 실행(성공하면, 실패하면, 차례로)"],
       ["x=값, $x, $(명령)", "변수와 명령 결과 끼워 넣기"],
       ["export 이름=값", "환경 변수로 만들기"],
+      ["env / printenv / unset 이름", "환경 변수 보기, 변수 지우기"],
+      ["alias ll='ls -l' / unalias ll", "별명 만들기, 지우기"],
+      ["seq 1 5", "숫자를 차례로"],
+      ["for/while … do …; done", "반복(until도)"],
+      ["if/case … fi", "조건에 따라 하기"],
+      ["$(( 3 + 4 )), ${x:-기본값}", "계산, 값 다듬기"],
+      ["<< EOF, ( … ), f() { …; }", "여러 줄 입력, 묶기, 함수"],
       ["test 조건, [ 조건 ]", "조건이 맞으면 성공"],
       ["true, false", "그냥 성공, 그냥 실패"],
       ["!!, ↑", "직전 명령 다시 쓰기"],
@@ -49,6 +66,9 @@ const commands: Record<"terminal" | "logs" | "web" | "sqli", Record<string, Rows
     찾기: [
       ["grep [-i -v -n -E] 패턴 파일", "패턴(정규식)에 맞는 줄 찾기"],
       ["head / tail [-n N]", "앞쪽·뒤쪽 줄"],
+      ["nl / tac / rev 파일", "줄 번호, 줄 거꾸로, 글자 거꾸로"],
+      ["strings 파일", "읽을 수 있는 글자만"],
+      ["diff [-u] 파일 파일", "두 파일의 다른 줄"],
     ],
     "세고 정리하기": [
       ["wc [-l -w -c]", "줄·단어 세기"],
@@ -71,12 +91,14 @@ const commands: Record<"terminal" | "logs" | "web" | "sqli", Record<string, Rows
       ["curl -d '이름=값'", "폼 값을 POST로 보내기"],
       ["curl -b '이름=값'", "쿠키 붙이기"],
       ["curl -L / -o 파일", "옮긴 주소 따라가기, 저장"],
+      ["curl -c 파일 / -b 파일", "받은 쿠키 저장, 보내기"],
     ],
   },
   sqli: {
     "DB에 묻기": [
       ["sqlite3 파일 .tables", "표 이름 보기"],
-      ['sqlite3 파일 "SELECT …"', "DB에 묻기"],
+      ['sqlite3 파일 "SELECT …"', "DB에 묻기(ORDER BY, LIMIT, COUNT도)"],
+      ["sqlite3 -column 파일 …", "표처럼 줄 맞춰 보기"],
     ],
     "웹으로 찔러 보기": [
       ["curl 주소", "페이지 받기"],

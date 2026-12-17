@@ -1,5 +1,5 @@
 //! 실제 리눅스와 결과가 같은지(docs/LINUX_PARITY.md).
-//! `SHELL`의 기대 출력은 진짜 bash(3.2)에서 뽑았다. `GNU`는 GNU coreutils·grep 문서 기준이다.
+//! 기대 출력은 ubuntu:24.04의 bash·GNU 명령·sqlite3·curl에서 뽑았다. 표마다의 근거는 그 문서에 있다.
 use crate::*;
 
 /// `more`면 `GNU` 표에서 쓰는 파일도 둔다.
@@ -1861,4 +1861,2451 @@ fn stage_two_commands_match_ubuntu() {
         wrong.len(),
         wrong.join("\n")
     );
+}
+
+// ---- 3단계 ----
+/// 3단계 명령과 문법. 기대 출력은 ubuntu 24.04(bash 5.2, coreutils 9.4, diffutils 3.10, file 5.45, tree 2.1.1)에서 뽑았다.
+/// 여러 줄짜리는 한 줄씩 이어 친다.
+const THIRD: &[(&str, &str)] = &[
+    (
+        r##"for i in 1 2 3; do echo $i; done"##,
+        r##"1
+2
+3
+"##,
+    ),
+    (
+        r##"for f in *.txt; do echo "<$f>"; done"##,
+        r##"<a.txt>
+<b.txt>
+<s.txt>
+<t.txt>
+<u.txt>
+"##,
+    ),
+    (
+        r##"for i in {1..3}; do echo -n $i; done; echo"##,
+        r##"123
+"##,
+    ),
+    (
+        r##"for x in $(cat u.txt); do echo [$x]; done"##,
+        r##"[a]
+[a]
+[b]
+[B]
+[c]
+"##,
+    ),
+    (
+        r##"for ((i=0; i<3; i++)); do echo $i; done"##,
+        r##"0
+1
+2
+"##,
+    ),
+    (
+        r##"i=0; while [ $i -lt 3 ]; do echo $i; i=$((i+1)); done"##,
+        r##"0
+1
+2
+"##,
+    ),
+    (
+        r##"i=0; until [ $i -ge 2 ]; do echo $i; ((i++)); done"##,
+        r##"0
+1
+"##,
+    ),
+    (
+        r##"while read l; do echo "- $l"; done < a.txt"##,
+        r##"- hello
+- world
+- Hello again
+"##,
+    ),
+    (
+        r##"cat a.txt | while read l; do echo "got $l"; done"##,
+        r##"got hello
+got world
+got Hello again
+"##,
+    ),
+    (
+        r##"while read a b; do echo "$b/$a"; done <<< 'one two three'"##,
+        r##"two three/one
+"##,
+    ),
+    (
+        r##"for i in 1 2 3 4; do [ $i = 2 ] && continue; [ $i = 4 ] && break; echo $i; done"##,
+        r##"1
+3
+"##,
+    ),
+    (
+        r##"for i in 1 2; do for j in a b; do [ $j = b ] && break 2; echo $i$j; done; done"##,
+        r##"1a
+"##,
+    ),
+    (
+        r##"for i in 1 2; do echo $i; done > o; cat o"##,
+        r##"1
+2
+"##,
+    ),
+    (
+        r##"for i in b a c; do echo $i; done | sort"##,
+        r##"a
+b
+c
+"##,
+    ),
+    (
+        r##"for i in 1 2; do cat nope; echo $?; done 2>/dev/null"##,
+        r##"1
+1
+"##,
+    ),
+    (
+        r##"for f in *.zzz; do echo $f; done"##,
+        r##"*.zzz
+"##,
+    ),
+    (
+        r##"for i in; do echo $i; done; echo $?"##,
+        r##"0
+"##,
+    ),
+    (
+        r##"i=5; while false; do echo x; done; echo $? $i"##,
+        r##"0 5
+"##,
+    ),
+    (
+        r##"break"##,
+        r##"bash: break: only meaningful in a `for', `while', or `until' loop
+"##,
+    ),
+    (
+        r##"if [ -f a.txt ]; then echo yes; else echo no; fi"##,
+        r##"yes
+"##,
+    ),
+    (
+        r##"if [ -f nope ]; then echo yes; else echo no; fi"##,
+        r##"no
+"##,
+    ),
+    (
+        r##"x=2; if [ $x = 1 ]; then echo one; elif [ $x = 2 ]; then echo two; else echo other; fi"##,
+        r##"two
+"##,
+    ),
+    (
+        r##"if grep -q world a.txt; then echo found; fi"##,
+        r##"found
+"##,
+    ),
+    (
+        r##"if grep -q zzz a.txt; then echo found; fi; echo $?"##,
+        r##"0
+"##,
+    ),
+    (
+        r##"if ! grep -q zzz a.txt; then echo absent; fi"##,
+        r##"absent
+"##,
+    ),
+    (
+        r##"! true; echo $?"##,
+        r##"1
+"##,
+    ),
+    (
+        r##"! false && echo neg"##,
+        r##"neg
+"##,
+    ),
+    (
+        r##"if true; then if false; then echo a; else echo b; fi; fi"##,
+        r##"b
+"##,
+    ),
+    (
+        r##"if true; then echo a; fi | tr a-z A-Z"##,
+        r##"A
+"##,
+    ),
+    (
+        r##"if true
+then
+echo multi
+fi"##,
+        r##"multi
+"##,
+    ),
+    (
+        r##"if true; then fi"##,
+        r##"bash: syntax error near unexpected token `fi'
+"##,
+    ),
+    (
+        r##"fi"##,
+        r##"bash: syntax error near unexpected token `fi'
+"##,
+    ),
+    (
+        r##"case b.txt in *.txt) echo text;; *) echo other;; esac"##,
+        r##"text
+"##,
+    ),
+    (
+        r##"case hello in h*|x) echo H;; *) echo no;; esac"##,
+        r##"H
+"##,
+    ),
+    (
+        r##"x=3; case $x in 1) echo one;; [2-4]) echo mid;; esac"##,
+        r##"mid
+"##,
+    ),
+    (
+        r##"case zz in a) echo a;; esac; echo $?"##,
+        r##"0
+"##,
+    ),
+    (
+        r##"case a in (a) echo paren;; esac"##,
+        r##"paren
+"##,
+    ),
+    (
+        r##"case '*' in "*") echo star;; *) echo any;; esac"##,
+        r##"star
+"##,
+    ),
+    (
+        r##"for f in a.txt n.csv; do case $f in *.csv) echo "$f csv";; *) echo "$f ?";; esac; done"##,
+        r##"a.txt ?
+n.csv csv
+"##,
+    ),
+    (
+        r##"echo $((1+2*3)) $(( (1+2)*3 )) $((7/2)) $((7%3)) $((2**10))"##,
+        r##"7 9 3 1 1024
+"##,
+    ),
+    (
+        r##"x=5; echo $((x+1)) $(($x*2)) $((x>3)) $((x==4))"##,
+        r##"6 10 1 0
+"##,
+    ),
+    (
+        r##"x=1; echo $((x++)) $x $((++x)) $((x+=10)) $x"##,
+        r##"1 2 3 13 13
+"##,
+    ),
+    (
+        r##"echo $((1/0))"##,
+        r##"bash: 1/0: division by 0 (error token is "0")
+"##,
+    ),
+    (
+        r##"echo $((10-20)) $((-3)) $((!0)) $((1&&0)) $((1||0)) $((5>2 ? 7 : 9))"##,
+        r##"-10 -3 1 0 1 7
+"##,
+    ),
+    (
+        r##"((3>2)) && echo yes; ((3<2)) || echo no"##,
+        r##"yes
+no
+"##,
+    ),
+    (
+        r##"echo $((0x10)) $((010)) $((1<<4)) $((6&3)) $((6|3)) $((6^3))"##,
+        r##"16 8 16 2 7 5
+"##,
+    ),
+    (
+        r##"n=$(wc -l < a.txt); echo $((n*2))"##,
+        r##"6
+"##,
+    ),
+    (
+        r##"echo "sum=$((2+3))""##,
+        r##"sum=5
+"##,
+    ),
+    (
+        r##"echo $(( undefined_var + 1 ))"##,
+        r##"1
+"##,
+    ),
+    (
+        r##"cat <<EOF
+hello $USERX world
+  indented
+EOF"##,
+        r##"hello  world
+  indented
+"##,
+    ),
+    (
+        r##"x=hood; cat <<EOF
+name: $x ${x}2 $((1+1)) $(echo sub) \$x
+EOF"##,
+        r##"name: hood hood2 2 sub $x
+"##,
+    ),
+    (
+        r##"x=hood; cat <<'EOF'
+raw $x $(echo no)
+EOF"##,
+        r##"raw $x $(echo no)
+"##,
+    ),
+    (
+        r##"cat <<-EOF
+	tabbed
+	EOF"##,
+        r##"tabbed
+"##,
+    ),
+    (
+        r##"cat <<EOF > o
+saved
+EOF
+cat o"##,
+        r##"saved
+"##,
+    ),
+    (
+        r##"cat <<EOF | wc -l
+a
+b
+EOF"##,
+        r##"2
+"##,
+    ),
+    (
+        r##"grep b <<END
+abc
+xyz
+END"##,
+        r##"abc
+"##,
+    ),
+    (
+        r##"cat <<EOF
+EOF"##,
+        r##""##,
+    ),
+    (
+        r##"(echo a; echo b)"##,
+        r##"a
+b
+"##,
+    ),
+    (
+        r##"x=1; (x=2; echo in $x); echo out $x"##,
+        r##"in 2
+out 1
+"##,
+    ),
+    (
+        r##"mkdir d; (cd d; basename $PWD); basename $PWD"##,
+        r##"d
+rookie
+"##,
+    ),
+    (
+        r##"(echo b; echo a) | sort"##,
+        r##"a
+b
+"##,
+    ),
+    (
+        r##"(echo saved) > o; cat o"##,
+        r##"saved
+"##,
+    ),
+    (
+        r##"(false); echo $?"##,
+        r##"1
+"##,
+    ),
+    (
+        r##"(cat nope) 2>/dev/null; echo $?"##,
+        r##"1
+"##,
+    ),
+    (
+        r##"x=1; { x=2; echo in; }; echo $x"##,
+        r##"in
+2
+"##,
+    ),
+    (
+        r##"{ echo a; echo b; } > o; cat o"##,
+        r##"a
+b
+"##,
+    ),
+    (
+        r##"{ echo a; cat nope; } 2>/dev/null"##,
+        r##"a
+"##,
+    ),
+    (
+        r##"{ echo z; echo a; } | sort"##,
+        r##"a
+z
+"##,
+    ),
+    (
+        r##"( (echo nested) )"##,
+        r##"nested
+"##,
+    ),
+    (
+        r##"echo ${nope:-default} ${nope-dash}"##,
+        r##"default dash
+"##,
+    ),
+    (
+        r##"e=; echo [${e:-colon}] [${e-plain}]"##,
+        r##"[colon] []
+"##,
+    ),
+    (
+        r##"echo ${z:=set} $z"##,
+        r##"set set
+"##,
+    ),
+    (
+        r##"x=v; echo [${x:+yes}] [${nope:+yes}]"##,
+        r##"[yes] []
+"##,
+    ),
+    (
+        r##"x=hello; echo ${#x}"##,
+        r##"5
+"##,
+    ),
+    (
+        r##"f=report.tar.gz; echo ${f%.gz} ${f%%.*} ${f#*.} ${f##*.}"##,
+        r##"report.tar report tar.gz gz
+"##,
+    ),
+    (
+        r##"p=/var/log/auth.log; echo ${p##*/} ${p%/*}"##,
+        r##"auth.log /var/log
+"##,
+    ),
+    (
+        r##"x=abc; echo ${x%z} ${x#z} "${x%?}""##,
+        r##"abc abc ab
+"##,
+    ),
+    (
+        r##"x=aXbXc; echo ${x%X*} ${x%%X*} ${x#*X} ${x##*X}"##,
+        r##"aXb a bXc c
+"##,
+    ),
+    (
+        r##"d=fb; echo ${nope:-$d.txt}"##,
+        r##"fb.txt
+"##,
+    ),
+    (
+        r##"x='a b'; printf '[%s]\n' "${x:-q}" ${x}"##,
+        r##"[a b]
+[a]
+[b]
+"##,
+    ),
+    (
+        r##"x='*.txt'; echo "${x#\*}""##,
+        r##".txt
+"##,
+    ),
+    (
+        r##"hi() { echo hello $1; }; hi hood"##,
+        r##"hello hood
+"##,
+    ),
+    (
+        r##"function hi { echo "args: $#"; }; hi a b c"##,
+        r##"args: 3
+"##,
+    ),
+    (
+        r##"f() { for a in "$@"; do echo "<$a>"; done; }; f 'x y' z"##,
+        r##"<x y>
+<z>
+"##,
+    ),
+    (
+        r##"f() { return 3; echo never; }; f; echo $?"##,
+        r##"3
+"##,
+    ),
+    (
+        r##"f() { local x=in; echo $x; }; x=out; f; echo $x"##,
+        r##"in
+out
+"##,
+    ),
+    (
+        r##"f() { x=changed; }; x=out; f; echo $x"##,
+        r##"changed
+"##,
+    ),
+    (
+        r##"f() { echo one; }; f() { echo two; }; f"##,
+        r##"two
+"##,
+    ),
+    (
+        r##"up() { tr a-z A-Z; }; echo abc | up"##,
+        r##"ABC
+"##,
+    ),
+    (
+        r##"f() { echo saved; }; f > o; cat o"##,
+        r##"saved
+"##,
+    ),
+    (
+        r##"f() ( x=sub; echo $x ); x=top; f; echo $x"##,
+        r##"sub
+top
+"##,
+    ),
+    (
+        r##"f() { echo $2 $1; }; f a b"##,
+        r##"b a
+"##,
+    ),
+    (
+        r##"f() { echo gone; }; unset -f f; type -t f; echo $?"##,
+        r##"1
+"##,
+    ),
+    (
+        r##"f() { shift; echo $1 $#; }; f a b c"##,
+        r##"b 2
+"##,
+    ),
+    (
+        r##"return"##,
+        r##"bash: return: can only `return' from a function or sourced script
+"##,
+    ),
+    (
+        r##"local x=1"##,
+        r##"bash: local: can only be used in a function
+"##,
+    ),
+    (
+        r##"f() {
+  echo line1
+  echo line2
+}
+f"##,
+        r##"line1
+line2
+"##,
+    ),
+    (
+        r##"alias ll='ls -1'
+ll"##,
+        r##"a.txt
+b.txt
+n.csv
+s.txt
+t.txt
+u.txt
+"##,
+    ),
+    (
+        r##"alias g='grep world'
+g a.txt"##,
+        r##"world
+"##,
+    ),
+    (
+        r##"alias ll='ls -l'; alias ll"##,
+        r##"alias ll='ls -l'
+"##,
+    ),
+    (
+        r##"alias b='echo b' a='echo a'; alias"##,
+        r##"alias a='echo a'
+alias b='echo b'
+"##,
+    ),
+    (
+        r##"alias nope"##,
+        r##"bash: alias: nope: not found
+"##,
+    ),
+    (
+        r##"alias x='echo'; unalias x; alias x"##,
+        r##"bash: alias: x: not found
+"##,
+    ),
+    (
+        r##"unalias nope"##,
+        r##"bash: unalias: nope: not found
+"##,
+    ),
+    (
+        r##"alias ls='ls -1'
+ls"##,
+        r##"a.txt
+b.txt
+n.csv
+s.txt
+t.txt
+u.txt
+"##,
+    ),
+    (
+        r##"alias two='echo 1; echo 2'
+two | wc -l"##,
+        r##"1
+1
+"##,
+    ),
+    (
+        r##"printf 'abba\nabcd\nnoon\n' | grep '\(.\)\1'"##,
+        r##"abba
+noon
+"##,
+    ),
+    (
+        r##"printf 'abba\nabcd\nnoon\n' | grep -E '^(.)(.)\2\1$'"##,
+        r##"abba
+noon
+"##,
+    ),
+    (
+        r##"printf 'the the cat\na cat\n' | grep -E '\b([a-z]+) \1\b'"##,
+        r##"the the cat
+"##,
+    ),
+    (
+        r##"printf 'xyxy\nxyzz\n' | grep -c '\(xy\)\1'"##,
+        r##"1
+"##,
+    ),
+    (
+        r##"printf 'aa bb cd\n' | grep -o -E '(.)\1'"##,
+        r##"aa
+bb
+"##,
+    ),
+    (
+        r##"printf 'AbBa\n' | grep -i '\(b\)\1'"##,
+        r##"AbBa
+"##,
+    ),
+    (
+        r##"printf 'aa\nab\n' | grep -v '\(.\)\1'"##,
+        r##"ab
+"##,
+    ),
+    (
+        r##"printf 'aa bb cd\n' | sed 's/\(.\)\1/X/g'"##,
+        r##"X X cd
+"##,
+    ),
+    (
+        r##"printf 'hello book\n' | sed -E 's/(.)\1/[&]/g'"##,
+        r##"he[ll]o b[oo]k
+"##,
+    ),
+    (
+        r##"printf 'aa\nab\n' | sed -n '/\(.\)\1/p'"##,
+        r##"aa
+"##,
+    ),
+    (
+        r##"printf 'foo=foo\nfoo=bar\n' | sed -E '/^(.*)=\1$/d'"##,
+        r##"foo=bar
+"##,
+    ),
+    (
+        r##"export HOODVAR=1; env | grep HOODVAR"##,
+        r##"HOODVAR=1
+"##,
+    ),
+    (
+        r##"export HOODVAR=1; printenv HOODVAR"##,
+        r##"1
+"##,
+    ),
+    (
+        r##"printenv NOPE_X; echo $?"##,
+        r##"1
+"##,
+    ),
+    (
+        r##"v=local; env | grep -c '^v='"##,
+        r##"0
+"##,
+    ),
+    (
+        r##"printenv USER"##,
+        r##"rookie
+"##,
+    ),
+    (
+        r##"x=1; unset x; echo [$x]"##,
+        r##"[]
+"##,
+    ),
+    (
+        r##"unset nope; echo $?"##,
+        r##"0
+"##,
+    ),
+    (r##"unset 1bad"##, r##""##),
+    (
+        r##"which ls"##,
+        r##"/usr/bin/ls
+"##,
+    ),
+    (
+        r##"which cd; echo $?"##,
+        r##"1
+"##,
+    ),
+    (
+        r##"which nopecmd; echo $?"##,
+        r##"1
+"##,
+    ),
+    (
+        r##"which cat grep"##,
+        r##"/usr/bin/cat
+/usr/bin/grep
+"##,
+    ),
+    (
+        r##"type cd"##,
+        r##"cd is a shell builtin
+"##,
+    ),
+    (
+        r##"type ls"##,
+        r##"ls is /usr/bin/ls
+"##,
+    ),
+    (
+        r##"type if"##,
+        r##"if is a shell keyword
+"##,
+    ),
+    (
+        r##"type nopecmd"##,
+        r##"bash: type: nopecmd: not found
+"##,
+    ),
+    (
+        r##"type -t echo"##,
+        r##"builtin
+"##,
+    ),
+    (
+        r##"type -t for"##,
+        r##"keyword
+"##,
+    ),
+    (
+        r##"type -t cat"##,
+        r##"file
+"##,
+    ),
+    (
+        r##"f(){ :; }; type -t f"##,
+        r##"function
+"##,
+    ),
+    (
+        r##"alias q='ls'; type q"##,
+        r##"q is aliased to `ls'
+"##,
+    ),
+    (
+        r##"seq 5"##,
+        r##"1
+2
+3
+4
+5
+"##,
+    ),
+    (
+        r##"seq 2 4"##,
+        r##"2
+3
+4
+"##,
+    ),
+    (
+        r##"seq 1 2 7"##,
+        r##"1
+3
+5
+7
+"##,
+    ),
+    (
+        r##"seq 5 -2 1"##,
+        r##"5
+3
+1
+"##,
+    ),
+    (
+        r##"seq -w 8 11"##,
+        r##"08
+09
+10
+11
+"##,
+    ),
+    (
+        r##"seq -s, 1 4"##,
+        r##"1,2,3,4
+"##,
+    ),
+    (
+        r##"seq -s ' ' 3"##,
+        r##"1 2 3
+"##,
+    ),
+    (
+        r##"seq 3 1; echo $?"##,
+        r##"0
+"##,
+    ),
+    (
+        r##"seq"##,
+        r##"seq: missing operand
+Try 'seq --help' for more information.
+"##,
+    ),
+    (
+        r##"seq abc"##,
+        r##"seq: invalid floating point argument: ‘abc’
+Try 'seq --help' for more information.
+"##,
+    ),
+    (
+        r##"seq 1 0 3"##,
+        r##"seq: invalid Zero increment value: ‘0’
+Try 'seq --help' for more information.
+"##,
+    ),
+    (
+        r##"seq -2 1"##,
+        r##"-2
+-1
+0
+1
+"##,
+    ),
+    (
+        r##"nl a.txt"##,
+        r##"     1	hello
+     2	world
+     3	Hello again
+"##,
+    ),
+    (
+        r##"printf 'a\n\nb\n' | nl"##,
+        r##"     1	a
+       
+     2	b
+"##,
+    ),
+    (
+        r##"printf 'a\n\nb\n' | nl -ba"##,
+        r##"     1	a
+     2	
+     3	b
+"##,
+    ),
+    (
+        r##"nl nope"##,
+        r##"nl: nope: No such file or directory
+"##,
+    ),
+    (
+        r##"nl a.txt b.txt"##,
+        r##"     1	hello
+     2	world
+     3	Hello again
+     4	bee
+"##,
+    ),
+    (
+        r##"tac a.txt"##,
+        r##"Hello again
+world
+hello
+"##,
+    ),
+    (
+        r##"printf '1\n2\n3\n' | tac"##,
+        r##"3
+2
+1
+"##,
+    ),
+    (
+        r##"tac a.txt b.txt"##,
+        r##"Hello again
+world
+hello
+bee
+"##,
+    ),
+    (
+        r##"tac nope"##,
+        r##"tac: failed to open 'nope' for reading: No such file or directory
+"##,
+    ),
+    (
+        r##"rev a.txt"##,
+        r##"olleh
+dlrow
+niaga olleH
+"##,
+    ),
+    (
+        r##"echo hood | rev"##,
+        r##"dooh
+"##,
+    ),
+    (
+        r##"printf 'ab\ncd' | rev"##,
+        r##"ba
+dc"##,
+    ),
+    (
+        r##"rev nope"##,
+        r##"rev: cannot open nope: No such file or directory
+"##,
+    ),
+    (
+        r##"basename /var/log/auth.log"##,
+        r##"auth.log
+"##,
+    ),
+    (
+        r##"basename /var/log/auth.log .log"##,
+        r##"auth
+"##,
+    ),
+    (
+        r##"basename a/b/"##,
+        r##"b
+"##,
+    ),
+    (
+        r##"basename /"##,
+        r##"/
+"##,
+    ),
+    (
+        r##"basename -a x/1 y/2"##,
+        r##"1
+2
+"##,
+    ),
+    (
+        r##"basename -s .txt a.txt b.txt"##,
+        r##"a
+b
+"##,
+    ),
+    (
+        r##"basename"##,
+        r##"basename: missing operand
+Try 'basename --help' for more information.
+"##,
+    ),
+    (
+        r##"basename a b c"##,
+        r##"basename: extra operand ‘c’
+Try 'basename --help' for more information.
+"##,
+    ),
+    (
+        r##"basename .txt .txt"##,
+        r##".txt
+"##,
+    ),
+    (
+        r##"dirname /var/log/auth.log"##,
+        r##"/var/log
+"##,
+    ),
+    (
+        r##"dirname a.txt"##,
+        r##".
+"##,
+    ),
+    (
+        r##"dirname /etc"##,
+        r##"/
+"##,
+    ),
+    (
+        r##"dirname a/b/c/"##,
+        r##"a/b
+"##,
+    ),
+    (
+        r##"dirname /"##,
+        r##"/
+"##,
+    ),
+    (
+        r##"dirname x/y z"##,
+        r##"x
+.
+"##,
+    ),
+    (
+        r##"dirname"##,
+        r##"dirname: missing operand
+Try 'dirname --help' for more information.
+"##,
+    ),
+    (
+        r##"file a.txt"##,
+        r##"a.txt: ASCII text
+"##,
+    ),
+    (
+        r##"mkdir d; file d"##,
+        r##"d: directory
+"##,
+    ),
+    (
+        r##"touch e; file e"##,
+        r##"e: empty
+"##,
+    ),
+    (
+        r##"file nope"##,
+        r##"nope: cannot open `nope' (No such file or directory)
+"##,
+    ),
+    (
+        r##"ln -s a.txt l; file l"##,
+        r##"l: symbolic link to a.txt
+"##,
+    ),
+    (
+        r##"printf '#!/bin/bash\necho hi\n' > s.sh; file s.sh"##,
+        r##"s.sh: Bourne-Again shell script, ASCII text executable
+"##,
+    ),
+    (
+        r##"printf '#!/bin/bash\necho hi\n' > s.sh; chmod 755 s.sh; file s.sh"##,
+        r##"s.sh: Bourne-Again shell script, ASCII text executable
+"##,
+    ),
+    (
+        r##"printf 'no newline' > nn; file nn"##,
+        r##"nn: ASCII text, with no line terminators
+"##,
+    ),
+    (
+        r##"echo '한글' > k; file k"##,
+        r##"k: Unicode text, UTF-8 text
+"##,
+    ),
+    (
+        r##"file -b a.txt"##,
+        r##"ASCII text
+"##,
+    ),
+    (
+        r##"printf x > one; file one"##,
+        r##"one: very short file (no magic)
+"##,
+    ),
+    (
+        r##"file a.txt b.txt"##,
+        r##"a.txt: ASCII text
+b.txt: ASCII text
+"##,
+    ),
+    (
+        r##"stat -c '%n %s %a %A %U %G %F' a.txt"##,
+        r##"a.txt 24 644 -rw-r--r-- rookie rookie regular file
+"##,
+    ),
+    (
+        r##"mkdir d; stat -c '%F %a %s %h' d"##,
+        r##"directory 755 4096 2
+"##,
+    ),
+    (
+        r##"touch e; stat -c '%F' e"##,
+        r##"regular empty file
+"##,
+    ),
+    (
+        r##"ln -s a.txt l; stat -c '%F %N' l"##,
+        r##"symbolic link 'l' -> 'a.txt'
+"##,
+    ),
+    (
+        r##"ln -s a.txt l; stat -L -c '%F %s' l"##,
+        r##"regular file 24
+"##,
+    ),
+    (
+        r##"stat nope"##,
+        r##"stat: cannot statx 'nope': No such file or directory
+"##,
+    ),
+    (
+        r##"stat -c '%u:%g %N' b.txt"##,
+        r##"1000:1000 'b.txt'
+"##,
+    ),
+    (
+        r##"stat"##,
+        r##"stat: missing operand
+Try 'stat --help' for more information.
+"##,
+    ),
+    (
+        r##"chmod 600 b.txt; stat -c %a b.txt"##,
+        r##"600
+"##,
+    ),
+    (
+        r##"mkdir -p p/sub p/z; touch p/1 p/sub/2; tree p"##,
+        r##"p
+├── 1
+├── sub
+│   └── 2
+└── z
+
+3 directories, 2 files
+"##,
+    ),
+    (
+        r##"mkdir -p p/sub; touch p/.h p/sub/2; tree -a p"##,
+        r##"p
+├── .h
+└── sub
+    └── 2
+
+2 directories, 2 files
+"##,
+    ),
+    (
+        r##"mkdir -p p/sub/deep; touch p/1 p/sub/deep/3; tree -L 1 p"##,
+        r##"p
+├── 1
+└── sub
+
+2 directories, 1 file
+"##,
+    ),
+    (
+        r##"mkdir -p p/a p/b; touch p/f; tree -d p"##,
+        r##"p
+├── a
+└── b
+
+3 directories
+"##,
+    ),
+    (
+        r##"mkdir p; tree p"##,
+        r##"p
+
+0 directories, 0 files
+"##,
+    ),
+    (
+        r##"mkdir p; touch p/x; ln -s x p/y; tree p"##,
+        r##"p
+├── x
+└── y -> x
+
+1 directory, 2 files
+"##,
+    ),
+    (
+        r##"mkdir -p p/q; touch p/q/r; cd p; tree"##,
+        r##".
+└── q
+    └── r
+
+2 directories, 1 file
+"##,
+    ),
+    (
+        r##"tree nope"##,
+        r##"nope  [error opening dir]
+
+0 directories, 0 files
+"##,
+    ),
+    (
+        r##"diff a.txt a.txt; echo $?"##,
+        r##"0
+"##,
+    ),
+    (
+        r##"diff a.txt b.txt"##,
+        r##"1,3c1
+< hello
+< world
+< Hello again
+---
+> bee
+"##,
+    ),
+    (
+        r##"diff a.txt b.txt > /dev/null; echo $?"##,
+        r##"1
+"##,
+    ),
+    (
+        r##"printf '1\n2\n3\n' > x; printf '1\nX\n3\n' > y; diff x y"##,
+        r##"2c2
+< 2
+---
+> X
+"##,
+    ),
+    (
+        r##"printf '1\n2\n3\n' > x; printf '1\n3\n' > y; diff x y"##,
+        r##"2d1
+< 2
+"##,
+    ),
+    (
+        r##"printf '1\n3\n' > x; printf '1\n2\n2b\n3\n4\n' > y; diff x y"##,
+        r##"1a2,3
+> 2
+> 2b
+2a5
+> 4
+"##,
+    ),
+    (
+        r##"diff -q a.txt b.txt"##,
+        r##"Files a.txt and b.txt differ
+"##,
+    ),
+    (
+        r##"diff a.txt nope"##,
+        r##"diff: nope: No such file or directory
+"##,
+    ),
+    (
+        r##"diff a.txt"##,
+        r##"diff: missing operand after 'a.txt'
+diff: Try 'diff --help' for more information.
+"##,
+    ),
+    (
+        r##"printf 'a\nb' > x; printf 'a\nb\n' > y; diff x y"##,
+        r##"2c2
+< b
+\ No newline at end of file
+---
+> b
+"##,
+    ),
+    (
+        r##"echo new | diff b.txt -"##,
+        r##"1c1
+< bee
+---
+> new
+"##,
+    ),
+    (
+        r##"printf '1\n2\n3\n' > x; printf '1\nX\n3\n' > y; diff -u x y"##,
+        r##"--- x	2026-12-09 09:00:00.000000000 +0900
++++ y	2026-12-09 09:00:00.000000000 +0900
+@@ -1,3 +1,3 @@
+ 1
+-2
++X
+ 3
+"##,
+    ),
+    (
+        r##"seq 1 20 > x; seq 1 20 | sed -e 's/^5$/five/' -e 's/^15$/fifteen/' > y; diff -u x y"##,
+        r##"--- x	2026-12-09 09:00:00.000000000 +0900
++++ y	2026-12-09 09:00:00.000000000 +0900
+@@ -2,7 +2,7 @@
+ 2
+ 3
+ 4
+-5
++five
+ 6
+ 7
+ 8
+@@ -12,7 +12,7 @@
+ 12
+ 13
+ 14
+-15
++fifteen
+ 16
+ 17
+ 18
+"##,
+    ),
+    (
+        r##"seq 1 10 > x; seq 1 10 | sed -e '/^2$/d' -e 's/^7$/7b/' > y; diff -u x y"##,
+        r##"--- x	2026-12-09 09:00:00.000000000 +0900
++++ y	2026-12-09 09:00:00.000000000 +0900
+@@ -1,10 +1,9 @@
+ 1
+-2
+ 3
+ 4
+ 5
+ 6
+-7
++7b
+ 8
+ 9
+ 10
+"##,
+    ),
+    (
+        r##"touch x; echo a > y; diff -u x y"##,
+        r##"--- x	2026-12-09 09:00:00.000000000 +0900
++++ y	2026-12-09 09:00:00.000000000 +0900
+@@ -0,0 +1 @@
++a
+"##,
+    ),
+    (
+        r##"echo a > x; touch y; diff -u x y"##,
+        r##"--- x	2026-12-09 09:00:00.000000000 +0900
++++ y	2026-12-09 09:00:00.000000000 +0900
+@@ -1 +0,0 @@
+-a
+"##,
+    ),
+    (
+        r##"printf 'a' > x; printf 'b\n' > y; diff -u x y"##,
+        r##"--- x	2026-12-09 09:00:00.000000000 +0900
++++ y	2026-12-09 09:00:00.000000000 +0900
+@@ -1 +1 @@
+-a
+\ No newline at end of file
++b
+"##,
+    ),
+    (
+        r##"echo hood | base64"##,
+        r##"aG9vZAo=
+"##,
+    ),
+    (
+        r##"printf 'ab' | base64"##,
+        r##"YWI=
+"##,
+    ),
+    (
+        r##"printf 'abc' | base64"##,
+        r##"YWJj
+"##,
+    ),
+    (
+        r##"echo aG9vZAo= | base64 -d"##,
+        r##"hood
+"##,
+    ),
+    (
+        r##"base64 a.txt"##,
+        r##"aGVsbG8Kd29ybGQKSGVsbG8gYWdhaW4K
+"##,
+    ),
+    (
+        r##"echo '!!!' | base64 -d"##,
+        r##"base64: invalid input
+"##,
+    ),
+    (
+        r##"seq 40 | base64"##,
+        r##"MQoyCjMKNAo1CjYKNwo4CjkKMTAKMTEKMTIKMTMKMTQKMTUKMTYKMTcKMTgKMTkKMjAKMjEKMjIK
+MjMKMjQKMjUKMjYKMjcKMjgKMjkKMzAKMzEKMzIKMzMKMzQKMzUKMzYKMzcKMzgKMzkKNDAK
+"##,
+    ),
+    (
+        r##"seq 12 | base64 -w 0"##,
+        r##"MQoyCjMKNAo1CjYKNwo4CjkKMTAKMTEKMTIK"##,
+    ),
+    (
+        r##"base64 nope"##,
+        r##"base64: nope: No such file or directory
+"##,
+    ),
+    (
+        r##"echo 7ZWc6riACg== | base64 --decode"##,
+        r##"한글
+"##,
+    ),
+    (r##"printf '' | base64"##, r##""##),
+    (
+        r##"echo hood | xxd"##,
+        r##"00000000: 686f 6f64 0a                             hood.
+"##,
+    ),
+    (
+        r##"xxd a.txt"##,
+        r##"00000000: 6865 6c6c 6f0a 776f 726c 640a 4865 6c6c  hello.world.Hell
+00000010: 6f20 6167 6169 6e0a                      o again.
+"##,
+    ),
+    (
+        r##"printf 'abc' | xxd"##,
+        r##"00000000: 6162 63                                  abc
+"##,
+    ),
+    (
+        r##"echo hood | xxd -p"##,
+        r##"686f6f640a
+"##,
+    ),
+    (
+        r##"echo 686f6f640a | xxd -r -p"##,
+        r##"hood
+"##,
+    ),
+    (
+        r##"seq 20 | xxd -p"##,
+        r##"310a320a330a340a350a360a370a380a390a31300a31310a31320a31330a
+31340a31350a31360a31370a31380a31390a32300a
+"##,
+    ),
+    (
+        r##"printf 'ab\nlonger text\nxyz\nfour\n' | strings"##,
+        r##"longer text
+four
+"##,
+    ),
+    (
+        r##"strings a.txt"##,
+        r##"hello
+world
+Hello again
+"##,
+    ),
+    (
+        r##"printf 'ab\nabc\n' | strings -n 3"##,
+        r##"abc
+"##,
+    ),
+    (
+        r##"echo '한글abcd한글ef' | strings"##,
+        r##"abcd
+"##,
+    ),
+    (
+        r##"md5sum a.txt"##,
+        r##"a774742c4bc106f067a72186df29c36d  a.txt
+"##,
+    ),
+    (
+        r##"echo -n abc | md5sum"##,
+        r##"900150983cd24fb0d6963f7d28e17f72  -
+"##,
+    ),
+    (
+        r##"md5sum a.txt b.txt"##,
+        r##"a774742c4bc106f067a72186df29c36d  a.txt
+4e82da0cca1f18a97843ba4c897cdc72  b.txt
+"##,
+    ),
+    (
+        r##"md5sum nope"##,
+        r##"md5sum: nope: No such file or directory
+"##,
+    ),
+    (
+        r##"sha256sum a.txt"##,
+        r##"747c55c982fbba64457f7415e71da5884a3b44b62509a4d2badafcb6f1a932b3  a.txt
+"##,
+    ),
+    (
+        r##"printf '' | sha256sum"##,
+        r##"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  -
+"##,
+    ),
+    (
+        r##"seq 100 | sha256sum"##,
+        r##"93d4e5c77838e0aa5cb6647c385c810a7c2782bf769029e6c420052048ab22bb  -
+"##,
+    ),
+    (
+        r##"echo hood | md5sum -"##,
+        r##"1122cd411b88d2856548497c12df5f5f  -
+"##,
+    ),
+    (
+        r##"date"##,
+        r##"Wed Dec  9 09:00:00 KST 2026
+"##,
+    ),
+    (
+        r##"date +%F"##,
+        r##"2026-12-09
+"##,
+    ),
+    (
+        r##"date '+%Y-%m-%d %H:%M:%S'"##,
+        r##"2026-12-09 09:00:00
+"##,
+    ),
+    (
+        r##"date +%T%n%D"##,
+        r##"09:00:00
+12/09/26
+"##,
+    ),
+    (
+        r##"date '+%a %A %b %B %e %j %u'"##,
+        r##"Wed Wednesday Dec December  9 343 3
+"##,
+    ),
+    (
+        r##"date +%s"##,
+        r##"1796774400
+"##,
+    ),
+    (
+        r##"date -u"##,
+        r##"Wed Dec  9 00:00:00 UTC 2026
+"##,
+    ),
+    (
+        r##"date -u '+%H:%M %Z %z'"##,
+        r##"00:00 UTC +0000
+"##,
+    ),
+    (
+        r##"date '+%R %Z %z %y'"##,
+        r##"09:00 KST +0900 26
+"##,
+    ),
+    (
+        r##"mkdir p; echo hi > p/a; du -s p"##,
+        r##"8	p
+"##,
+    ),
+    (
+        r##"mkdir -p p/q; echo hi > p/q/a; du p"##,
+        r##"8	p/q
+12	p
+"##,
+    ),
+    (
+        r##"mkdir -p p/q; echo hi > p/q/a; du -sh p"##,
+        r##"12K	p
+"##,
+    ),
+    (
+        r##"du a.txt"##,
+        r##"4	a.txt
+"##,
+    ),
+    (
+        r##"du -h a.txt"##,
+        r##"4.0K	a.txt
+"##,
+    ),
+    (
+        r##"du nope"##,
+        r##"du: cannot access 'nope': No such file or directory
+"##,
+    ),
+    (
+        r##"mkdir p; echo hi > p/a; du -a p"##,
+        r##"4	p/a
+8	p
+"##,
+    ),
+    (
+        r##"touch e; du e"##,
+        r##"0	e
+"##,
+    ),
+    (
+        r##"seq 3000 > big; du big; du -h big"##,
+        r##"16	big
+16K	big
+"##,
+    ),
+    (
+        r##"ln -s a.txt l; cat l"##,
+        r##"hello
+world
+Hello again
+"##,
+    ),
+    (
+        r##"ln -s a.txt l; ls -F"##,
+        r##"a.txt
+b.txt
+l@
+n.csv
+s.txt
+t.txt
+u.txt
+"##,
+    ),
+    (
+        r##"ln -s a.txt l; echo more >> l; tail -n 1 a.txt"##,
+        r##"more
+"##,
+    ),
+    (
+        r##"ln -s a.txt l; rm l; cat a.txt | wc -l"##,
+        r##"3
+"##,
+    ),
+    (
+        r##"ln -s a.txt l; rm a.txt; cat l"##,
+        r##"cat: l: No such file or directory
+"##,
+    ),
+    (
+        r##"ln -s a.txt l; [ -L l ] && echo link; [ -e l ] && echo exists"##,
+        r##"link
+exists
+"##,
+    ),
+    (
+        r##"ln -s gone l; [ -L l ] && echo link; [ -e l ] || echo dangling"##,
+        r##"link
+dangling
+"##,
+    ),
+    (
+        r##"ln -s gone l; echo made > l; cat gone"##,
+        r##"made
+"##,
+    ),
+    (
+        r##"mkdir d; touch d/inside; ln -s d l; ls l"##,
+        r##"inside
+"##,
+    ),
+    (
+        r##"mkdir d; ln -s d l; cd l; basename $PWD"##,
+        r##"l
+"##,
+    ),
+    (
+        r##"mkdir d; ln -s ../a.txt d/l; cat d/l"##,
+        r##"hello
+world
+Hello again
+"##,
+    ),
+    (
+        r##"ln -s a b; ln -s b a; cat a"##,
+        r##"cat: a: Too many levels of symbolic links
+"##,
+    ),
+    (
+        r##"ln -s a.txt l; ln -s b.txt l"##,
+        r##"ln: failed to create symbolic link 'l': File exists
+"##,
+    ),
+    (
+        r##"ln -s a.txt l; ln -sf b.txt l; cat l"##,
+        r##"bee
+"##,
+    ),
+    (
+        r##"mkdir d; ln -s ../b.txt d; cat d/b.txt"##,
+        r##"bee
+"##,
+    ),
+    (
+        r##"ln -sv a.txt l"##,
+        r##"'l' -> 'a.txt'
+"##,
+    ),
+    (
+        r##"ln"##,
+        r##"ln: missing file operand
+Try 'ln --help' for more information.
+"##,
+    ),
+    (
+        r##"ln -s a.txt l; mv l m; cat m | head -1"##,
+        r##"hello
+"##,
+    ),
+    (
+        r##"ln -s a.txt l; cp l c; rm a.txt; cat c | head -1"##,
+        r##"hello
+"##,
+    ),
+    (
+        r##"mkdir d; ln -s ../a.txt d/l; cp -r d e; stat -c %F e/l"##,
+        r##"symbolic link
+"##,
+    ),
+    (
+        r##"mkdir d; touch d/f; ln -s d l; rm -r l; ls d"##,
+        r##"f
+"##,
+    ),
+    (
+        r##"mkdir d; touch d/f; ln -s d l; find . -type l"##,
+        r##"./l
+"##,
+    ),
+    (
+        r##"mkdir d; touch d/f; ln -s d l; find l"##,
+        r##"l
+"##,
+    ),
+    (
+        r##"mkdir d; echo needle > d/f; ln -s d/f l; grep -r needle . | sort"##,
+        r##"./d/f:needle
+"##,
+    ),
+    (
+        r##"ln -s b.txt l; chmod 600 l; stat -c %a b.txt"##,
+        r##"600
+"##,
+    ),
+    (
+        r##"mkdir d; ln -s .. d/up; find d"##,
+        r##"d
+d/up
+"##,
+    ),
+    (
+        r##"ln -s a.txt l; ls -l l | awk '{print $1, $9, $10, $11}'"##,
+        r##"lrwxrwxrwx l -> a.txt
+"##,
+    ),
+    (
+        r##"chown root a.txt"##,
+        r##"chown: changing ownership of 'a.txt': Operation not permitted
+"##,
+    ),
+    (
+        r##"chown root nope"##,
+        r##"chown: cannot access 'nope': No such file or directory
+"##,
+    ),
+    (
+        r##"chgrp root a.txt"##,
+        r##"chgrp: changing group of 'a.txt': Operation not permitted
+"##,
+    ),
+    (
+        r##"for f in *.txt; do printf '%s %s\n' "$(wc -l < $f)" "$f"; done"##,
+        r##"3 a.txt
+1 b.txt
+3 s.txt
+1 t.txt
+5 u.txt
+"##,
+    ),
+    (
+        r##"count=0; for f in *.txt; do count=$((count+1)); done; echo $count"##,
+        r##"5
+"##,
+    ),
+    (
+        r##"total() { local s=0 n; for n in "$@"; do s=$((s+n)); done; echo $s; }; total 1 2 3"##,
+        r##"6
+"##,
+    ),
+    (
+        r##"for f in *.txt; do mv "$f" "${f%.txt}.bak"; done; ls"##,
+        r##"a.bak
+b.bak
+n.csv
+s.bak
+t.bak
+u.bak
+"##,
+    ),
+    (
+        r##"if [ $(grep -c l a.txt) -gt 1 ]; then echo many; fi"##,
+        r##"many
+"##,
+    ),
+    (
+        r##"seq 3 | while read n; do echo "$n:$((n*n))"; done"##,
+        r##"1:1
+2:4
+3:9
+"##,
+    ),
+    (
+        r##"x=$(for i in 1 2; do echo $i; done); echo "$x""##,
+        r##"1
+2
+"##,
+    ),
+    (
+        r##"echo $(if true; then echo inside; fi)"##,
+        r##"inside
+"##,
+    ),
+    (
+        r##": ; echo $?"##,
+        r##"0
+"##,
+    ),
+    (
+        r##"echo a \
+b"##,
+        r##"a b
+"##,
+    ),
+];
+
+#[test]
+fn stage_three_matches_ubuntu() {
+    let wrong: Vec<String> = THIRD
+        .iter()
+        .filter_map(|(input, want)| {
+            let mut s = session(true);
+            let got: String = input
+                .split('\n')
+                .map(|line| plain(&s.run(line).text))
+                .collect();
+            (got != *want).then(|| format!("{input}\n  want {want:?}\n  got  {got:?}"))
+        })
+        .collect();
+    assert!(
+        wrong.is_empty(),
+        "{}개 다름\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
+
+/// `sqlite3` 3.45와 `curl` 8.5(ubuntu 24.04)에서 뽑은 기대 출력. sqlite3는 `-header`를 붙여 돌렸다(이 실습의 기본).
+const THIRD_SQL: &[(&str, &str, &str)] = &[
+    (
+        r##""##,
+        r##"SELECT name, price FROM menu ORDER BY price"##,
+        r##"name|price
+espresso|3500
+lemonade|4500
+latte|5000
+flat|5200
+mocha|5500
+"##,
+    ),
+    (
+        r##""##,
+        r##"SELECT name, price FROM menu ORDER BY price DESC LIMIT 2"##,
+        r##"name|price
+mocha|5500
+flat|5200
+"##,
+    ),
+    (
+        r##""##,
+        r##"SELECT name, price FROM menu ORDER BY 2 DESC LIMIT 1 OFFSET 1"##,
+        r##"name|price
+flat|5200
+"##,
+    ),
+    (
+        r##""##,
+        r##"SELECT name FROM menu ORDER BY cat, name DESC"##,
+        r##"name
+lemonade
+espresso
+mocha
+latte
+flat
+"##,
+    ),
+    (
+        r##""##,
+        r##"SELECT name FROM menu LIMIT 2"##,
+        r##"name
+latte
+mocha
+"##,
+    ),
+    (
+        r##""##,
+        r##"SELECT COUNT(*) FROM menu"##,
+        r##"COUNT(*)
+5
+"##,
+    ),
+    (
+        r##""##,
+        r##"SELECT COUNT(*) AS n FROM menu WHERE price > 4000"##,
+        r##"n
+4
+"##,
+    ),
+    (
+        r##""##,
+        r##"SELECT COUNT(DISTINCT cat) FROM menu"##,
+        r##"COUNT(DISTINCT cat)
+3
+"##,
+    ),
+    (
+        r##""##,
+        r##"SELECT SUM(price), AVG(price), MIN(price), MAX(price) FROM menu"##,
+        r##"SUM(price)|AVG(price)|MIN(price)|MAX(price)
+23700|4740.0|3500|5500
+"##,
+    ),
+    (
+        r##""##,
+        r##"SELECT SUM(price) FROM menu WHERE price > 999999"##,
+        r##"SUM(price)
+
+"##,
+    ),
+    (
+        r##""##,
+        r##"SELECT cat, COUNT(*) FROM menu GROUP BY cat"##,
+        r##"cat|COUNT(*)
+ade|1
+black|1
+milk|3
+"##,
+    ),
+    (
+        r##""##,
+        r##"SELECT cat, SUM(stock) AS total FROM menu GROUP BY cat ORDER BY total DESC"##,
+        r##"cat|total
+milk|22
+black|20
+ade|0
+"##,
+    ),
+    (
+        r##""##,
+        r##"SELECT cat, COUNT(*) FROM menu GROUP BY cat HAVING COUNT(*) > 2"##,
+        r##"cat|COUNT(*)
+milk|3
+"##,
+    ),
+    (
+        r##""##,
+        r##"SELECT DISTINCT cat FROM menu ORDER BY cat"##,
+        r##"cat
+ade
+black
+milk
+"##,
+    ),
+    (
+        r##""##,
+        r##"SELECT name FROM menu WHERE price IS NOT NULL ORDER BY name"##,
+        r##"name
+espresso
+flat
+latte
+lemonade
+mocha
+"##,
+    ),
+    (
+        r##""##,
+        r##"SELECT NULL, name FROM menu LIMIT 1"##,
+        r##"NULL|name
+|latte
+"##,
+    ),
+    (
+        r##""##,
+        r##"SELECT name FROM menu WHERE name IN ('latte', 'mocha') ORDER BY name DESC"##,
+        r##"name
+mocha
+latte
+"##,
+    ),
+    (
+        r##""##,
+        r##"SELECT name FROM menu WHERE name NOT IN ('latte', 'mocha') ORDER BY name"##,
+        r##"name
+espresso
+flat
+lemonade
+"##,
+    ),
+    (
+        r##""##,
+        r##"SELECT name FROM menu WHERE name NOT LIKE 'l%' ORDER BY name"##,
+        r##"name
+espresso
+flat
+mocha
+"##,
+    ),
+    (
+        r##""##,
+        r##"SELECT name FROM menu WHERE NOT price > 4000"##,
+        r##"name
+espresso
+"##,
+    ),
+    (
+        r##""##,
+        r##"SELECT name FROM menu UNION ALL SELECT name FROM staff"##,
+        r##"name
+latte
+mocha
+espresso
+lemonade
+flat
+hoodman
+minji
+"##,
+    ),
+    (
+        r##""##,
+        r##"SELECT name AS drink, price won FROM menu ORDER BY won LIMIT 2"##,
+        r##"drink|won
+espresso|3500
+lemonade|4500
+"##,
+    ),
+    (
+        r##""##,
+        r##"SELECT * FROM staff ORDER BY job;"##,
+        r##"name|job
+minji|barista
+hoodman|owner
+"##,
+    ),
+    (
+        r##"-column"##,
+        r##"SELECT * FROM menu"##,
+        r##"name      price  stock  cat  
+--------  -----  -----  -----
+latte     5000   12     milk 
+mocha     5500   3      milk 
+espresso  3500   20     black
+lemonade  4500   0      ade  
+flat      5200   7      milk 
+"##,
+    ),
+    (
+        r##"-header -column"##,
+        r##"SELECT name, price FROM menu ORDER BY price DESC"##,
+        r##"name      price
+--------  -----
+mocha     5500 
+flat      5200 
+latte     5000 
+lemonade  4500 
+espresso  3500 
+"##,
+    ),
+    (
+        r##"-column"##,
+        r##"SELECT cat, COUNT(*) FROM menu GROUP BY cat"##,
+        r##"cat    COUNT(*)
+-----  --------
+ade    1       
+black  1       
+milk   3       
+"##,
+    ),
+    (
+        r##"-noheader"##,
+        r##"SELECT name FROM menu ORDER BY name LIMIT 2"##,
+        r##"espresso
+flat
+"##,
+    ),
+    (
+        r##"-header"##,
+        r##"SELECT job FROM staff"##,
+        r##"job
+owner
+barista
+"##,
+    ),
+    (
+        r##""##,
+        r##".schema"##,
+        r##"CREATE TABLE menu(name, price, stock, cat);
+CREATE TABLE staff(name, job);
+"##,
+    ),
+    (
+        r##""##,
+        r##".schema staff"##,
+        r##"CREATE TABLE staff(name, job);
+"##,
+    ),
+];
+
+const THIRD_CURL: &[(&str, &str)] = &[
+    (
+        r##"curl -s http://t.lab/"##,
+        r##"home
+"##,
+    ),
+    (
+        r##"curl -s -L http://t.lab/old"##,
+        r##"about
+"##,
+    ),
+    (
+        r##"curl -s http://t.lab/old"##,
+        r##"moved
+"##,
+    ),
+    (
+        r##"curl -s -o out.txt http://t.lab/; cat out.txt"##,
+        r##"home
+"##,
+    ),
+    (
+        r##"curl -s -X POST -d 'price=1' http://t.lab/buy"##,
+        r##"cheap
+"##,
+    ),
+    (
+        r##"curl -s -c jar http://t.lab/login > /dev/null; grep -v '^#' jar"##,
+        r##"
+t.lab	FALSE	/	FALSE	0	id	7
+"##,
+    ),
+    (
+        r##"curl -s -c jar http://t.lab/login; curl -s -b jar http://t.lab/me"##,
+        r##"in
+me
+"##,
+    ),
+    (
+        r##"curl -s -c - http://t.lab/login"##,
+        r##"in
+# Netscape HTTP Cookie File
+# https://curl.se/docs/http-cookies.html
+# This file was generated by libcurl! Edit at your own risk.
+
+t.lab	FALSE	/	FALSE	0	id	7
+"##,
+    ),
+    (
+        r##"curl -s http://t.lab/me"##,
+        r##"who
+"##,
+    ),
+    (
+        r##"curl -s -L -c jar http://t.lab/login302"##,
+        r##"me
+"##,
+    ),
+    (
+        r##"curl -s -L http://t.lab/login302"##,
+        r##"who
+"##,
+    ),
+    (
+        r##"curl -s http://t.lab/%61bout"##,
+        r##"about
+"##,
+    ),
+    (
+        r##"curl -s 'http://t.lab/s?q=a%20b'"##,
+        r##"spaced
+"##,
+    ),
+    (
+        r##"curl -s 'http://t.lab/s?q=a+b'"##,
+        r##"spaced
+"##,
+    ),
+    (
+        r##"curl -s -G --data-urlencode 'q=a b' http://t.lab/s"##,
+        r##"spaced
+"##,
+    ),
+    (
+        r##"curl -s --data-urlencode 'msg=a b&c' http://t.lab/msg"##,
+        r##"message
+"##,
+    ),
+    (
+        r##"curl -s -o /dev/null -w '%{http_code}\n' http://t.lab/nope"##,
+        r##"404
+"##,
+    ),
+    (
+        r##"curl -s -b 'id=7' http://t.lab/me"##,
+        r##"me
+"##,
+    ),
+];
+
+#[test]
+fn stage_three_sqlite3_matches_the_real_one() {
+    let mut def = crate::tests::lab();
+    def.files.push(FileDef {
+        path: "/home/rookie/shop.db".into(),
+        dir: false,
+        content: String::new(),
+        mode: None,
+        owner: None,
+        group: None,
+    });
+    let table = |name: &str, columns: &str, rows: &[&str]| Table {
+        name: name.into(),
+        columns: columns.split(' ').map(String::from).collect(),
+        rows: rows
+            .iter()
+            .map(|r| r.split(' ').map(String::from).collect())
+            .collect(),
+    };
+    def.sqlite = Some(SqliteDef {
+        file: "/home/rookie/shop.db".into(),
+        tables: vec![
+            table(
+                "menu",
+                "name price stock cat",
+                &[
+                    "latte 5000 12 milk",
+                    "mocha 5500 3 milk",
+                    "espresso 3500 20 black",
+                    "lemonade 4500 0 ade",
+                    "flat 5200 7 milk",
+                ],
+            ),
+            table("staff", "name job", &["hoodman owner", "minji barista"]),
+        ],
+    });
+    let mut s = Session::new(&def, Limits::default()).unwrap();
+    for (options, query, want) in THIRD_SQL {
+        let line = format!("sqlite3 {options} shop.db \"{query}\"");
+        assert_eq!(s.run(&line).text, *want, "{line}");
+    }
+}
+
+#[test]
+fn stage_three_curl_matches_the_real_one() {
+    let route =
+        |on: &str, need: &[&str], form: &[&str], status, headers: &[&str], body: &str| RouteDef {
+            on: on.into(),
+            need: need.iter().map(|s| s.to_string()).collect(),
+            form: form.iter().map(|s| s.to_string()).collect(),
+            status,
+            headers: headers.iter().map(|s| s.to_string()).collect(),
+            body: body.into(),
+            sql: None,
+        };
+    let mut def = crate::tests::lab();
+    def.http = vec![
+        route("GET t.lab/", &[], &[], 200, &[], "home\n"),
+        route("GET t.lab/about", &[], &[], 200, &[], "about\n"),
+        route(
+            "GET t.lab/old",
+            &[],
+            &[],
+            301,
+            &["Location: http://t.lab/about"],
+            "moved\n",
+        ),
+        route("POST t.lab/buy", &[], &["price=1"], 200, &[], "cheap\n"),
+        route(
+            "GET t.lab/login",
+            &[],
+            &[],
+            200,
+            &["Set-Cookie: id=7"],
+            "in\n",
+        ),
+        route(
+            "GET t.lab/login302",
+            &[],
+            &[],
+            302,
+            &["Set-Cookie: id=7", "Location: /me"],
+            "",
+        ),
+        route("GET t.lab/me", &["Cookie: id=7"], &[], 200, &[], "me\n"),
+        route("GET t.lab/me", &[], &[], 401, &[], "who\n"),
+        route("GET t.lab/s?q=a%20b", &[], &[], 200, &[], "spaced\n"),
+        route(
+            "POST t.lab/msg",
+            &[],
+            &["msg=a+b%26c"],
+            200,
+            &[],
+            "message\n",
+        ),
+    ];
+    for (line, want) in THIRD_CURL {
+        let got = plain(
+            &Session::new(&def, Limits::default())
+                .unwrap()
+                .run(line)
+                .text,
+        );
+        assert_eq!(got, *want, "{line}");
+    }
+}
+
+/// 3단계 문법·명령에도 상한이 있고, 링크·별명·함수로 목표를 흉내 낼 수 없다.
+#[test]
+fn stage_three_stops_and_cannot_cheat() {
+    let started = std::time::Instant::now();
+    let max = Limits::default().max_output + 400;
+    for (line, want) in [
+        ("while true; do :; done", "멈췄어요"),
+        ("while true; do echo yyyyyyyyyyyyyyyy; done", "멈췄어요"),
+        ("for ((;;)); do x=1; done", "멈췄어요"),
+        ("f() { f; }; f", "nesting level exceeded"),
+        ("f() { f | f; }; f", "멈췄어요"),
+        ("f() { echo $(f); }; f", "멈췄어요"),
+        ("alias a=b b=a\na", "command not found"),
+        (
+            "ln -s a b; ln -s b a; cat a",
+            "Too many levels of symbolic links",
+        ),
+        ("mkdir d; ln -s .. d/up; tree d", "up -> .."),
+        ("sudo ls", "not in the sudoers file"),
+        ("su", "Authentication failure"),
+        ("chown root a.txt", "Operation not permitted"),
+        ("tar xf a.tar", "범위 밖"),
+        ("date", "Wed Dec  9 09:00:00 KST 2026"),
+        ("ps", "bash"),
+        ("df -h", "/dev/sda1"),
+        ("env | grep -c CARGO", "0"),
+        ("printf '%s' x | grep -E '((x|x)*)*y\\1'", ""),
+    ] {
+        let mut s = session(true);
+        let out: String = line.split('\n').map(|l| s.run(l).text).collect();
+        assert!(out.contains(want) && out.len() < max, "{line}\n{out}");
+    }
+    assert!(started.elapsed().as_secs() < 40);
+
+    // lab()의 첫 목표: docs/a.txt가 파일로 있을 것.
+    for line in [
+        "ln -s ../a.txt docs/a.txt",
+        "ln -sfn . docs2; rm -r docs; ln -s . docs",
+    ] {
+        let mut s = Session::new(&crate::tests::lab(), Limits::default()).unwrap();
+        s.run(line);
+        assert!(!s.goals()[0], "{line}");
+    }
+    let mut s = Session::new(&crate::tests::lab(), Limits::default()).unwrap();
+    s.run("cp a.txt docs/");
+    assert!(s.goals()[0]);
+
+    // 별명·함수 이름은 그 명령을 실행한 것이 아니다. 안에서 진짜로 돌면 실행한 것이다.
+    let ran = |lines: &[&str]| {
+        let mut s = session(true);
+        lines.iter().for_each(|l| {
+            s.run(l);
+        });
+        s.ran().map(String::from).collect::<Vec<_>>()
+    };
+    assert!(!ran(&["alias whoami=true", "whoami"]).contains(&"whoami".into()));
+    assert!(!ran(&["whoami() { true; }; whoami"]).contains(&"whoami".into()));
+    assert!(!ran(&["if false; then whoami; fi"]).contains(&"whoami".into()));
+    assert!(!ran(&["type whoami; which whoami; man whoami"]).contains(&"whoami".into()));
+    assert!(ran(&["f() { whoami; }; f"]).contains(&"whoami".into()));
+    assert!(ran(&["tac a.txt"]).contains(&"cat".into()));
+}
+
+/// 반복·함수·별명으로도 가짜 서버에는 한 줄에 20번까지만 묻는다(보스 무차별 대입 방지).
+#[test]
+fn stage_three_cannot_brute_force_the_server() {
+    let mut def = crate::tests::lab();
+    def.http = vec![RouteDef {
+        on: "POST t.lab/open".into(),
+        need: Vec::new(),
+        form: vec!["code=631".into()],
+        status: 200,
+        headers: Vec::new(),
+        body: "열렸습니다".into(),
+        sql: None,
+    }];
+    let ask = "curl -s -d code=$n t.lab/open";
+    let lines = [
+        format!("for n in {{600..700}}; do {ask}; done"),
+        format!("n=600; while [ $n -lt 700 ]; do n=$((n+1)); {ask}; done"),
+        format!("f() {{ n=$1; {ask}; [ $1 -lt 700 ] && f $(($1+1)); }}; f 600"),
+        format!("for n in {{600..700}}; do echo $({ask}); done"),
+    ];
+    for line in &lines {
+        let out = Session::new(&def, Limits::default())
+            .unwrap()
+            .run(line)
+            .text;
+        assert!(!out.contains("열렸습니다"), "{line}\n{out}");
+    }
+    let mut s = Session::new(&def, Limits::default()).unwrap();
+    s.run(&format!(
+        "alias t='n=$((n+1)); {ask}; n=$((n+1)); {ask}; n=$((n+1)); {ask}'"
+    ));
+    let out = s.run(&format!("n=600; {}", "t;".repeat(15))).text;
+    assert!(
+        out.contains("20번까지만") && !out.contains("열렸습니다"),
+        "{out}"
+    );
+}
+
+/// 이어 치기: 끝나지 않은 줄은 `> `로 기다리고, Ctrl+C로 버린다.
+#[test]
+fn stage_three_continuation_prompt() {
+    let mut s = session(true);
+    assert!(s.run("if true; then").text.contains("이어서 치세요"));
+    assert_eq!(s.prompt(), "> ");
+    assert_eq!(s.run("echo inside").text, "");
+    assert_eq!(s.run("fi").text, "inside\n");
+    assert!(s.prompt().ends_with("$ "));
+    s.run("cat <<EOF");
+    s.run("버릴 줄");
+    s.run("\x03");
+    assert!(s.prompt().ends_with("$ "));
+    assert_eq!(s.run("echo back").text, "back\n");
+}
+
+/// 웹 미션의 인젝션 SQL은 sqlite3에 새로 생긴 문법을 여전히 받지 않는다(보스 난이도 유지).
+#[test]
+fn stage_three_keeps_injection_sql_narrow() {
+    for sql in [
+        "SELECT a FROM t ORDER BY a",
+        "SELECT a FROM t LIMIT 1",
+        "SELECT COUNT(*) FROM t",
+        "SELECT a FROM t GROUP BY a",
+        "SELECT a FROM t WHERE a IS NULL",
+        "SELECT a FROM t WHERE a IN ('x')",
+    ] {
+        assert!(Select::parse(sql).is_err(), "{sql}");
+    }
 }

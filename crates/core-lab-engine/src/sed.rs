@@ -1,8 +1,7 @@
 //! `sed`: `s`, `p`, `d`, `q`와 줄 번호·`$`·`/정규식/` 주소, 범위, `!`. 나머지는 안 된다고 알린다.
-use regex::Regex;
-
+use crate::backref::Re as Regex;
 use crate::cmds::{CmdOut, errline, write_errline};
-use crate::grep::compile;
+use crate::grep::compile_sed as compile;
 use crate::opts::unsupported_opt;
 use crate::session::Session;
 
@@ -310,22 +309,29 @@ impl Command {
 /// 바꾼 글. 안 바뀌면 `None`. `max`를 넘으면 그만 만든다.
 fn substitute(s: &Subst, line: &str, max: usize) -> Option<String> {
     let (mut out, mut end, mut changed) = (String::new(), 0, false);
-    for (i, caps) in s.re.captures_iter(line).enumerate() {
+    for (i, caps) in s.re.all(line).into_iter().enumerate() {
         if i + 1 < s.nth {
             continue;
         }
-        let whole = caps.get(0)?;
-        out.push_str(&line[end..whole.start()]);
+        let whole = caps[0]?;
+        out.push_str(&line[end..whole.0]);
         for piece in &s.to {
             match piece {
                 Piece::Text(t) => out.push_str(t),
-                Piece::Group(n) => out.push_str(caps.get(*n).map_or("", |m| m.as_str())),
+                Piece::Group(n) => {
+                    out.push_str(
+                        caps.get(*n)
+                            .copied()
+                            .flatten()
+                            .map_or("", |m| &line[m.0..m.1]),
+                    );
+                }
             }
             if out.len() > max {
                 return Some(out);
             }
         }
-        (end, changed) = (whole.end(), true);
+        (end, changed) = (whole.1, true);
         if !s.global {
             break;
         }

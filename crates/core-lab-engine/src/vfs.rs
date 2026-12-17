@@ -1,7 +1,7 @@
 //! 세션별 메모리 가상 파일시스템. 호스트 파일에 접근하지 않는다.
-//! 링크가 없으므로 `..`는 글자 그대로 한 단계 위로 처리한다.
+//! 사용자가 적은 경로의 `..`는 글자 그대로 한 단계 위로 처리한다(bash의 논리 경로).
 use crate::Limits;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 
 pub const R: u16 = 4;
 pub const W: u16 = 2;
@@ -53,6 +53,8 @@ pub struct Node {
 pub enum Data {
     File(String),
     Dir(BTreeMap<String, Node>),
+    /// 심볼릭 링크. 값은 적힌 그대로의 대상 경로.
+    Link(String),
 }
 
 impl Node {
@@ -80,10 +82,14 @@ impl Node {
         matches!(self.data, Data::Dir(_))
     }
 
+    pub fn is_file(&self) -> bool {
+        matches!(self.data, Data::File(_))
+    }
+
     /// 파일 내용 바이트, 폴더는 4096.
     pub fn size(&self) -> usize {
         match &self.data {
-            Data::File(t) => t.len(),
+            Data::File(t) | Data::Link(t) => t.len(),
             Data::Dir(_) => 4096,
         }
     }
@@ -92,13 +98,14 @@ impl Node {
         match &self.data {
             Data::File(t) => pred(t),
             Data::Dir(c) => c.values().any(|n| n.any_file(pred)),
+            Data::Link(_) => false,
         }
     }
 
     /// (노드 수, 파일 내용 바이트)
     fn usage(&self) -> (usize, usize) {
         match &self.data {
-            Data::File(t) => (1, t.len()),
+            Data::File(t) | Data::Link(t) => (1, t.len()),
             Data::Dir(c) => c.values().fold((1, 0), |(n, b), c| {
                 let (cn, cb) = c.usage();
                 (n + cn, b + cb)
@@ -119,6 +126,7 @@ pub enum Errno {
     NoSpace,
     NameTooLong,
     TooDeep,
+    Loop,
     Other(&'static str, &'static str),
 }
 
@@ -134,6 +142,7 @@ impl Errno {
             Self::NoSpace => "No space left on device",
             Self::NameTooLong => "File name too long",
             Self::TooDeep => "Path too deep",
+            Self::Loop => "Too many levels of symbolic links",
             Self::Other(en, _) => en,
         }
     }
@@ -149,6 +158,7 @@ impl Errno {
             Self::NoSpace => "실습 디스크가 가득 찼어요. 파일을 지우거나 실습을 초기화하세요.",
             Self::NameTooLong => "이름이 너무 길어요(최대 255바이트).",
             Self::TooDeep => "폴더가 너무 깊어요.",
+            Self::Loop => "링크가 서로를 가리켜 끝이 없어요. ls -l로 가리키는 곳을 확인해 보세요.",
             Self::Other(_, ko) => ko,
         }
     }
@@ -273,8 +283,56 @@ impl Vfs {
         }
     }
 
-    /// 경로의 노드. 지나는 모든 폴더에 실행(x) 권한이 있어야 한다.
+    /// 링크를 풀어 실제 위치를 돌려준다. `last`면 마지막 이름이 링크여도 따라간다.
+    pub fn resolve(&self, p: &[String], last: bool, c: &Cred) -> Res<Comps> {
+        let mut todo: VecDeque<String> = p.iter().cloned().collect();
+        let (mut done, mut hops) = (Comps::new(), 0);
+        while let Some(name) = todo.pop_front() {
+            // 링크 대상 안의 `..`
+            if name == ".." {
+                done.pop();
+                continue;
+            }
+            done.push(name);
+            let node = match self.raw(&done, c) {
+                Ok(n) => n,
+                Err(Errno::NoEnt) => {
+                    done.extend(todo);
+                    break;
+                }
+                Err(e) => return Err(e),
+            };
+            if let Data::Link(to) = &node.data
+                && (last || !todo.is_empty())
+            {
+                hops += 1;
+                if hops > MAX_LINK_HOPS || todo.len() > 4096 {
+                    return Err(Errno::Loop);
+                }
+                done.pop();
+                if to.starts_with('/') {
+                    done.clear();
+                }
+                for part in to.rsplit('/').filter(|s| !s.is_empty() && *s != ".") {
+                    todo.push_front(part.to_string());
+                }
+            }
+        }
+        Ok(done)
+    }
+
+    /// 경로의 노드(링크는 따라간다). 지나는 모든 폴더에 실행(x) 권한이 있어야 한다.
     pub fn get(&self, p: &[String], c: &Cred) -> Res<&Node> {
+        self.raw(&self.resolve(p, true, c)?, c)
+    }
+
+    /// 마지막 이름이 링크면 링크 자체.
+    pub fn lget(&self, p: &[String], c: &Cred) -> Res<&Node> {
+        self.raw(&self.resolve(p, false, c)?, c)
+    }
+
+    /// 링크를 하나도 따라가지 않는다. 채점은 이것으로 본다(링크로 목표를 흉내 내지 못하게).
+    pub fn raw(&self, p: &[String], c: &Cred) -> Res<&Node> {
         if is_null(p) {
             return Ok(&self.null);
         }
@@ -292,8 +350,9 @@ impl Vfs {
     }
 
     fn get_mut(&mut self, p: &[String], c: &Cred) -> Res<&mut Node> {
+        let p = self.resolve(p, true, c)?;
         let mut cur = &mut self.root;
-        for name in p {
+        for name in &p {
             if !cur.is_dir() {
                 return Err(Errno::NotDir);
             }
@@ -381,6 +440,7 @@ impl Vfs {
 
     /// 새 파일을 만들거나(없을 때, 모드 644) 내용을 덮어쓰거나 이어 쓴다.
     pub fn write(&mut self, p: &[String], text: &str, append: bool, c: &Cred, gid: u32) -> Res<()> {
+        let p = &self.resolve(p, true, c)?;
         let (name, dir) = p.split_last().ok_or(Errno::IsDir)?;
         if is_null(p) {
             return Ok(());
@@ -426,8 +486,9 @@ impl Vfs {
     }
 
     pub fn mkdir(&mut self, p: &[String], c: &Cred, gid: u32) -> Res<()> {
+        let p = &self.resolve(p, false, c)?;
         let (name, dir) = p.split_last().ok_or(Errno::Exist)?;
-        if self.get(p, c).is_ok() {
+        if self.raw(p, c).is_ok() {
             return Err(Errno::Exist);
         }
         self.room(1, 0, 0)?;
@@ -441,16 +502,41 @@ impl Vfs {
         Ok(())
     }
 
-    /// 파일 또는 폴더(내용째)를 지운다. 폴더 처리 정책은 호출하는 명령이 정한다.
+    /// `ln -s`. 대상이 있는지는 보지 않는다.
+    pub fn symlink(&mut self, to: &str, p: &[String], c: &Cred, gid: u32) -> Res<()> {
+        let p = &self.resolve(p, false, c)?;
+        let (name, dir) = p.split_last().ok_or(Errno::Exist)?;
+        if self.raw(p, c).is_ok() {
+            return Err(Errno::Exist);
+        }
+        if to.is_empty() {
+            return Err(Errno::NoEnt);
+        }
+        self.room(1, to.len(), 0)?;
+        let link = Node {
+            mode: 0o777,
+            uid: c.uid,
+            gid,
+            mtime: self.tick(),
+            data: Data::Link(to.to_string()),
+        };
+        self.children_mut(dir, c)?.insert(name.clone(), link);
+        Ok(())
+    }
+
+    /// 파일, 링크 또는 폴더(내용째)를 지운다. 폴더 처리 정책은 호출하는 명령이 정한다.
     pub fn remove(&mut self, p: &[String], c: &Cred) -> Res<()> {
+        let p = &self.resolve(p, false, c)?;
         let (name, dir) = p.split_last().ok_or(Errno::Acces)?;
-        self.get(p, c)?;
+        self.raw(p, c)?;
         self.children_mut(dir, c)?.remove(name);
         Ok(())
     }
 
     /// `from`을 `to`(최종 경로)로 옮긴다. 기존 파일은 덮어쓰고, 비어 있는 폴더만 폴더로 바꿔 끼운다.
     pub fn rename(&mut self, from: &[String], to: &[String], c: &Cred) -> Res<()> {
+        let from = &self.resolve(from, false, c)?[..];
+        let to = &self.resolve(to, false, c)?[..];
         let (to_name, to_dir) = to.split_last().ok_or(Errno::Exist)?;
         let (from_name, from_dir) = from.split_last().ok_or(Errno::Acces)?;
         if from == to {
@@ -465,12 +551,12 @@ impl Vfs {
                 "폴더를 자기 자신 안으로 옮길 수 없어요.",
             ));
         }
-        let src_is_dir = self.get(from, c)?.is_dir();
-        match self.get(to, c) {
+        let src_is_dir = self.raw(from, c)?.is_dir();
+        match self.raw(to, c) {
             Ok(dst) => match (&dst.data, src_is_dir) {
                 (Data::Dir(ch), true) if !ch.is_empty() => return Err(Errno::NotEmpty),
                 (Data::Dir(_), false) => return Err(Errno::IsDir),
-                (Data::File(_), true) => return Err(Errno::NotDir),
+                (Data::File(_) | Data::Link(_), true) => return Err(Errno::NotDir),
                 _ => {}
             },
             Err(Errno::NoEnt) => {}
@@ -497,7 +583,10 @@ impl Vfs {
         c: &Cred,
         gid: u32,
         keep: bool,
+        follow: bool,
     ) -> Res<()> {
+        let from = &self.resolve(from, follow, c)?[..];
+        let to = &self.resolve(to, true, c)?[..];
         if from == to {
             return Err(Errno::Other(
                 "are the same file",
@@ -510,7 +599,7 @@ impl Vfs {
                 "폴더를 자기 자신 안으로 복사할 수 없어요.",
             ));
         }
-        let src = self.get(from, c)?;
+        let src = self.raw(from, c)?;
         check_readable(src, c)?;
         let mut copy = src.clone();
         if is_null(to) {
@@ -530,7 +619,7 @@ impl Vfs {
                 };
                 return kids.keys().try_for_each(|k| {
                     let child = |p: &[String]| [p, std::slice::from_ref(k)].concat();
-                    self.copy(&child(from), &child(to), c, gid, keep)
+                    self.copy(&child(from), &child(to), c, gid, keep, false)
                 });
             }
             Some((false, old_len, can_write)) => {
@@ -568,6 +657,9 @@ impl Vfs {
         Ok(())
     }
 }
+
+/// 링크를 따라가는 횟수 상한(리눅스와 같다).
+const MAX_LINK_HOPS: usize = 40;
 
 fn check_readable(node: &Node, c: &Cred) -> Res<()> {
     if !c.allows(node, R) {
@@ -717,12 +809,26 @@ mod tests {
         let mut v = fs();
         v.seed(&p("/etc/pub"), Node::file("p", 0o644, 0, 0))
             .unwrap();
-        v.copy(&p("/etc/pub"), &p("/home/u/pub"), &user(), 1000, false)
-            .unwrap();
+        v.copy(
+            &p("/etc/pub"),
+            &p("/home/u/pub"),
+            &user(),
+            1000,
+            false,
+            true,
+        )
+        .unwrap();
         let n = v.get(&p("/home/u/pub"), &user()).unwrap();
         assert_eq!((n.uid, n.gid, n.mode), (1000, 1000, 0o644));
         assert_eq!(
-            v.copy(&p("/etc/secret"), &p("/home/u/s"), &user(), 1000, false),
+            v.copy(
+                &p("/etc/secret"),
+                &p("/home/u/s"),
+                &user(),
+                1000,
+                false,
+                true
+            ),
             Err(Errno::Acces)
         );
     }
@@ -752,7 +858,7 @@ mod tests {
         v.mkdir(&p("/h/d1"), &u, 1000).unwrap();
         assert_eq!(v.mkdir(&p("/h/d2"), &u, 1000), Err(Errno::NoSpace));
         assert_eq!(
-            v.copy(&p("/h/d1"), &p("/h/d3"), &u, 1000, false),
+            v.copy(&p("/h/d1"), &p("/h/d3"), &u, 1000, false, true),
             Err(Errno::NoSpace)
         );
     }

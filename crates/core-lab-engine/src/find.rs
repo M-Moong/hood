@@ -17,7 +17,7 @@ const MAX_EXPR: usize = 64;
 enum Expr {
     True,
     Name(Pattern, bool),
-    Type(bool),
+    Type(char),
     Size(std::cmp::Ordering, u64, u64),
     Perm(char, u16),
     User(u32),
@@ -52,6 +52,7 @@ struct Item {
     label: String,
     path: Comps,
     dir: bool,
+    link: bool,
     size: usize,
     mode: u16,
     uid: u32,
@@ -167,8 +168,9 @@ impl Parser<'_> {
                 Expr::Name(v.chars().map(|c| (c, "*?[".contains(c))).collect(), ci)
             }
             "-type" => match self.value(&name)?.as_str() {
-                "f" => Expr::Type(false),
-                "d" => Expr::Type(true),
+                "f" => Expr::Type('f'),
+                "l" => Expr::Type('l'),
+                "d" => Expr::Type('d'),
                 other => return Err(bad(other, &name)),
             },
             "-maxdepth" | "-mindepth" => {
@@ -313,7 +315,7 @@ impl Session {
         for start in starts {
             match self
                 .path(start)
-                .and_then(|p| self.fs.get(&p, &self.cred()).map(|_| p))
+                .and_then(|p| self.fs.lget(&p, &self.cred()).map(|_| p))
             {
                 Ok(p) => self.find_visit(&mut f, &expr, start.clone(), p, 0),
                 Err(e) => {
@@ -359,17 +361,19 @@ impl Session {
             return;
         }
         let cred = self.cred();
-        let Ok(node) = self.fs.get(&path, &cred) else {
+        let Ok(node) = self.fs.lget(&path, &cred) else {
             return;
         };
         let item = Item {
             dir: node.is_dir(),
+            link: matches!(node.data, Data::Link(_)),
             size: node.size(),
             mode: node.mode,
             uid: node.uid,
             empty: match &node.data {
                 Data::File(t) => t.is_empty(),
                 Data::Dir(ch) => ch.is_empty(),
+                Data::Link(_) => false,
             },
             label,
             path,
@@ -414,7 +418,16 @@ impl Session {
                     matches(pattern, base)
                 }
             }
-            Expr::Type(dir) => item.dir == *dir,
+            Expr::Type(kind) => {
+                *kind
+                    == if item.link {
+                        'l'
+                    } else if item.dir {
+                        'd'
+                    } else {
+                        'f'
+                    }
+            }
             Expr::Size(order, n, unit) => (item.size as u64).div_ceil(*unit).cmp(n) == *order,
             Expr::Perm(kind, mode) => match kind {
                 '-' => item.mode & mode == *mode,

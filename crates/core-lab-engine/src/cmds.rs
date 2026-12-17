@@ -44,14 +44,78 @@ impl CmdOut {
 }
 
 pub const COMMANDS: &[&str] = &[
-    "pwd", "ls", "cd", "cat", "echo", "mkdir", "touch", "mv", "cp", "rm", "chmod", "grep", "head",
-    "tail", "wc", "whoami", "id", "clear", "help", "history", "sort", "uniq", "cut", "rmdir",
-    "printf", "export", "find", "less", "more", "man", "true", "false", "test", "[", "sed", "awk",
-    "tr", "tee", "xargs",
+    "pwd",
+    "ls",
+    "cd",
+    "cat",
+    "echo",
+    "mkdir",
+    "touch",
+    "mv",
+    "cp",
+    "rm",
+    "chmod",
+    "grep",
+    "head",
+    "tail",
+    "wc",
+    "whoami",
+    "id",
+    "clear",
+    "help",
+    "history",
+    "sort",
+    "uniq",
+    "cut",
+    "rmdir",
+    "printf",
+    "export",
+    "find",
+    "less",
+    "more",
+    "man",
+    "true",
+    "false",
+    "test",
+    "[",
+    "sed",
+    "awk",
+    "tr",
+    "tee",
+    "xargs",
+    "env",
+    "printenv",
+    "unset",
+    "which",
+    "type",
+    "seq",
+    "nl",
+    "tac",
+    "rev",
+    "basename",
+    "dirname",
+    "file",
+    "stat",
+    "tree",
+    "diff",
+    "base64",
+    "xxd",
+    "strings",
+    "md5sum",
+    "sha256sum",
+    "date",
+    "du",
+    "df",
+    "ps",
+    "alias",
+    "unalias",
+    "ln",
 ];
 
 /// 셸 안에만 있는 명령. `find -exec`, `xargs`는 부를 수 없다.
-pub(crate) const BUILTINS: &[&str] = &["cd", "export", "history", "help", "clear"];
+pub(crate) const BUILTINS: &[&str] = &[
+    "cd", "export", "history", "help", "clear", "type", "unset", "alias", "unalias",
+];
 
 const HELP: &str = "\
 Hood 실습 터미널 — 쓸 수 있는 명령
@@ -81,6 +145,19 @@ Hood 실습 터미널 — 쓸 수 있는 명령
   tr a-z A-Z          글자 바꾸기 (-d 지우기, -s 줄이기)
   tee [-a] 파일       화면에 보이면서 파일에도 저장
   xargs 명령          파이프로 받은 낱말을 명령의 인자로 (-n 1, -I {})
+  nl, tac, rev [파일]  줄 번호 붙이기, 줄을 거꾸로, 글자를 거꾸로
+  seq 1 5             1부터 5까지 숫자
+  diff [-u] 파일 파일  두 파일의 다른 줄
+  base64 [-d], xxd    base64로 바꾸기·풀기, 16진수로 보기
+  strings, md5sum, sha256sum [파일]   읽을 수 있는 글자만, 해시값
+  basename, dirname 경로   경로에서 이름만, 폴더만
+  file, stat 파일     파일 종류, 자세한 정보
+  tree, du [-sh], df [-h]  폴더 모양, 폴더 크기, (가짜) 디스크
+  ln -s 원본 링크     심볼릭 링크 만들기
+  date, ps [aux]      hoodlab의 (가짜) 시각, (가짜) 프로세스 목록
+  env, printenv, unset 이름   환경 변수 보기, 변수 지우기
+  which, type 명령    그 이름이 무엇인지
+  alias 별명='명령', unalias 별명   별명 만들기, 지우기
   test 조건, [ 조건 ] 조건이 맞으면 성공 (예: [ -f a.txt ] && cat a.txt)
   true, false         그냥 성공, 그냥 실패
   whoami, id          나는 누구인가
@@ -94,7 +171,11 @@ Hood 실습 터미널 — 쓸 수 있는 명령
 펼침:  * ? [abc] 파일 이름,  {a,b} {1..5},  # 뒤는 주석,  \\ 는 다음 글자를 그대로
 작은따옴표 안은 전부 글자 그대로, 큰따옴표 안에서는 $와 `만 뜻이 있어요.
 Tab을 누르면 명령과 파일 이름을 이어 써 줘요.
-for·if 같은 문법과 여러 줄 입력(<<)은 아직 없어요.
+반복:  for f in *.txt; do wc -l $f; done   while …; do …; done   until …; do …; done
+조건:  if [ -f a ]; then …; else …; fi   case $x in a) …;; *) …;; esac
+계산:  $(( 3 + 4 )),  값 다듬기: ${x:-기본값} ${#x} ${f%.txt} ${p##*/}
+묶기:  ( cd docs; ls ),  함수: hi() { echo hi $1; }
+여러 줄:  cat <<EOF 를 치고 이어서 쓴 뒤 EOF. 끝나지 않은 명령은 > 가 떠요(그만두기: Ctrl+C).
 이 터미널은 앱 안의 시뮬레이션이에요. 진짜 컴퓨터의 파일은 건드리지 않아요.
 ";
 
@@ -137,8 +218,12 @@ pub(crate) fn write_errline(cmd: &str, what: &str, dest: &str, e: &Errno) -> Str
     format!("{cmd}: {what}: {}\n  → {}\n", e.en(), ROOT_DENIED[pick])
 }
 
-fn perm_string(n: &Node) -> String {
-    let mut s = String::from(if n.is_dir() { 'd' } else { '-' });
+pub(crate) fn perm_string(n: &Node) -> String {
+    let mut s = String::from(match n.data {
+        Data::Dir(_) => 'd',
+        Data::Link(_) => 'l',
+        Data::File(_) => '-',
+    });
     for shift in [6, 3, 0] {
         let bits = (n.mode >> shift) & 7;
         for (bit, ch) in [(R, 'r'), (W, 'w'), (X, 'x')] {
@@ -152,6 +237,7 @@ fn perm_string(n: &Node) -> String {
 fn mark(n: &Node) -> &'static str {
     match &n.data {
         Data::Dir(_) => "/",
+        Data::Link(_) => "@",
         Data::File(_) if n.mode & 0o111 != 0 => "*",
         Data::File(_) => "",
     }
@@ -249,23 +335,15 @@ pub(crate) fn apply_mode(spec: &str, cur: u16, dir: bool) -> Option<u16> {
 fn instead(name: &str) -> Option<&'static str> {
     Some(match name {
         "info" => "명령 설명은 man 명령 또는 명령 --help 로 볼 수 있어요.",
-        "nl" => "줄 번호는 cat -n 으로 볼 수 있어요.",
         "vi" | "vim" | "nano" | "emacs" => {
             "편집기는 없어요. echo 글 > 파일 (덮어쓰기), >> (이어 쓰기)로 저장하세요."
         }
-        "sudo" | "su" | "chown" => {
-            "관리자 권한은 쓸 수 없어요. 지금 사용자로 할 수 있는 길을 찾아보세요."
-        }
-        "env" | "printenv" => "export 로 환경 변수 목록을, echo $이름 으로 값을 볼 수 있어요.",
-        "tree" => "ls -R 로 하위 폴더까지 볼 수 있어요.",
-        "file" | "stat" => "ls -l 로 종류와 권한, 크기를 볼 수 있어요.",
-        "which" | "type" | "whereis" => "help 로 쓸 수 있는 명령을 볼 수 있어요.",
-        "unset" => "값을 비우려면 이름= 를 치세요.",
+        "whereis" => "명령이 있는지는 which 명령 또는 type 명령 으로 볼 수 있어요.",
+        "exit" | "logout" => "이 터미널은 닫지 않아요. 다 했으면 미션 화면에서 나가면 돼요.",
         "source" | "." | "bash" | "sh" => "스크립트 실행은 없어요. 명령을 직접 쳐 주세요.",
-        "alias" | "seq" | "yes" | "sleep" | "read" | "date" | "diff" | "ln" | "du" | "df"
-        | "ps" | "kill" | "tar" | "base64" | "xxd" | "strings" | "md5sum" | "sha256sum"
-        | "basename" | "dirname" | "realpath" | "od" | "rev" | "tac" | "comm" | "paste"
-        | "join" => "이 명령은 아직 없어요.",
+        "yes" | "sleep" | "kill" | "realpath" | "readlink" | "od" | "comm" | "paste" | "join" => {
+            "이 명령은 아직 없어요."
+        }
         _ => return None,
     })
 }
@@ -290,7 +368,9 @@ impl Session {
 
     /// 지금 폴더이거나 그 위 폴더인가(지우거나 옮기면 터미널이 길을 잃는다).
     pub(crate) fn holds_cwd(&self, p: &[String]) -> bool {
-        self.cwd.starts_with(p)
+        let root = Cred::root();
+        let real = |p: &[String], last| self.fs.resolve(p, last, &root).unwrap_or(p.to_vec());
+        self.cwd.starts_with(p) || real(&self.cwd, true).starts_with(&real(p, false))
     }
 
     /// `p`와 그 아래 전부를 (보여 줄 이름, 경로, 폴더인가)로 훑는다. 읽을 수 없는 폴더는 `err`에 남긴다.
@@ -304,7 +384,7 @@ impl Session {
         let cred = self.cred();
         let (mut found, mut stack) = (Vec::new(), vec![(label.to_string(), p)]);
         while let Some((label, p)) = stack.pop() {
-            let dir = self.fs.get(&p, &cred).is_ok_and(Node::is_dir);
+            let dir = self.fs.lget(&p, &cred).is_ok_and(Node::is_dir);
             if dir {
                 match self.fs.list(&p, &cred) {
                     Ok(kids) => stack.extend(kids.keys().rev().map(|k| {
@@ -360,6 +440,7 @@ impl Session {
             "sqlite3" if self.sqlite.is_some() => self.cmd_sqlite3(args),
             "history" => self.cmd_history(args),
             "export" => self.cmd_export(args),
+            ":" => CmdOut::default(),
             "echo" => self.cmd_echo(args),
             "printf" => self.cmd_printf(args),
             "ls" => self.cmd_ls(args),
@@ -386,12 +467,38 @@ impl Session {
             "less" | "more" => self.cmd_pager(name, args, stdin),
             "man" => self.cmd_man(args),
             "test" | "[" => self.cmd_test(name, args),
+            "env" | "printenv" => self.cmd_env(name, args),
+            "unset" => self.cmd_unset(args),
+            "alias" => self.cmd_alias(args),
+            "unalias" => self.cmd_unalias(args),
+            "which" => self.cmd_which(args),
+            "type" => self.cmd_type(args),
+            "ln" => self.cmd_ln(args),
+            "file" => self.cmd_file(args),
+            "stat" => self.cmd_stat(args),
+            "tree" => self.cmd_tree(args),
+            "du" => self.cmd_du(args),
+            "df" => self.cmd_df(args),
+            "ps" => self.cmd_ps(args),
+            "date" => self.cmd_date(args),
+            "seq" => self.cmd_seq(args),
+            "nl" => self.cmd_nl(args, stdin),
+            "tac" | "rev" => self.cmd_tac(name, args, stdin),
+            "basename" => self.cmd_basename(args),
+            "dirname" => self.cmd_dirname(args),
+            "diff" => self.cmd_diff(args, stdin),
+            "base64" => self.cmd_base64(args, stdin),
+            "xxd" => self.cmd_xxd(args, stdin),
+            "strings" => self.cmd_strings(args, stdin),
+            "md5sum" | "sha256sum" => self.cmd_sum(name, args, stdin),
             "true" => CmdOut::default(),
             "false" => CmdOut {
                 code: 1,
                 ..CmdOut::default()
             },
-            _ => self.unknown(name),
+            _ => self
+                .refuse(name, args)
+                .unwrap_or_else(|| self.unknown(name)),
         }
     }
 
@@ -683,7 +790,7 @@ impl Session {
             .iter()
             .map(|(_, n)| {
                 let links = match &n.data {
-                    Data::File(_) => 1,
+                    Data::File(_) | Data::Link(_) => 1,
                     Data::Dir(ch) => 2 + ch.values().filter(|c| c.is_dir()).count(),
                 };
                 [
@@ -707,7 +814,11 @@ impl Session {
         let (wl, wo, wg, ws) = (width(1), width(2), width(3), width(4));
         let mut out = String::new();
         for (c, (name, n)) in cells.iter().zip(rows) {
-            let mark = if classify { mark(n) } else { "" };
+            let mark = match &n.data {
+                Data::Link(to) => format!(" -> {to}"),
+                _ if classify => mark(n).to_string(),
+                _ => String::new(),
+            };
             out.push_str(&format!(
                 "{} {:>wl$} {:<wo$} {:<wg$} {:>ws$} Dec  9 09:00 {name}{mark}\n",
                 c[0], c[1], c[2], c[3], c[4]
@@ -760,7 +871,17 @@ impl Session {
         let (mut out, mut err) = (String::new(), String::new());
         let (mut files, mut dirs) = (Vec::new(), Vec::new());
         for op in &opts.rest {
-            match self.path(op).and_then(|p| Ok((self.fs.get(&p, &cred)?, p))) {
+            let as_link = long || classify || opts.has('d');
+            let found = self.path(op).and_then(|p| {
+                let link = self.fs.lget(&p, &cred)?;
+                let node = if as_link {
+                    link
+                } else {
+                    self.fs.get(&p, &cred)?
+                };
+                Ok((node, p))
+            });
+            match found {
                 Ok((n, p)) if n.is_dir() && !opts.has('d') => dirs.push((op.clone(), n, p)),
                 Ok((n, _)) => files.push((op.clone(), n)),
                 Err(e) => err.push_str(&errline("ls", &format!("cannot access '{op}'"), &e)),
@@ -996,7 +1117,7 @@ impl Session {
                         "지금 있는 폴더(또는 그 위 폴더)는 지울 수 없어요. cd로 다른 곳에 가서 지우세요.",
                     ));
                 }
-                let n = self.fs.get(&p, &cred)?;
+                let n = self.fs.lget(&p, &cred)?;
                 if n.is_dir() && !recursive {
                     if !opts.has('d') {
                         return Err(Errno::IsDir);
@@ -1075,8 +1196,8 @@ impl Session {
                         "지금 있는 폴더(또는 그 위 폴더)는 지울 수 없어요. cd로 다른 곳에 가서 지우세요.",
                     ));
                 }
-                match &self.fs.get(&p, &cred)?.data {
-                    Data::File(_) => return Err(Errno::NotDir),
+                match &self.fs.lget(&p, &cred)?.data {
+                    Data::File(_) | Data::Link(_) => return Err(Errno::NotDir),
                     Data::Dir(ch) if !ch.is_empty() => return Err(Errno::NotEmpty),
                     Data::Dir(_) => {}
                 }
@@ -1157,7 +1278,11 @@ impl Session {
                 if is_mv { "move" } else { "copy" }
             );
             let found = self.path(src_arg).and_then(|p| {
-                let dir = self.fs.get(&p, &cred)?.is_dir();
+                let dir = if is_mv || recursive {
+                    self.fs.lget(&p, &cred)?.is_dir()
+                } else {
+                    self.fs.get(&p, &cred)?.is_dir()
+                };
                 Ok((p, dir))
             });
             let (src, src_is_dir) = match found {
@@ -1220,16 +1345,18 @@ impl Session {
                     })
                 }
             } else {
-                self.fs.copy(&src, &target, &cred, gid, keep).map(|()| {
-                    if !verbose {
-                        return;
-                    }
-                    let base = src_arg.trim_end_matches('/').len();
-                    for (name, ..) in self.walk(cmd, src_arg, src.clone(), &mut String::new()) {
-                        let rest = &name[base.min(name.len())..];
-                        out.push_str(&format!("'{name}' -> '{shown}{rest}'\n"));
-                    }
-                })
+                self.fs
+                    .copy(&src, &target, &cred, gid, keep, !recursive)
+                    .map(|()| {
+                        if !verbose {
+                            return;
+                        }
+                        let base = src_arg.trim_end_matches('/').len();
+                        for (name, ..) in self.walk(cmd, src_arg, src.clone(), &mut String::new()) {
+                            let rest = &name[base.min(name.len())..];
+                            out.push_str(&format!("'{name}' -> '{shown}{rest}'\n"));
+                        }
+                    })
             };
             if let Err(e) = res {
                 // 원본 때문에 거부된 경우는 기존 안내를 쓴다.
@@ -1323,10 +1450,16 @@ impl Session {
                     continue;
                 }
                 match self.fs.list(&p, &cred) {
-                    Ok(kids) => stack.extend(kids.keys().rev().map(|k| {
-                        let child = [p.clone(), vec![k.clone()]].concat();
-                        (format!("{}/{k}", name.trim_end_matches('/')), child)
-                    })),
+                    // chmod -R은 속에서 만난 링크를 따라가지 않는다.
+                    Ok(kids) => stack.extend(
+                        kids.iter()
+                            .rev()
+                            .filter(|(_, n)| n.is_dir() || n.is_file())
+                            .map(|(k, _)| {
+                                let child = [p.clone(), vec![k.clone()]].concat();
+                                (format!("{}/{k}", name.trim_end_matches('/')), child)
+                            }),
+                    ),
                     Err(e) => err.push_str(&errline("chmod", &name, &e)),
                 }
             }

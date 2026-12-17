@@ -134,6 +134,43 @@ fn decode(value: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
+/// 주소의 `%61`을 `a`로. `form`이면 `+`는 빈칸이다. 경로·쿼리·폼을 견줄 때 양쪽에 쓴다.
+fn unquote(text: &str, form: bool) -> String {
+    let bytes = text.as_bytes();
+    let (mut out, mut i) = (Vec::new(), 0);
+    while i < bytes.len() {
+        let hex = text
+            .get(i + 1..i + 3)
+            .filter(|h| bytes[i] == b'%' && h.bytes().all(|c| c.is_ascii_hexdigit()))
+            .and_then(|h| u8::from_str_radix(h, 16).ok());
+        match hex {
+            Some(byte) => {
+                out.push(byte);
+                i += 3;
+            }
+            None => {
+                out.push(if form && bytes[i] == b'+' {
+                    b' '
+                } else {
+                    bytes[i]
+                });
+                i += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// `a=1&b=2`를 풀어서, 순서와 상관없이 견줄 수 있게.
+fn fields(text: &str) -> Vec<String> {
+    let mut all: Vec<String> = pairs(text, '&')
+        .into_iter()
+        .map(|p| unquote(p, true))
+        .collect();
+    all.sort_unstable();
+    all
+}
+
 /// 요청 하나에 대한 응답. 위에서부터 처음 맞는 것을 쓴다.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -166,6 +203,7 @@ pub(crate) const HELP: &str = "
   curl -b '이름=값' 주소    쿠키를 붙여 보내기
   curl -L 주소        옮겨 간 주소(301·302)까지 따라가기
   curl -o 파일 주소   응답을 파일에 저장 (> 파일 도 돼요)
+  curl -c 파일 주소   받은 쿠키를 파일에 저장 (보낼 때는 -b 파일)
   -X 메서드, -s, -f, -G, --data-urlencode, -w '%{http_code}'도 돼요 (curl --help).
   주소에 ?나 &가 있으면 따옴표로 감싸세요: curl 'hood.lab/search?q=latte'
 ";
@@ -289,15 +327,22 @@ struct Request {
     get: bool,
     output: Option<String>,
     write_out: Option<String>,
+    /// `-c`: 받은 쿠키를 저장할 파일.
+    jar: Option<String>,
+    /// `-b 파일`: 쿠키를 읽어 올 파일.
+    jar_in: Vec<String>,
 }
 
-const OPTIONS: &str = "iIvsSHdbXALfkGow";
+const OPTIONS: &str = "iIvsSHdbcXALfkGow";
 
 /// 폼에 실을 값의 %XX 인코딩.
 fn encode(text: &str) -> String {
     text.bytes()
         .map(|b| {
-            if b.is_ascii_alphanumeric() || b"-._~".contains(&b) {
+            // curl처럼 빈칸은 `+`로 보낸다.
+            if b == b' ' {
+                "+".to_string()
+            } else if b.is_ascii_alphanumeric() || b"-._~".contains(&b) {
                 char::from(b).to_string()
             } else {
                 format!("%{b:02X}")
@@ -319,6 +364,7 @@ fn parse(args: &[String]) -> Result<Request, String> {
             "--header" => "-H",
             "--data" => "-d",
             "--cookie" => "-b",
+            "--cookie-jar" => "-c",
             "--request" => "-X",
             "--user-agent" => "-A",
             "--location" => "-L",
@@ -362,7 +408,7 @@ fn parse(args: &[String]) -> Result<Request, String> {
                 'L' => req.follow = true,
                 'f' => req.fail = true,
                 'G' => req.get = true,
-                'H' | 'd' | 'b' | 'X' | 'A' | 'o' | 'w' => {
+                'H' | 'd' | 'b' | 'c' | 'X' | 'A' | 'o' | 'w' => {
                     let value = match &flags[i + 1..] {
                         "" => it.next().cloned().ok_or_else(|| {
                             format!("curl: option -{ch}: requires parameter\n  → -{ch} 뒤에 값을 적어 주세요. help에 예시가 있어요.\n")
@@ -373,14 +419,11 @@ fn parse(args: &[String]) -> Result<Request, String> {
                         'X' => req.method = Some(value.to_uppercase()),
                         'o' => req.output = Some(value),
                         'w' => req.write_out = Some(value),
+                        'c' => req.jar = Some(value),
                         'd' => req.data.push(value),
                         'A' => req.headers.push(("User-Agent".into(), value)),
                         'b' if value.contains('=') => req.cookies.push(value),
-                        'b' => {
-                            return Err(format!(
-                                "curl: -b {value}: 쿠키는 이름=값 꼴이에요.\n  → 예: curl -b 'session=abc123' 주소\n"
-                            ));
-                        }
+                        'b' => req.jar_in.push(value),
                         _ => match header(&value) {
                             Some((n, v)) => req.headers.push((n.to_string(), v.to_string())),
                             None => {
@@ -405,6 +448,28 @@ impl Session {
             Ok(r) => r,
             Err(m) => return CmdOut::fail(m, 2),
         };
+        let cred = self.cred();
+        for file in &req.jar_in {
+            let text = match self.path(file).and_then(|p| self.fs.read(&p, &cred)) {
+                Ok(t) => t,
+                Err(_) => {
+                    return CmdOut::fail(
+                        format!(
+                            "curl: -b {file}: 쿠키는 이름=값 꼴이에요(또는 -c로 저장한 파일 이름).\n  → 예: curl -b 'session=abc123' 주소\n"
+                        ),
+                        2,
+                    );
+                }
+            };
+            for line in text.lines().filter(|l| !l.starts_with('#')) {
+                if let [_, _, _, _, _, name, value] = line.split('\t').collect::<Vec<_>>()[..] {
+                    req.cookies.push(format!("{name}={value}"));
+                }
+            }
+        }
+        // `-c`나 `-b`가 있으면 옮겨 가는 동안 받은 쿠키를 들고 간다.
+        let engine = req.jar.is_some() || !req.jar_in.is_empty() || !req.cookies.is_empty();
+        let mut jar: Vec<(String, String, String)> = Vec::new();
         let Some(mut url) = req.url.take() else {
             return CmdOut::fail(
                 "curl: no URL specified\n  → 어디에 말을 걸지 주소를 적어 주세요. 예: curl hood.lab\n".into(),
@@ -426,10 +491,40 @@ impl Session {
         }
         let (mut out, mut err, mut last) = (String::new(), String::new(), 0);
         for hop in 0.. {
-            let (status, location) = match self.request(&req, &url, &mut out, &mut err) {
+            let before = out.len();
+            let (status, headers) = match self.request(&req, &url, &mut out, &mut err) {
                 Ok(r) => r,
                 Err((m, code)) => return CmdOut::fail(err + &m, code),
             };
+            let named = |want: &'static str| {
+                headers
+                    .iter()
+                    .filter_map(|h| header(h))
+                    .filter(move |(n, _)| n.eq_ignore_ascii_case(want))
+                    .map(|(_, v)| v.to_string())
+            };
+            for set in named("set-cookie") {
+                let pair = set.split(';').next().unwrap_or_default();
+                let Some((name, value)) = pair.split_once('=') else {
+                    continue;
+                };
+                jar.retain(|c| c.1 != name);
+                jar.push((target(&url).host, name.to_string(), value.to_string()));
+                if engine {
+                    // 서버가 준 값이 같은 이름의 쿠키를 바꾼다.
+                    let mut kept: Vec<String> = req
+                        .cookies
+                        .iter()
+                        .flat_map(|c| c.split(';'))
+                        .map(str::trim)
+                        .filter(|c| !c.is_empty() && c.split_once('=').is_none_or(|c| c.0 != name))
+                        .map(str::to_string)
+                        .collect();
+                    kept.push(pair.to_string());
+                    req.cookies = kept;
+                }
+            }
+            let location = named("location").next();
             let Some(next) = location.filter(|_| req.follow && (300..400).contains(&status)) else {
                 if req.fail && status >= 400 {
                     err.push_str(&format!(
@@ -445,6 +540,15 @@ impl Session {
                 last = status;
                 break;
             };
+            // 따라가는 응답의 본문은 curl처럼 보여 주지 않는다(-i의 헤더는 남는다).
+            let head = if req.include || req.head {
+                out[before..]
+                    .find("\n\n")
+                    .map_or(out.len() - before, |i| i + 2)
+            } else {
+                0
+            };
+            out.truncate(before + head);
             if hop == 5 {
                 return CmdOut::fail(
                     err + "curl: (47) Maximum redirects followed\n  → 옮겨 가라는 응답이 되풀이돼요.\n",
@@ -461,8 +565,27 @@ impl Session {
                 req.data.clear();
             }
         }
+        if let Some(file) = req.jar.as_deref() {
+            let mut text = String::from(
+                "# Netscape HTTP Cookie File\n# https://curl.se/docs/http-cookies.html\n# This file was generated by libcurl! Edit at your own risk.\n\n",
+            );
+            for (host, name, value) in &jar {
+                text.push_str(&format!("{host}\tFALSE\t/\tFALSE\t0\t{name}\t{value}\n"));
+            }
+            if file == "-" {
+                out.push_str(&text);
+            } else {
+                let gid = self.gid();
+                let saved = self
+                    .path(file)
+                    .and_then(|p| self.fs.write(&p, &text, false, &cred, gid));
+                if let Err(e) = saved {
+                    err.push_str(&write_errline("curl", file, file, &e));
+                }
+            }
+        }
         if let Some(file) = req.output.as_deref().filter(|f| *f != "-") {
-            let (cred, gid) = (self.cred(), self.acc.primary_gid(self.uid));
+            let gid = self.acc.primary_gid(self.uid);
             let saved = self
                 .path(file)
                 .and_then(|p| self.fs.write(&p, &out, false, &cred, gid));
@@ -486,14 +609,14 @@ impl Session {
         }
     }
 
-    /// 요청 하나를 보내고 (상태 코드, Location)을 돌려준다. 응답은 `out`, `-v` 글은 `err`에.
+    /// 요청 하나를 보내고 (상태 코드, 응답 헤더)를 돌려준다. 응답은 `out`, `-v` 글은 `err`에.
     fn request(
         &self,
         req: &Request,
         url: &str,
         out: &mut String,
         err: &mut String,
-    ) -> Result<(u16, Option<String>), (String, i32)> {
+    ) -> Result<(u16, Vec<String>), (String, i32)> {
         let t = target(url);
         let host_of = |r: &RouteDef| target(r.on.split_once(' ').map_or("", |p| p.1)).host;
         if !self.http.iter().any(|r| host_of(r) == t.host) {
@@ -551,14 +674,15 @@ impl Session {
             let route = target(u);
             (m == method || (m == "GET" && method == "HEAD"))
                 && route.host == t.host
-                && route.path.trim_end_matches('/') == t.path.trim_end_matches('/')
+                && unquote(route.path.trim_end_matches('/'), false)
+                    == unquote(t.path.trim_end_matches('/'), false)
                 && route
                     .query
-                    .is_none_or(|q| pairs(q, '&') == pairs(t.query.unwrap_or(""), '&'))
+                    .is_none_or(|q| fields(q) == fields(t.query.unwrap_or("")))
                 && r.need.iter().all(|n| has(n))
                 && r.form
                     .iter()
-                    .all(|f| pairs(&body, '&').contains(&f.as_str()))
+                    .all(|f| fields(&body).contains(&unquote(f, true)))
         });
         let (status, headers, page) = match matched {
             Some(r) => match &r.sql {
@@ -608,12 +732,7 @@ impl Session {
             }
             err.push_str("<\n");
         }
-        let location = headers
-            .iter()
-            .filter_map(|h| header(h))
-            .find(|(n, _)| n.eq_ignore_ascii_case("location"))
-            .map(|(_, v)| v.to_string());
-        Ok((status, location))
+        Ok((status, headers))
     }
 }
 

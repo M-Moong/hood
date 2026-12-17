@@ -449,8 +449,12 @@ impl Test<'_> {
             "d" => self.node(v).is_some_and(Node::is_dir),
             "s" => self.node(v).is_some_and(|n| n.size() > 0),
             "r" | "w" | "x" => self.session.may(v, op.chars().next().unwrap_or('r')),
-            // 링크는 없다.
-            _ => false,
+            _ => {
+                let s = self.session;
+                s.path(v)
+                    .and_then(|p| s.fs.lget(&p, &s.cred()))
+                    .is_ok_and(|n| !n.is_dir() && !n.is_file())
+            }
         }
     }
 

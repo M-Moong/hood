@@ -242,16 +242,18 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
       const r = feed(editor, input, current);
       editor = r.editor;
       term.write(r.output);
-      if (r.action === "interrupt") {
+      // 이어 치는 중(`> `)의 Ctrl+C는 엔진에도 알려서 치던 명령을 버린다.
+      const cancel = r.action === "interrupt" && current === "> ";
+      if (r.action === "interrupt" && !cancel) {
         term.write(current);
       } else if (r.action === "clear") {
         const back = cells(editor.line.slice(editor.cursor));
         term.write(`\x1b[2J\x1b[3J\x1b[H${current}${editor.line}${back ? `\x1b[${back}D` : ""}`);
-      } else if (r.action === "submit") {
+      } else if (r.action === "submit" || cancel) {
         busy = true;
         let out: TerminalReply;
         try {
-          out = await latest.current(r.line);
+          out = await latest.current(cancel ? "\x03" : r.line);
         } catch {
           out = { output: "", clear: false };
         }

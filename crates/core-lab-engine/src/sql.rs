@@ -35,7 +35,7 @@ const OUT_OF_SCOPE: &[&str] = &[
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Op {
+pub(crate) enum Op {
     Eq,
     Ne,
     Lt,
@@ -46,7 +46,7 @@ enum Op {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-enum Tok {
+pub(crate) enum Tok {
     Ident(String),
     Str(String),
     Int(String),
@@ -82,7 +82,7 @@ fn show(t: &Tok) -> String {
     }
 }
 
-fn lex(sql: &str) -> Result<Vec<Tok>, SqlError> {
+pub(crate) fn lex(sql: &str) -> Result<Vec<Tok>, SqlError> {
     let mut out = Vec::new();
     let mut it = sql.chars().peekable();
     while let Some(&c) = it.peek() {
@@ -462,7 +462,7 @@ impl Select {
     }
 }
 
-fn catalog(tables: &[Table]) -> Table {
+pub(crate) fn catalog(tables: &[Table]) -> Table {
     Table {
         name: "sqlite_master".into(),
         columns: vec!["name".into(), "sql".into(), "type".into()],
@@ -587,7 +587,7 @@ fn value(o: &Operand, table: &Table, row: &[String], params: &[String]) -> Strin
 }
 
 /// `%`는 아무 글자열, `_`는 글자 하나. 영문 대소문자는 가리지 않는다.
-fn like(pattern: &str, text: &str) -> bool {
+pub(crate) fn like(pattern: &str, text: &str) -> bool {
     let p: Vec<char> = pattern.to_ascii_lowercase().chars().collect();
     let t: Vec<char> = text.to_ascii_lowercase().chars().collect();
     let (mut i, mut j, mut star) = (0, 0, None);

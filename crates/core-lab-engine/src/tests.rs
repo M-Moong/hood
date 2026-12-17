@@ -777,6 +777,32 @@ fn arbitrary_input_never_panics_or_escapes_limits() {
         ";",
         "&&",
         "?",
+        "for",
+        "in",
+        "do",
+        "done",
+        "if",
+        "then",
+        "fi",
+        "while",
+        "case",
+        "esac",
+        ";;",
+        "(",
+        ")",
+        "{",
+        "}",
+        "f()",
+        "$((",
+        "))",
+        "<<EOF",
+        "${a:-",
+        "${a%",
+        "!",
+        "ln",
+        "-s",
+        "alias",
+        "x='x y'",
         "rmdir",
         "-u",
         " ",
@@ -796,6 +822,10 @@ fn arbitrary_input_never_panics_or_escapes_limits() {
             .collect();
         let out = s.run(&line.join(" "));
         assert!(out.text.len() < Limits::default().max_output + 200);
+        // 끝나지 않은 줄은 이어 치기 프롬프트가 된다. Ctrl+C로 빠져나온다.
+        if s.prompt() == "> " {
+            s.run("\x03");
+        }
         assert!(s.prompt().ends_with("$ "));
     }
 }
@@ -971,12 +1001,15 @@ fn sort_unique_rmdir_and_guidance() {
     assert!(run(&mut s, "cat >> a.txt").contains("echo 글 >> a.txt"));
     assert!(run(&mut s, "cat > a.txt").contains("echo 글 > a.txt"));
     assert!(run(&mut s, "cat a.txt").contains("hello"));
-    assert!(run(&mut s, "tree").contains("ls -R"));
-    assert!(!run(&mut s, "tree .").contains("'id'"));
+    assert!(run(&mut s, "yes").contains("아직 없어요"));
     assert!(run(&mut s, "info ls").contains("man"));
     let help = run(&mut s, "help");
     for name in crate::cmds::COMMANDS {
         assert!(help.contains(name), "{name}");
+        // echo는 bash처럼 --help도 그대로 출력한다.
+        if *name != "echo" {
+            assert!(crate::opts::help_of(name).is_some(), "man {name}");
+        }
     }
 }
 
@@ -991,7 +1024,10 @@ fn tab_completion() {
     assert_eq!(c(&s, "who"), ("ami ".into(), none.clone()));
     assert_eq!(c(&s, "ls | gr"), ("ep ".into(), none.clone()));
     assert_eq!(c(&s, "pwd && mkd"), ("ir ".into(), none.clone()));
-    assert_eq!(c(&s, "r"), ("m".into(), vec!["rm".into(), "rmdir".into()]));
+    assert_eq!(
+        c(&s, "bas"),
+        ("e".into(), vec!["base64".into(), "basename".into()])
+    );
     assert_eq!(c(&s, ""), ("".into(), none.clone()));
     assert_eq!(c(&s, "cat a"), (".txt ".into(), none.clone()));
     assert_eq!(c(&s, "cat do"), ("cs/".into(), none.clone()));
