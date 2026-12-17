@@ -16,24 +16,21 @@ export function Home() {
   const { data } = useMissions();
   return (
     <div className="@container mx-auto grid w-full max-w-[68rem] gap-8 pb-2">
+      <DailyQuiz />
+
       <div className="flex flex-wrap items-center gap-4">
         <img src="/hoodman-icon.svg" alt="HoodMan" className="size-20 shrink-0" />
         <div className="min-w-0 flex-1 basis-64 break-keep">
           <h1 className="text-[1.5rem] leading-snug font-semibold">{ko.home.tagline}</h1>
           <p className="mt-1 text-secondary">
             <span className="mr-2 text-[0.75rem] font-semibold text-danger">HoodMan</span>
-            {/* 진행도를 읽기 전에는 비워 둔다(처음 사용자 대사가 번쩍이지 않게). */}
+            {/* 진행도를 읽기 전에는 비워 둔다(등급이 번쩍이지 않게). */}
             {data && ko.home.hoodman[rank(data)]}
           </p>
         </div>
       </div>
 
-      <DailyQuiz />
-
-      <section aria-labelledby="home-skills">
-        <h2 id="home-skills" className="mb-5 text-[1rem] font-semibold">
-          {ko.home.skills}
-        </h2>
+      <section aria-label={ko.home.steps.terminal.title}>
         <ol>
           <Step n={1} {...steps.terminal}>
             <Permission />

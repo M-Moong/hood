@@ -44,7 +44,7 @@ export function DailyQuiz() {
   return (
     <section
       aria-labelledby="home-daily"
-      className="grid gap-x-8 gap-y-3 border-y border-border py-4 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+      className="grid gap-x-8 gap-y-3 rounded-lg border border-accent/40 border-l-4 border-l-accent bg-panel p-5 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
     >
       <div className="min-w-0">
         <h2 id="home-daily" className="mb-2 text-[1rem] font-semibold">
