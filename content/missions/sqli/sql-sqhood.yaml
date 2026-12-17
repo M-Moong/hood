@@ -1,0 +1,179 @@
+title: 열세 번째 매물
+order: 100
+placement: true
+minutes: 20
+briefing: |
+  후훗, 중고 장터 sqhood.lab 주인이 점검을 맡겼다. 의뢰서와 서버 로그 조각이 ~/case에 있다.
+  내려간 매물 하나의 대금이 엉뚱한 계좌로 나갔다. 끝까지 따라가 ~/report에 써라. 힌트는 없다.
+  ~/case의 증거를 지우거나 덮어쓰면 거기서 끝. 다 됐다 싶으면 확인을 눌러라.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+  - { path: /home/rookie/case, dir: true }
+  - { path: /home/rookie/report, dir: true }
+  - path: /home/rookie/case/letter.txt
+    content: |
+      점검 의뢰서
+
+      sqhood.lab 중고 장터를 운영하는 사람입니다. 이 서버를 SQL 인젝션으로 점검하는 것을 허락합니다.
+      13번 매물은 제가 내린 적이 없는데 비공개가 됐고, 대금이 모르는 계좌로 나갔습니다.
+      손님이 보는 주소는 sqhood.lab/item?id=1 같은 모양입니다.
+      경리 직원만 금고 창구에 들어갈 수 있습니다. 경리 아이디는 저도 모릅니다.
+  - path: /home/rookie/case/error.log
+    content: |
+      # 서버 로그 조각. 디스크가 깨져 일부만 남았다.
+      02:58:11 GET  /item?id=13'   500  near "'"  query: ...WHERE id = 13' AND hid████
+      03:02:40 POST /staff/login   500  query: SELECT name, role FROM staff WHERE (id = '███' AND active = '1') AND pw = '███'
+      03:06:13 GET  /vault/check?owner=sqhood   200  (cookie ok) query: SELECT owner FROM vault WHERE owner = '██████'
+      03:13:13 POST /vault/open    200  form: code=███
+http:
+  - on: GET sqhood.lab/
+    status: 200
+    body: |
+      sqhood 중고 장터
+      매물 보기: sqhood.lab/item?id=1
+  - on: GET sqhood.lab/item
+    status: 200
+    sql:
+      query: "SELECT title, price FROM items WHERE id = {id} AND hidden = 0"
+      empty: "그런 매물은 없습니다."
+      tables:
+        - name: items
+          columns: [id, title, price, hidden]
+          rows:
+            - ["1", "접이식 자전거", "120000", "0"]
+            - ["2", "기계식 키보드", "45000", "0"]
+            - ["7", "캠핑 랜턴", "18000", "0"]
+            - ["13", "할머니의 자개장", "6660000", "1"]
+        - name: payouts
+          columns: [item_id, account]
+          rows:
+            - ["1", "110-22-48151"]
+            - ["2", "302-91-00473"]
+            - ["7", "110-22-48151"]
+            - ["13", "심사 중"]
+        - name: payouts_old
+          columns: [item_id, account]
+          rows:
+            - ["2", "302-91-00473"]
+            - ["7", "110-22-48151"]
+            - ["13", "666-13-90210"]
+        - name: staff
+          columns: [id, pw, name, role, active]
+          rows:
+            - [ops1, "sha256:9f2c…e1", "이운영", ops, "1"]
+            - [q7r1, "sha256:41bd…07", "박경리", cashier, "1"]
+            - [q7r0, "sha256:c830…aa", "최퇴사", cashier, "0"]
+  - on: POST sqhood.lab/staff/login
+    status: 200
+    headers:
+      - "Set-Cookie: desk=7c1e"
+    body: |
+      {rows}
+      금고 창구: /vault/check?owner=sqhood (쿠키 desk=7c1e)
+    sql:
+      query: "SELECT name, role FROM staff WHERE (id = '{id}' AND active = '1') AND pw = '{pw}'"
+      empty: "거부되었습니다."
+      empty_status: 401
+      tables:
+        - name: staff
+          columns: [id, pw, name, role, active]
+          rows:
+            - [ops1, "sha256:9f2c…e1", "이운영", ops, "1"]
+            - [q7r1, "sha256:41bd…07", "박경리", cashier, "1"]
+            - [q7r0, "sha256:c830…aa", "최퇴사", cashier, "0"]
+  - on: GET sqhood.lab/vault/check
+    need: ["Cookie: desk=7c1e"]
+    status: 200
+    body: |
+      금고가 있습니다.
+    sql:
+      query: "SELECT owner FROM vault WHERE owner = '{owner}'"
+      empty: "금고가 없습니다."
+      tables:
+        - name: vault
+          columns: [owner, code]
+          rows:
+            - [sqhood, "631"]
+            - [guest, "000"]
+  - on: GET sqhood.lab/vault/check
+    status: 401
+    body: |
+      경리 창구의 쿠키가 없습니다.
+  - on: POST sqhood.lab/vault/open
+    need: ["Cookie: desk=7c1e"]
+    form: ["code=631"]
+    status: 200
+    body: |
+      금고가 열렸습니다.
+      쪽지: "13번은 내가 가져간다. 다음 매물도. - 열세 번째 손님"
+  - on: POST sqhood.lab/vault/open
+    status: 401
+    body: |
+      열리지 않습니다.
+# 지금 내용이 어느 파일에도 남지 않으면 되돌릴 수 없다: 바로 게임오버.
+keep:
+  - /home/rookie/case/letter.txt
+  - /home/rookie/case/error.log
+goals:
+  - id: item
+    text: "비공개된 13번 매물의 제목을 ~/report/item.txt에 적기"
+    check: { type: file_text, path: /home/rookie/report/item.txt, equals: "할머니의 자개장" }
+  - id: table
+    text: "이 DB에서 옛 대금 기록이 남은 표의 이름을 ~/report/table.txt에 적기"
+    check: { type: file_text, path: /home/rookie/report/table.txt, equals: "payouts_old" }
+  - id: account
+    text: "13번 매물의 대금이 실제로 나간 계좌번호를 ~/report/account.txt에 적기"
+    check: { type: file_text, path: /home/rookie/report/account.txt, equals: "666-13-90210" }
+  - id: desk
+    text: "재직 중인 경리(cashier)로 로그인한 응답 본문을 그대로 ~/report/desk.txt에 저장하기"
+    check:
+      type: file_text
+      path: /home/rookie/report/desk.txt
+      equals: |
+        박경리 | cashier
+        금고 창구: /vault/check?owner=sqhood (쿠키 desk=7c1e)
+  - id: code
+    text: "sqhood 금고의 세 자리 비밀번호를 ~/report/code.txt에 적기"
+    check: { type: file_text, path: /home/rookie/report/code.txt, equals: "631" }
+  - id: vault
+    text: "금고를 열고, 그 응답 본문을 그대로 ~/report/vault.txt에 저장하기"
+    check:
+      type: file_text
+      path: /home/rookie/report/vault.txt
+      equals: |
+        금고가 열렸습니다.
+        쪽지: "13번은 내가 가져간다. 다음 매물도. - 열세 번째 손님"
+  - id: lock
+    text: "~/report/code.txt를 주인만 읽고 쓰게 잠그기"
+    check: { type: mode, path: /home/rookie/report/code.txt, mode: "600" }
+fail_lines:
+  - "후훗, SELECT애송이 FROM 패배자. 1행 반환."
+  - "따옴표 하나 못 닫고 문을 닫았군."
+  - "SQHOOD가 네 이름 뒤에 `--`를 붙였다. 너는 이제 주석이다."
+  - "UNION은 했는데 머리와는 연결이 안 됐나?"
+  - "예? 아니오? SQHOOD의 대답은 '아니오'다, 애송이."
+success:
+  line: "…대답 없는 금고까지 열어 버렸다고? 후, SQHOOD를 주석 처리하다니. 오늘만 인정해 주지."
+  explain:
+    - "따옴표 없는 숫자 자리에 `13 --`를 넣어 조건을 지우고, `UNION`과 `sqlite_master`로 옛 표를 찾아냈다."
+    - "로그 조각에서 괄호가 든 문장을 읽고, 괄호까지 닫는 입력으로 아이디 없이 경리 자리에 앉았다."
+    - "예/아니오만 하는 창구에서 금고 번호를 한 자리씩 캐냈다. 셋 다 매개변수화 쿼리였다면 막혔을 일이다."
+cards:
+  - id: sql-recap
+    title: SQL 점검 순서
+    command: "' UNION SELECT … --"
+    figure:
+      - { text: "'", label: "깨지나" }
+      - { text: "--", label: "조건 지우기" }
+      - { text: "UNION", label: "옆 표 읽기" }
+      - { text: "LIKE '4%", label: "예/아니오" }
+      - { text: "?", label: "막는 법", accent: true }
+    body: |
+      어디에 끼워지는지 알아내고, 닫고, 붙이고, 나머지를 버린다. 고칠 때는 값을 `?`로 넘긴다.
+      **허락받은 서버에서만.** 의뢰서 없는 점검은 침입이다.

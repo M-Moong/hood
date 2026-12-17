@@ -11,7 +11,10 @@
     const n = { new: 0, half: 3, mid: 7 }[s];
     const done = [...a, ...D.tracks[1].missions];
     const web = D.tracks[2].missions.filter((m) => s !== "web" || !m.placement);
-    const l = s === "all" || s === "web" ? [...done, ...web] : a.slice(0, n);
+    const sql = D.tracks[3].missions.filter((m) => s !== "sql" || !m.placement);
+    const l =
+      { web: [...done, ...web], sql: [...done, ...D.tracks[2].missions, ...sql] }[s] ??
+      (s === "all" ? [...done, ...web, ...sql] : a.slice(0, n));
     return l.map((m, i) => ({
       missionId: m.id,
       at: Date.now() - 864e5 * (9 - i),

@@ -1,0 +1,113 @@
+title: 골라 묻기
+order: 2
+minutes: 5
+briefing: |
+  표를 통째로 읽는 건 도둑도 안 한다. club.db의 members 표에서 골라 와라.
+  조건은 `WHERE` 뒤에 적는다. `sqlite3 club.db "SELECT * FROM members WHERE city = 'seoul'"`
+  글자 값은 작은따옴표 안에, 숫자는 그냥 적는다.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+  - path: /home/rookie/club.db
+    content: |
+      SQLite format 3
+      (cat으로 읽는 파일이 아니다. sqlite3 club.db "SELECT ..." 로 물어봐라.)
+sqlite:
+  file: /home/rookie/club.db
+  tables:
+    - name: members
+      columns: [nick, city, point]
+      rows:
+        - [minji, seoul, "800"]
+        - [jun, busan, "2400"]
+        - [sora, seoul, "3100"]
+        - [doha, daegu, "1500"]
+        - [bomi, busan, "450"]
+        - [taeo, seoul, "120"]
+goals:
+  - id: seoul
+    text: "seoul에 사는 회원의 줄만 (모든 열) ~/seoul.txt에 저장하기"
+    check:
+      type: file_text
+      path: /home/rookie/seoul.txt
+      equals: |
+        nick|city|point
+        minji|seoul|800
+        sora|seoul|3100
+        taeo|seoul|120
+    hint:
+      direction: "`FROM 표` 뒤에 `WHERE 열 = 값`을 붙이면 맞는 줄만 온다. 글자 값에는 작은따옴표."
+      command: "`SELECT * FROM members WHERE city = '...'`를 sqlite3에 큰따옴표로 감싸 넘긴다."
+      answer:
+        - sqlite3 club.db "SELECT * FROM members WHERE city = 'seoul'" > ~/seoul.txt
+  - id: rich
+    text: "point가 2000보다 큰 회원의 nick만 ~/rich.txt에 저장하기"
+    check:
+      type: file_text
+      path: /home/rookie/rich.txt
+      equals: |
+        nick
+        jun
+        sora
+    hint:
+      direction: "같다는 `=`, 크다는 `>`, 작다는 `<`다. 숫자에는 따옴표가 필요 없다. 문장 안의 `>`는 큰따옴표가 지켜 준다."
+      command: "`SELECT nick FROM members WHERE point > 숫자` 꼴이다."
+      answer:
+        - sqlite3 club.db "SELECT nick FROM members WHERE point > 2000" > ~/rich.txt
+  - id: both
+    text: "busan에 살면서 point가 1000보다 큰 회원의 nick만 ~/target.txt에 저장하기"
+    check:
+      type: file_text
+      path: /home/rookie/target.txt
+      equals: |
+        nick
+        jun
+    hint:
+      direction: "조건 두 개를 **둘 다** 지키라는 말은 `AND`, **둘 중 하나**면 된다는 말은 `OR`다."
+      command: "`WHERE 조건 AND 조건` 꼴이다."
+      answer:
+        - sqlite3 club.db "SELECT nick FROM members WHERE city = 'busan' AND point > 1000" > ~/target.txt
+mistakes:
+  - {
+      command: "SELECT",
+      line: '또 터미널에 대고 말했군. `sqlite3 club.db "SELECT ..."` 안에 담아라.',
+    }
+  - {
+      command: "grep",
+      line: "grep으로 낚으면 point가 2000보다 큰지는 영영 모른다. 조건은 `WHERE`에 적어라.",
+    }
+nudge: "여섯 줄짜리 표에서 길을 잃었나? 힌트를 열어라."
+success:
+  line: "…원하는 줄만 정확히 뽑았군. 조건을 쓸 줄 아는 손은 위험하다. 마음에 든다."
+  assisted: "조건까지 대신 써 줬다. `WHERE` 뒤는 '이런 줄만'이라고 읽어라."
+  explain:
+    - "`WHERE` 뒤의 조건이 **참인 줄만** 돌아온다. DB는 줄마다 조건을 물어본다."
+    - "글자 값은 `'seoul'`처럼 작은따옴표 안에, 숫자는 `2000`처럼 그냥 적었다."
+    - "`AND`는 둘 다, `OR`는 둘 중 하나. 이 `OR`를 잘 기억해 둬라. 뒤에서 문을 연다."
+cards:
+  - id: sql-where
+    title: "골라 묻기"
+    command: "WHERE city = 'seoul'"
+    figure:
+      - { text: "WHERE", label: "이런 줄만" }
+      - { text: "city", label: "이 열이" }
+      - { text: "=", label: "같은" }
+      - { text: "'seoul'", label: "이 글자와", accent: true }
+    body: |
+      글자 값은 작은따옴표 안에, 숫자는 따옴표 없이. 크기는 `>` `<` `>=` `<=`로 견준다.
+    more: sql-where
+  - id: sql-and-or
+    title: "AND와 OR"
+    command: "a AND b, a OR b"
+    figure:
+      - { text: "참 AND 거짓", label: "거짓" }
+      - { text: "참 OR 거짓", label: "참" }
+      - { text: "거짓 OR 1=1", label: "언제나 참", accent: true }
+    body: |
+      `AND`는 둘 다 참이어야, `OR`는 하나만 참이어도 그 줄이 나온다.
+      `1=1`처럼 언제나 참인 조건을 `OR`로 붙이면 **모든 줄**이 나온다.

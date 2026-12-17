@@ -71,20 +71,44 @@ fn where_and_or_literals_comments() {
 }
 
 #[test]
+fn union_like_and_ordering() {
+    let q = |sql: &str| names(sql, &[]).unwrap();
+    assert_eq!(
+        q("SELECT username FROM users WHERE username LIKE 'A%'"),
+        ["admin", "alice"]
+    );
+    assert_eq!(
+        q("SELECT username FROM users WHERE username LIKE 'al_ce'"),
+        ["alice"]
+    );
+    assert_eq!(
+        q("SELECT username FROM users WHERE id >= 2 AND id < 3"),
+        ["alice"]
+    );
+    assert_eq!(
+        q("SELECT username FROM users WHERE 10 > 9 AND id <= 1 UNION SELECT 'x'"),
+        ["admin", "x"]
+    );
+    // UNION은 겹치는 줄을 한 번만 돌려준다.
+    assert_eq!(
+        q("SELECT username FROM users WHERE id = 1 UNION SELECT 'admin'"),
+        ["admin"]
+    );
+    let e = names("SELECT username FROM users UNION SELECT 1, 2", &[]).unwrap_err();
+    assert!(e.contains("앞 1개, 뒤 2개"), "{e}");
+    let found = Select::parse("SELECT name FROM sqlite_master WHERE sql LIKE '%password%'")
+        .and_then(|s| s.run(&users(), &[]))
+        .unwrap();
+    assert_eq!(found.rows, [["users"]]);
+}
+
+#[test]
 fn out_of_scope_sql_is_refused_in_korean() {
     for (sql, hint) in [
-        (
-            "SELECT * FROM users UNION SELECT * FROM users",
-            "다루지 않는",
-        ),
         ("DROP TABLE users", "다루지 않는"),
         ("SELECT * FROM users; DROP TABLE users", "한 문장"),
         (
             "SELECT * FROM users WHERE id = 1 ORDER BY id",
-            "다루지 않는",
-        ),
-        (
-            "SELECT * FROM users WHERE username LIKE 'a%'",
             "다루지 않는",
         ),
         ("SELECT * FROM users WHERE username = 'a' /* x */", "주석"),
@@ -92,7 +116,7 @@ fn out_of_scope_sql_is_refused_in_korean() {
         ("SELECT * FROM users WHERE username = 'a", "닫히지"),
         ("SELECT * FROM users WHERE 1", "비교 연산자"),
         ("SELECT FROM users", "열 이름"),
-        ("SELECT * FROM users WHERE id > 1", "기호"),
+        ("SELECT * FROM users WHERE id ! 1", "`!=`"),
         ("SELECT * FROM nobody", "표가 없어요"),
         ("SELECT secret FROM users", "열이 없어요"),
         ("SELECT * FROM users WHERE nope = 'a'", "열이 없어요"),
@@ -145,6 +169,7 @@ pub(crate) fn lab() -> LabDef {
     };
     LabDef {
         http: Vec::new(),
+        sqlite: None,
         id: "w".into(),
         title: "T".into(),
         summary: "s".into(),

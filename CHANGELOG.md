@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- CHAPTER 04 SQL: 앱 안의 가짜 DB와 가짜 웹 서버에서 SELECT·WHERE부터 SQL 인젝션(로그인 우회, UNION, 블라인드)과 매개변수화 쿼리까지 익히는 STAGE 01~07과 보스 SQHOOD.
 - CHAPTER 03 Web: 앱 안의 가짜 웹 서버에 `curl`로 요청을 보내며 상태 코드, 헤더, 숨겨진 경로, 폼, 쿠키, 서버 뒤의 DB를 익히는 STAGE 01~07과 보스 WEBHOOD.
 - Homebrew(`brew install --cask m-moong/hood/hood`)와 winget(`winget install M-Moong.Hood`, 첫 등록 승인 뒤)으로 설치할 수 있다.
 

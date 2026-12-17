@@ -13,6 +13,7 @@ const bossIcons: Record<string, string> = {
   terminal: "/hoodinal.svg",
   logs: "/hoodlog.svg",
   web: "/webhood.svg",
+  sqli: "/sqhood.svg",
 };
 /** 문이 거의 열렸을 때(`.door-leaf` 0.6초 중) 잠긴 모습이 열린 모습으로 넘어가기 시작한다. */
 const REVEAL_MS = 400;

@@ -128,6 +128,9 @@ pub struct LabDef {
     /// 흉내 낸 웹 서버의 응답표. 있으면 터미널에서 `curl`을 쓸 수 있다.
     #[serde(default)]
     pub http: Vec<crate::http::RouteDef>,
+    /// 있으면 터미널에서 `sqlite3`를 쓸 수 있다.
+    #[serde(default)]
+    pub sqlite: Option<crate::sqlite::SqliteDef>,
 }
 
 pub(crate) fn parse_mode(s: &str) -> Option<u16> {
@@ -331,6 +334,9 @@ impl LabDef {
         }
         abs(&self.cwd)?;
         crate::http::validate(&self.http)?;
+        if let Some(db) = &self.sqlite {
+            abs(&db.file)?;
+        }
         self.goals.iter().try_for_each(|g| g.check.validate())?;
         let mut uids = HashSet::new();
         let mut names = HashSet::new();

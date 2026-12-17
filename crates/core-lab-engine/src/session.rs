@@ -33,6 +33,7 @@ pub struct Session {
     hints: Vec<String>,
     hints_shown: usize,
     pub(crate) http: Vec<crate::http::RouteDef>,
+    pub(crate) sqlite: Option<crate::sqlite::SqliteDef>,
 }
 
 impl Session {
@@ -61,6 +62,7 @@ impl Session {
             hints: def.hints.clone(),
             hints_shown: 0,
             http: def.http.clone(),
+            sqlite: def.sqlite.clone(),
         })
     }
 

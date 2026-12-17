@@ -491,9 +491,21 @@ impl Session {
                 clear: true,
                 ..CmdOut::default()
             },
-            "help" if self.http.is_empty() => CmdOut::ok(HELP.to_string()),
-            "help" => CmdOut::ok(format!("{HELP}{}", crate::http::HELP)),
+            "help" => {
+                let curl = if self.http.is_empty() {
+                    ""
+                } else {
+                    crate::http::HELP
+                };
+                let sqlite = if self.sqlite.is_some() {
+                    crate::sqlite::HELP
+                } else {
+                    ""
+                };
+                CmdOut::ok(format!("{HELP}{curl}{sqlite}"))
+            }
             "curl" if !self.http.is_empty() => self.cmd_curl(args),
+            "sqlite3" if self.sqlite.is_some() => self.cmd_sqlite3(args),
             "history" => CmdOut::ok(
                 self.history
                     .iter()

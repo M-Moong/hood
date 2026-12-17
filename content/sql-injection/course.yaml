@@ -1,3 +1,3 @@
-title: "SQL 인젝션 개념"
-description: "데이터베이스와 SQL 기초부터, 입력이 쿼리를 바꾸는 원리와 막는 방법까지. 마지막에 가짜 로그인 서버 실습으로 이어집니다."
+title: "SQL 인젝션"
+description: "SELECT와 WHERE부터, 입력이 명령이 되는 순간과 로그인 우회·UNION·블라인드, 그리고 매개변수화 쿼리로 막는 법까지."
 order: 4

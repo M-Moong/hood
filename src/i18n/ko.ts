@@ -50,7 +50,10 @@ export const ko = {
     clear: "CLEAR",
     challenge: "도전",
     /** 챕터 id별 보스 이름. 정해지지 않은 챕터는 비워 둔다. */
-    boss: { terminal: "HOODINAL", logs: "HOODLOG", web: "WEBHOOD" } as Record<string, string>,
+    boss: { terminal: "HOODINAL", logs: "HOODLOG", web: "WEBHOOD", sqli: "SQHOOD" } as Record<
+      string,
+      string
+    >,
   },
   codex: {
     count: (total: number, owned: number) => `${owned}/${total} 수집`,
@@ -172,6 +175,15 @@ export const ko = {
       ["curl -i / -I 주소", "상태 코드·응답 헤더 보기"],
       ["curl -v 주소", "보낸 요청까지 보기"],
       ["curl -H '이름: 값'", "요청 헤더 바꾸기"],
+      ["curl -d '이름=값'", "폼 값을 POST로 보내기"],
+      ["curl -b '이름=값'", "쿠키 붙이기"],
+    ],
+    /** SQL 챕터 미션에만 있는 명령. 미션에 따라 sqlite3나 curl 중 하나를 쓴다. */
+    sqlCommandHelp: [
+      ["sqlite3 파일 .tables", "표 이름 보기"],
+      ['sqlite3 파일 "SELECT …"', "DB에 묻기"],
+      ["curl 주소", "페이지 받기"],
+      ["curl -i 주소", "상태 코드·응답 헤더 보기"],
       ["curl -d '이름=값'", "폼 값을 POST로 보내기"],
       ["curl -b '이름=값'", "쿠키 붙이기"],
     ],

@@ -151,7 +151,7 @@ describe("개념 도감", () => {
     await progress(terminal.slice(0, 5));
     await expect($("aside article > h2")).toHaveText("권한 10글자 읽기");
     await expect($("aside").$("a=STAGE 05 다시 풀기")).toBeExisting();
-    await expect($$("div=STAGE 06을 깨면 열림")).toBeElementsArrayOfSize(3);
+    await expect($$("div=STAGE 06을 깨면 열림")).toBeElementsArrayOfSize(4);
     await expect($$("div=STAGE 06에서 함께 열림")).toBeElementsArrayOfSize(2);
     await shot("codex-partial");
     const first = (await $$("main section button").getElements())[0]!;

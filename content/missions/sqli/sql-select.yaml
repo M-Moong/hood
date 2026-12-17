@@ -1,0 +1,109 @@
+title: 표에 묻기
+order: 1
+minutes: 5
+briefing: |
+  후훗, 털려면 먼저 물을 줄 알아야지, 애송이. 홈에 이 가게의 DB 파일 shop.db가 있다.
+  어떤 표가 있는지 `sqlite3 shop.db .tables`로 보고, `sqlite3 shop.db "SELECT * FROM menu"`라고 물어봐라.
+  SQL 문장은 통째로 큰따옴표 안에 넣는다.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+  - path: /home/rookie/shop.db
+    content: |
+      SQLite format 3
+      (cat으로 읽는 파일이 아니다. sqlite3 shop.db "SELECT ..." 로 물어봐라.)
+sqlite:
+  file: /home/rookie/shop.db
+  tables:
+    - name: menu
+      columns: [name, price, stock]
+      rows:
+        - [latte, "5000", "12"]
+        - [mocha, "5500", "3"]
+        - [espresso, "3500", "20"]
+        - [lemonade, "4500", "0"]
+    - name: staff
+      columns: [name, job]
+      rows:
+        - [hoodman, owner]
+        - [minji, barista]
+goals:
+  - id: tables
+    text: "shop.db 안에 어떤 표가 있는지 보기"
+    check: { type: ran, command: sqlite3, arg: .tables }
+    hint:
+      direction: "DB는 표의 묶음이다. 안을 뒤지기 전에 표의 이름부터 물어라."
+      command: "`sqlite3 파일 .tables` 꼴이다. 파일은 shop.db다."
+      answer: ["sqlite3 shop.db .tables"]
+  - id: all
+    text: "menu 표의 모든 칸, 모든 줄을 ~/menu.txt에 저장하기"
+    check:
+      type: file_text
+      path: /home/rookie/menu.txt
+      equals: |
+        name|price|stock
+        latte|5000|12
+        mocha|5500|3
+        espresso|3500|20
+        lemonade|4500|0
+    hint:
+      direction: "`SELECT`는 '달라', `FROM`은 '어느 표에서'다. 모든 칸은 `*` 한 글자로 부른다."
+      command: '`sqlite3 shop.db "SELECT * FROM 표" > 파일` 꼴이다.'
+      answer:
+        - sqlite3 shop.db "SELECT * FROM menu" > ~/menu.txt
+  - id: price
+    text: "menu 표에서 name과 price 두 칸만 ~/price.txt에 저장하기"
+    check:
+      type: file_text
+      path: /home/rookie/price.txt
+      equals: |
+        name|price
+        latte|5000
+        mocha|5500
+        espresso|3500
+        lemonade|4500
+    hint:
+      direction: "`*` 자리에 원하는 칸의 이름을 직접 적으면 그 칸만 온다. 둘 이상은 쉼표로 잇는다."
+      command: "`SELECT 칸, 칸 FROM 표`를 sqlite3에 넘기고 `>`로 저장한다."
+      answer:
+        - sqlite3 shop.db "SELECT name, price FROM menu" > ~/price.txt
+mistakes:
+  - {
+      command: "SELECT",
+      line: '그건 DB에 할 말이지 터미널에 할 말이 아니다. `sqlite3 shop.db "SELECT ..."` 안에 담아라.',
+    }
+  - {
+      command: "select",
+      line: '그건 DB에 할 말이지 터미널에 할 말이 아니다. `sqlite3 shop.db "SELECT ..."` 안에 담아라.',
+    }
+  - {
+      command: "cat",
+      arg: "shop.db",
+      line: "DB 파일은 읽는 게 아니라 묻는 거다. `sqlite3 shop.db .tables`부터.",
+    }
+nudge: "표 앞에서 기도하는 건가? 막혔으면 힌트를 열어라."
+success:
+  line: "…SELECT 한 줄로 가게 장부를 읽었군. 그래, 그게 SQL이다, 애송이."
+  assisted: "문장을 통째로 받아먹었군. `SELECT 무엇을 FROM 어디서`, 이 순서만 외워 둬라."
+  explain:
+    - "DB는 정보를 **표**에 담는다. 가로 한 줄이 한 건, 세로 한 칸(열)이 한 항목이다."
+    - "`SELECT 열 FROM 표`는 그 표에서 그 열을 달라는 문장이다. `*`는 모든 열."
+    - '`sqlite3 파일 "문장"`으로 물었고, 대답도 글자라서 `>`로 파일에 담겼다.'
+cards:
+  - id: sql-select
+    title: "표에 묻기"
+    command: "SELECT * FROM menu"
+    figure:
+      - { text: "SELECT", label: "달라" }
+      - { text: "*", label: "모든 열을", accent: true }
+      - { text: "FROM", label: "어디서" }
+      - { text: "menu", label: "이 표에서" }
+    body: |
+      `*` 대신 `name, price`처럼 적으면 그 열만 온다.
+      표 이름을 모르면 `sqlite3 shop.db .tables`.
+    more: sql-select

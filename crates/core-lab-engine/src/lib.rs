@@ -10,6 +10,7 @@ mod parse;
 mod session;
 mod sql;
 mod sqli;
+mod sqlite;
 mod vfs;
 
 pub use def::{Check, FileDef, GoalDef, GroupDef, LabDef, LabError, UserDef};
@@ -19,6 +20,7 @@ pub use lab::LabSession;
 pub use session::{Output, Session};
 pub use sql::{Rows, Select, SqlError, Table};
 pub use sqli::{EVENTS, Exchange, TableDef, WebAction, WebDef, WebReply, WebSession};
+pub use sqlite::SqliteDef;
 
 /// 세션 하나가 쓸 수 있는 자원의 상한.
 #[derive(Debug, Clone, Copy)]

@@ -165,9 +165,11 @@ impl Session {
                 return Completion::default();
             }
             let curl = (!self.http.is_empty()).then_some(&"curl");
+            let sqlite = self.sqlite.is_some().then_some(&"sqlite3");
             COMMANDS
                 .iter()
                 .chain(curl)
+                .chain(sqlite)
                 .map(|c| (c.to_string(), false))
                 .collect()
         } else {

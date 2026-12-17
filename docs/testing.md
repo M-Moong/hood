@@ -37,6 +37,6 @@ pnpm ui   # http://localhost:1430 (사용 중이면 다음 포트, 터미널에 
 
 브라우저에서 실제 `content/`와 흉내 낸 Tauri 명령(`scripts/ui/mock.js`)으로 화면을 띄운다. dev 서버에서만 끼워 넣으므로 배포 번들에는 들어가지 않는다.
 
-- 상태는 localStorage로 바꾸고 새로 고친다: `scn`=new|half|mid|web|all, `view`=cards|path, `zoom`, `intro`=0, `resumed`=1, `upd`=<버전>.
+- 상태는 localStorage로 바꾸고 새로 고친다: `scn`=new|half|mid|web|sql|all, `view`=cards|path, `zoom`, `intro`=0, `resumed`=1, `upd`=<버전>.
 - 미션 터미널에 `ok`를 치면 목표가 하나씩 달성된다. 보스는 목표 수만큼 치고 "확인".
 - 명령 처리와 출력은 가짜다. 실제 동작은 `pnpm e2e`나 `pnpm tauri dev`로 본다. `src/lib/api.ts`가 바뀌면 mock도 맞춘다.

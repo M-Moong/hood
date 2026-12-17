@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5c5f"/><stop offset=".55" stop-color="#e5383b"/><stop offset="1" stop-color="#a3161f"/></linearGradient>
+<clipPath id="tile"><rect width="128" height="128" rx="28"/></clipPath>
+<path id="body" d="M64 8C86 18 106 40 106 68C106 80 103 90 100 96Q116 106 120 132H8Q12 106 28 96C25 90 22 80 22 68C22 40 42 18 64 8Z"/>
+</defs>
+<g clip-path="url(#tile)">
+<rect width="128" height="128" fill="url(#bg)"/>
+<g fill="none" stroke="#ffe3e4" stroke-width="6" stroke-linejoin="round"><use href="#body"/></g>
+<use href="#body" fill="#1c1824"/>
+<path d="M64 29C81 36 92 51 92 70C92 89 79 100 64 100C49 100 36 89 36 70C36 51 47 36 64 29Z" fill="#060508"/>
+<g fill="none" stroke="#ffe3e4" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" opacity=".55"><rect x="43" y="51" width="42" height="36" rx="5"/><path d="M57 51V87 M71 51V87 M43 63H85 M43 75H85"/></g>
+<g filter="url(#glow)" fill="#ff4d4f"><rect x="45.5" y="64.5" width="10" height="9" rx="2.5"/><rect x="72.5" y="64.5" width="10" height="9" rx="2.5"/></g>
+<path d="M55 90L58 99L61 91 M73 90L70 99L67 91" fill="none" stroke="#ffe3e4" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+<g stroke="#ffe3e4" stroke-width="4" stroke-linejoin="round" fill="#1c1824"><path d="M51 109V123C51 131 77 131 77 123V109"/><ellipse cx="64" cy="109" rx="13" ry="5"/></g>
+<path d="M51 117C51 124 77 124 77 117" fill="none" stroke="#ffe3e4" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" opacity=".45"/>
+</g>
+</svg>

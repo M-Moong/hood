@@ -590,6 +590,7 @@ function MissionView({ missionId }: { missionId: string }) {
                   <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 px-4 pb-3 text-[0.875rem]">
                     {[
                       ...(track?.id === "web" ? ko.mission.webCommandHelp : []),
+                      ...(track?.id === "sqli" ? ko.mission.sqlCommandHelp : []),
                       ...ko.mission.commandHelp,
                     ].map(([cmd, desc]) => (
                       <Fragment key={cmd}>

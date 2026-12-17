@@ -2,7 +2,85 @@
 use crate::cmds::{CmdOut, unsupported_opt};
 use crate::def::LabError;
 use crate::session::Session;
+use crate::sql::{Select, Table};
 use serde::Deserialize;
+
+/// DB에 묻는 응답. 줄이 나오면 응답의 `body`(`{rows}` 자리에 결과, 비어 있으면 결과만)를, 없으면 `empty`를 준다.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SqlRoute {
+    /// `{이름}` 자리에 주소나 폼의 `이름=값`이 들어간다.
+    pub query: String,
+    pub tables: Vec<Table>,
+    pub empty: String,
+    /// 줄이 없을 때의 상태 코드. 없으면 응답의 `status`.
+    pub empty_status: Option<u16>,
+    /// 참이면 `'{이름}'` 자리를 `?`로 두고 값을 따로 묶는다(매개변수화 쿼리).
+    #[serde(default)]
+    pub bind: bool,
+    /// 참이면 질문을 `X-Debug-Query` 헤더로, 오류 이유를 본문으로 흘린다.
+    #[serde(default)]
+    pub debug: bool,
+}
+
+/// 틀의 `{이름}` 자리를 값으로 채운 문장과, 묶을 값. 값 속의 `{…}`는 다시 채우지 않는다.
+fn fill(route: &SqlRoute, inputs: &[(&str, &str)]) -> (String, Vec<String>) {
+    let (mut sql, mut values) = (String::new(), Vec::new());
+    let mut rest = route.query.as_str();
+    while let Some((before, after)) = rest.split_once('{') {
+        let Some((name, tail)) = after.split_once('}') else {
+            break;
+        };
+        let value = inputs.iter().find(|p| p.0 == name).map_or("", |p| p.1);
+        match before.strip_suffix('\'').zip(tail.strip_prefix('\'')) {
+            Some((before, tail)) if route.bind => {
+                sql.push_str(before);
+                sql.push('?');
+                values.push(value.to_string());
+                rest = tail;
+            }
+            _ => {
+                sql.push_str(before);
+                sql.push_str(value);
+                rest = tail;
+            }
+        }
+    }
+    sql.push_str(rest);
+    (sql, values)
+}
+
+impl SqlRoute {
+    /// (상태 코드, 덧붙일 헤더, 본문).
+    fn answer(&self, r: &RouteDef, inputs: &[(&str, &str)]) -> (u16, Vec<String>, String) {
+        let (sql, values) = fill(self, inputs);
+        let mut headers = r.headers.clone();
+        if self.debug {
+            headers.push(format!("X-Debug-Query: {sql}"));
+            if self.bind {
+                headers.push(format!("X-Debug-Values: {}", values.join(" | ")));
+            }
+        }
+        match Select::parse(&sql).and_then(|s| s.run(&self.tables, &values)) {
+            Err(e) if self.debug => (500, headers, format!("SQL 오류: {}\n", e.0)),
+            Err(_) => (500, headers, "Internal Server Error\n".into()),
+            Ok(found) if found.rows.is_empty() => (
+                self.empty_status.unwrap_or(r.status),
+                headers,
+                self.empty.clone(),
+            ),
+            Ok(found) => {
+                let rows: Vec<String> = found.rows.iter().map(|row| row.join(" | ")).collect();
+                let rows = rows.join("\n");
+                let body = match r.body.as_str() {
+                    "" => rows,
+                    b => b.replace("{rows}", &rows),
+                };
+                (r.status, headers, body)
+            }
+        }
+    }
+}
 
 /// 요청 하나에 대한 응답. 위에서부터 처음 맞는 것을 쓴다.
 #[derive(Debug, Clone, Deserialize)]
@@ -21,6 +99,8 @@ pub struct RouteDef {
     pub headers: Vec<String>,
     #[serde(default)]
     pub body: String,
+    /// 있으면 응답을 DB에 물어서 만든다 (SQL 트랙).
+    pub sql: Option<SqlRoute>,
 }
 
 pub(crate) const HELP: &str = "
@@ -85,7 +165,22 @@ pub(crate) fn validate(routes: &[RouteDef]) -> Result<(), LabError> {
                 matches!(m, "GET" | "POST") && !target(url).host.is_empty()
             }) && (100..600).contains(&r.status)
                 && r.need.iter().chain(&r.headers).all(|h| header(h).is_some())
-                && r.form.iter().all(|f| f.contains('='));
+                && r.form.iter().all(|f| f.contains('='))
+                && r.sql.as_ref().is_none_or(|q| {
+                    // 평범한 값을 넣었을 때 해석되고 실행되는 질문이어야 한다.
+                    let (sql, values) = fill(q, &[]);
+                    let sql = if q.bind {
+                        sql
+                    } else {
+                        fill(q, &plain(&q.query)).0
+                    };
+                    q.tables
+                        .iter()
+                        .all(|t| t.rows.iter().all(|row| row.len() == t.columns.len()))
+                        && Select::parse(&sql)
+                            .and_then(|s| s.run(&q.tables, &values))
+                            .is_ok()
+                });
         if !ok {
             return Err(LabError(format!(
                 "http 응답 정의가 올바르지 않습니다: {:?}",
@@ -94,6 +189,15 @@ pub(crate) fn validate(routes: &[RouteDef]) -> Result<(), LabError> {
         }
     }
     Ok(())
+}
+
+/// 틀에 나오는 모든 `{이름}`에 `1`을 준다. 정의 검증용.
+fn plain(query: &str) -> Vec<(&str, &str)> {
+    query
+        .split('{')
+        .skip(1)
+        .filter_map(|s| Some((s.split_once('}')?.0, "1")))
+        .collect()
 }
 
 fn reason(status: u16) -> &'static str {
@@ -259,21 +363,32 @@ impl Session {
                     .all(|f| pairs(&body, '&').contains(&f.as_str()))
         });
         let (status, headers, page) = match matched {
-            Some(r) => (r.status, r.headers.as_slice(), r.body.as_str()),
-            None => (404, [].as_slice(), "Not Found\n"),
+            Some(r) => match &r.sql {
+                // 실습에서는 따옴표와 빈칸을 그대로 쓰도록 퍼센트 인코딩을 풀지 않는다.
+                Some(q) => {
+                    let inputs: Vec<(&str, &str)> = [t.query.unwrap_or(""), body.as_str()]
+                        .into_iter()
+                        .flat_map(|s| s.split('&'))
+                        .filter_map(|p| p.split_once('='))
+                        .collect();
+                    q.answer(r, &inputs)
+                }
+                None => (r.status, r.headers.clone(), r.body.clone()),
+            },
+            None => (404, Vec::new(), "Not Found\n".into()),
         };
 
         let status_line = format!("HTTP/1.1 {status} {}", reason(status));
         let mut out = String::new();
         if req.include || req.head {
             out.push_str(&format!("{status_line}\n"));
-            for h in headers {
+            for h in &headers {
                 out.push_str(&format!("{h}\n"));
             }
             out.push('\n');
         }
         if method != "HEAD" {
-            out.push_str(page);
+            out.push_str(&page);
             if !page.is_empty() && !page.ends_with('\n') {
                 out.push('\n');
             }
@@ -290,7 +405,7 @@ impl Session {
                 err.push_str(&format!("> {body}\n>\n"));
             }
             err.push_str(&format!("< {status_line}\n"));
-            for h in headers {
+            for h in &headers {
                 err.push_str(&format!("< {h}\n"));
             }
             err.push_str("<\n");
@@ -318,6 +433,7 @@ mod tests {
             status,
             headers: vec!["Server: t".into()],
             body: body.into(),
+            sql: None,
         };
         let mut def: LabDef = crate::tests::lab();
         def.http = vec![
@@ -399,6 +515,54 @@ mod tests {
     }
 
     #[test]
+    fn sql_routes_splice_input_unless_bound() {
+        let route = |on: &str, bind: bool| RouteDef {
+            on: on.into(),
+            need: vec![],
+            form: vec![],
+            status: 200,
+            headers: vec![],
+            body: String::new(),
+            sql: Some(SqlRoute {
+                query: "SELECT name FROM menu WHERE name = '{q}'".into(),
+                tables: vec![Table {
+                    name: "menu".into(),
+                    columns: vec!["name".into()],
+                    rows: vec![vec!["latte".into()], vec!["mocha".into()]],
+                }],
+                empty: "none".into(),
+                empty_status: Some(404),
+                bind,
+                debug: true,
+            }),
+        };
+        let mut def: LabDef = crate::tests::lab();
+        def.http = vec![route("GET t.lab/v1", false), route("POST t.lab/v2", true)];
+        let mut s = Session::new(&def, Limits::default()).unwrap();
+        for (line, want) in [
+            (r#"curl "t.lab/v1?q=latte""#, "latte\n"),
+            (r#"curl "t.lab/v1?q=tea""#, "none\n"),
+            (r#"curl "t.lab/v1?q=' OR 1=1 --""#, "latte\nmocha\n"),
+            (
+                r#"curl "t.lab/v1?q='""#,
+                "SQL 오류: 문법 오류: 문자열의 따옴표(')가 닫히지 않았어요.\n",
+            ),
+            (r#"curl -d "q=' OR 1=1 --" t.lab/v2"#, "none\n"),
+            (r#"curl -d "q=mocha" t.lab/v2"#, "mocha\n"),
+        ] {
+            assert_eq!(s.run(line).text, want, "{line}");
+        }
+        let head = s.run(r#"curl -i -d "q=a' --" t.lab/v2"#).text;
+        assert_eq!(
+            head,
+            "HTTP/1.1 404 Not Found\nX-Debug-Query: SELECT name FROM menu WHERE name = ?\nX-Debug-Values: a' --\n\nnone\n"
+        );
+        let mut broken = route("GET t.lab/", false);
+        broken.sql.as_mut().unwrap().query = "SELECT name FROM nowhere".into();
+        assert!(validate(&[broken]).is_err());
+    }
+
+    #[test]
     fn missions_without_a_server_have_no_curl() {
         let mut s = Session::new(&crate::tests::lab(), Limits::default()).unwrap();
         let r = s.run("curl t.lab");
@@ -421,6 +585,7 @@ mod tests {
                 status: 200,
                 headers: vec![],
                 body: String::new(),
+                sql: None,
             };
             f(&mut r);
             validate(&[r]).is_err()
