@@ -1,14 +1,84 @@
 // UI 문자열 리소스(한국어). 명령어·도구 이름은 원문 유지.
 const mod = /Mac/.test(navigator.userAgent) ? "Cmd" : "Ctrl";
 
+type Rows = [command: string, meaning: string][];
+/** 실습 터미널 명령: 챕터 id → 용도 → [명령, 뜻]. 미션 화면과 홈이 함께 쓴다. */
+const commands: Record<"terminal" | "logs" | "web" | "sqli", Record<string, Rows>> = {
+  terminal: {
+    "길 찾기": [
+      ["pwd", "지금 있는 폴더"],
+      ["ls [-l -a]", "파일 목록"],
+      ["cd 폴더", "폴더 이동"],
+    ],
+    "파일 다루기": [
+      ["cat 파일", "파일 내용 보기"],
+      ["echo 글자", "글자 출력"],
+      ["mkdir [-p] 폴더", "폴더 만들기"],
+      ["rmdir 폴더", "빈 폴더 지우기"],
+      ["touch 파일", "빈 파일 만들기"],
+      ["mv 원본 대상", "옮기기·이름 바꾸기"],
+      ["cp [-r] 원본 대상", "복사"],
+      ["rm [-r] 대상", "삭제(되돌릴 수 없음)"],
+    ],
+    "권한과 나": [
+      ["chmod 모드 파일", "권한 바꾸기"],
+      ["whoami, id", "나는 누구인가"],
+    ],
+    "잇기와 도움": [
+      ["history, clear, help", "기록·화면 지우기·도움말"],
+      ["a | b", "a의 출력을 b에 넘기기"],
+      ["> 파일, >> 파일", "저장, 이어 쓰기"],
+      ["*, ?", "여러 파일 이름 한 번에"],
+      ["a && b, a ; b", "이어서 실행(&&는 성공할 때만)"],
+    ],
+  },
+  logs: {
+    찾기: [
+      ["grep [-i -v -n] 글자 파일", "글자가 든 줄 찾기"],
+      ["head / tail [-n N]", "앞쪽·뒤쪽 줄"],
+    ],
+    "세고 정리하기": [
+      ["wc [-l]", "줄·단어 세기"],
+      ["sort [-r -n -u]", "줄 정렬"],
+      ["uniq [-c]", "이어진 같은 줄 합치기"],
+      ["cut -f 번호 [-d 글자]", "칸 골라내기"],
+    ],
+  },
+  web: {
+    "응답 보기": [
+      ["curl 주소", "페이지 받기"],
+      ["curl -i / -I 주소", "상태 코드·응답 헤더 보기"],
+      ["curl -v 주소", "보낸 요청까지 보기"],
+    ],
+    "요청 바꾸기": [
+      ["curl -H '이름: 값'", "요청 헤더 바꾸기"],
+      ["curl -d '이름=값'", "폼 값을 POST로 보내기"],
+      ["curl -b '이름=값'", "쿠키 붙이기"],
+    ],
+  },
+  sqli: {
+    "DB에 묻기": [
+      ["sqlite3 파일 .tables", "표 이름 보기"],
+      ['sqlite3 파일 "SELECT …"', "DB에 묻기"],
+    ],
+    "웹으로 찔러 보기": [
+      ["curl 주소", "페이지 받기"],
+      ["curl -i 주소", "상태 코드·응답 헤더 보기"],
+      ["curl -d '이름=값'", "폼 값을 POST로 보내기"],
+      ["curl -b '이름=값'", "쿠키 붙이기"],
+    ],
+  },
+};
+
 export const ko = {
   appName: "Hood",
   nav: {
+    home: "홈",
     missions: "미션",
     codex: "개념 도감",
     settings: "설정",
   },
-  navShort: { missions: "미션", codex: "도감", settings: "설정" },
+  navShort: { home: "홈", missions: "미션", codex: "도감", settings: "설정" },
   common: {
     loading: "불러오는 중…",
     loadError: "불러오지 못했습니다.",
@@ -16,6 +86,39 @@ export const ko = {
     minutes: (n: number) => `약 ${n}분`,
   },
   home: {
+    tagline: "터미널에 직접 명령을 치면서 배우는 해킹 입문 실습실.",
+    hoodman: "읽기만 해서 느는 해커는 없다. 와서 쳐 봐라, 애송이.",
+    go: "미션 이어하기",
+    skills: "기르는 능력",
+    /** 챕터 id별 "이걸 끝내면 할 수 있는 것". */
+    abilities: {
+      terminal: [
+        "마우스 없이 폴더를 오가며 파일을 찾는다.",
+        "파일을 만들고, 옮기고, 지운다. 지우기 전엔 두 번 봐라.",
+        "권한을 읽고, 남이 못 열게 잠근다.",
+      ],
+      logs: [
+        "수많은 줄에서 필요한 기록만 골라낸다.",
+        "세고 정렬해서 가장 수상한 주소를 짚는다.",
+        "누가 언제 뚫고 들어왔는지 시간순으로 밝힌다.",
+      ],
+      web: [
+        "요청을 직접 보내고 상태 코드와 헤더를 읽는다.",
+        "화면에 안 보이는 경로를 찾아낸다.",
+        "폼과 쿠키를 바꿔, 서버가 무엇을 믿는지 확인한다.",
+      ],
+      sqli: [
+        "SELECT로 DB에서 원하는 줄을 꺼낸다.",
+        "따옴표 하나로 로그인이 뚫리는 이유를 안다.",
+        "UNION과 참·거짓 질문을 이해하고, 막는 법까지 챙긴다.",
+      ],
+    } as Record<string, string[]>,
+    bossDone: "보스 격파",
+    bossLeft: "보스 미격파",
+    commands: "쓸 수 있는 명령",
+    commandsNote: "Terminal 명령은 모든 챕터에서 쓰고, curl과 sqlite3는 해당 미션에서 열린다.",
+    commandGroups: commands,
+    safety: "모든 실습은 앱 안의 시뮬레이션입니다. 외부 네트워크와 실제 파일에는 접근하지 않아요.",
     resume: "이어하기",
     allDone: "열린 미션을 모두 마쳤어요. 다음 챕터는 준비 중입니다.",
   },
@@ -142,51 +245,12 @@ export const ko = {
     hintPrev: "이전 힌트",
     hintNext: "다음 힌트",
     commandList: "쓸 수 있는 명령",
-    /** 실습 엔진이 지원하는 것만 적는다. */
-    commandHelp: [
-      ["pwd", "지금 있는 폴더"],
-      ["ls [-l -a]", "파일 목록"],
-      ["cd 폴더", "폴더 이동"],
-      ["cat 파일", "파일 내용 보기"],
-      ["echo 글자", "글자 출력"],
-      ["mkdir [-p] 폴더", "폴더 만들기"],
-      ["rmdir 폴더", "빈 폴더 지우기"],
-      ["touch 파일", "빈 파일 만들기"],
-      ["mv 원본 대상", "옮기기·이름 바꾸기"],
-      ["cp [-r] 원본 대상", "복사"],
-      ["rm [-r] 대상", "삭제(되돌릴 수 없음)"],
-      ["chmod 모드 파일", "권한 바꾸기"],
-      ["grep [-i -v -n] 글자 파일", "글자가 든 줄 찾기"],
-      ["head / tail [-n N]", "앞쪽·뒤쪽 줄"],
-      ["wc [-l]", "줄·단어 세기"],
-      ["sort [-r -n -u]", "줄 정렬"],
-      ["uniq [-c]", "이어진 같은 줄 합치기"],
-      ["cut -f 번호 [-d 글자]", "칸 골라내기"],
-      ["whoami, id", "나는 누구인가"],
-      ["history, clear, help", "기록·화면 지우기·도움말"],
-      ["a | b", "a의 출력을 b에 넘기기"],
-      ["> 파일, >> 파일", "저장, 이어 쓰기"],
-      ["*, ?", "여러 파일 이름 한 번에"],
-      ["a && b, a ; b", "이어서 실행(&&는 성공할 때만)"],
-    ],
+    /** 실습 엔진이 지원하는 것만 적는다(commands.test.ts가 엔진과 대조한다). */
+    commandHelp: Object.values(commands.terminal).concat(Object.values(commands.logs)).flat(),
     /** Web 챕터 미션에만 있는 명령. */
-    webCommandHelp: [
-      ["curl 주소", "페이지 받기"],
-      ["curl -i / -I 주소", "상태 코드·응답 헤더 보기"],
-      ["curl -v 주소", "보낸 요청까지 보기"],
-      ["curl -H '이름: 값'", "요청 헤더 바꾸기"],
-      ["curl -d '이름=값'", "폼 값을 POST로 보내기"],
-      ["curl -b '이름=값'", "쿠키 붙이기"],
-    ],
+    webCommandHelp: Object.values(commands.web).flat(),
     /** SQL 챕터 미션에만 있는 명령. 미션에 따라 sqlite3나 curl 중 하나를 쓴다. */
-    sqlCommandHelp: [
-      ["sqlite3 파일 .tables", "표 이름 보기"],
-      ['sqlite3 파일 "SELECT …"', "DB에 묻기"],
-      ["curl 주소", "페이지 받기"],
-      ["curl -i 주소", "상태 코드·응답 헤더 보기"],
-      ["curl -d '이름=값'", "폼 값을 POST로 보내기"],
-      ["curl -b '이름=값'", "쿠키 붙이기"],
-    ],
+    sqlCommandHelp: Object.values(commands.sqli).flat(),
     hintNote: "힌트를 쓰면 '훈수 받음'으로 남아요. 벌점은 없어요.",
     lostFile: "후훗, 원본을 날렸군. 다시하기를 눌러라, 애송이.",
     hintError: "힌트를 불러오지 못했습니다.",

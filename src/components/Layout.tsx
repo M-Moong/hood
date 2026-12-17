@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, Settings, SquareTerminal } from "lucide-react";
+import { BookOpen, House, Settings, SquareTerminal } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 /** short: 레일 아이콘 밑 라벨. label: 제목 바·접근성 이름. */
 type Item = { to: string; label: string; short: string; icon: LucideIcon };
 const items: Item[] = [
+  { to: "/home", label: ko.nav.home, short: ko.navShort.home, icon: House },
   { to: "/missions", label: ko.nav.missions, short: ko.navShort.missions, icon: SquareTerminal },
   { to: "/codex", label: ko.nav.codex, short: ko.navShort.codex, icon: BookOpen },
   { to: "/settings", label: ko.nav.settings, short: ko.navShort.settings, icon: Settings },
