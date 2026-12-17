@@ -24,7 +24,12 @@ fn home_guide_examples_match_the_engine() {
     let mut session = Session::new(&guide.lab, Limits::default()).unwrap();
     for runs in [guide.permission, guide.logs, guide.web, guide.sql] {
         for run in runs {
-            assert_eq!(session.run(&run.command).text, run.output, "{}", run.command);
+            assert_eq!(
+                session.run(&run.command).text,
+                run.output,
+                "{}",
+                run.command
+            );
         }
     }
 }
