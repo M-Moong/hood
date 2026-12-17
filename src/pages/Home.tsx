@@ -1,7 +1,10 @@
 import { ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
+import { Command, mono } from "@/components/Command";
+import { DailyQuiz } from "@/components/DailyQuiz";
 import { Figure } from "@/components/Figure";
 import { ko } from "@/i18n/ko";
+import { rank, useMissions } from "@/lib/missions";
 import { cn } from "@/lib/utils";
 // 예시 명령과 출력. crates/core-content/tests/home_guide.rs가 실습 엔진과 대조한다.
 import guide from "./guide.json";
@@ -10,6 +13,7 @@ const { steps } = ko.home;
 
 /** 랜딩: Hood가 무엇이고, 무엇을 기르고, 어떤 명령을 쓸 수 있는지 한 문서로. */
 export function Home() {
+  const { data } = useMissions();
   return (
     <div className="@container mx-auto grid w-full max-w-[68rem] gap-8 pb-2">
       <div className="flex flex-wrap items-center gap-4">
@@ -18,10 +22,13 @@ export function Home() {
           <h1 className="text-[1.5rem] leading-snug font-semibold">{ko.home.tagline}</h1>
           <p className="mt-1 text-secondary">
             <span className="mr-2 text-[0.75rem] font-semibold text-danger">HoodMan</span>
-            {ko.home.hoodman}
+            {/* 진행도를 읽기 전에는 비워 둔다(처음 사용자 대사가 번쩍이지 않게). */}
+            {data && ko.home.hoodman[rank(data)]}
           </p>
         </div>
       </div>
+
+      <DailyQuiz />
 
       <section aria-labelledby="home-skills">
         <h2 id="home-skills" className="mb-5 text-[1rem] font-semibold">
@@ -82,15 +89,17 @@ function Step({
   n,
   title,
   text,
+  story,
   children,
 }: {
   n: number;
   title: string;
   text: string;
+  story: { year: number; text: string; source: string };
   children: ReactNode;
 }) {
   return (
-    <li className="group relative grid gap-4 pb-12 pl-12 last:pb-2 @3xl:grid-cols-[15rem_minmax(0,1fr)] @3xl:gap-8">
+    <li className="group relative grid gap-4 pb-12 pl-12 last:pb-2 @3xl:grid-cols-[18rem_minmax(0,1fr)] @3xl:gap-8">
       <span
         aria-hidden
         className="absolute top-0 left-0 grid size-8 place-items-center rounded-full border-2 border-accent font-mono font-semibold"
@@ -104,25 +113,19 @@ function Step({
       <div className="break-keep">
         <h3 className="text-[1.0625rem] leading-snug font-semibold text-balance">{title}</h3>
         <p className="mt-2 text-secondary">{text}</p>
+        {/* 이 기술과 맞닿은 실제 사건. 출처는 docs/HOME_STORIES.md. */}
+        <div className="mt-4 border-t border-border pt-3 text-[0.8125rem]">
+          <h4 className="font-mono font-semibold text-warning">{ko.home.story(story.year)}</h4>
+          <p className="mt-1 text-secondary">{story.text}</p>
+          <p className="mt-1 text-[0.75rem] text-muted">{ko.home.storySource(story.source)}</p>
+        </div>
       </div>
       <div className="min-w-0">{children}</div>
     </li>
   );
 }
 
-const mono = "font-mono text-[0.8125rem] break-all whitespace-pre-wrap";
 const hit = "rounded-xs bg-accent/30 text-primary";
-
-function Command({ children }: { children: string }) {
-  return (
-    <code className={cn(mono, "block text-primary")}>
-      <span aria-hidden className="text-success select-none">
-        ${" "}
-      </span>
-      {children}
-    </code>
-  );
-}
 
 /** 1: 조각낸 명령과, 그 앞뒤의 `ls -l`. 바뀐 글자만 칠한다. */
 function Permission() {

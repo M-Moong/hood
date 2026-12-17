@@ -1,6 +1,7 @@
 //! 홈 가이드(`src/pages/guide.json`)의 예시 출력이 실습 엔진이 실제로 내는 결과와 같은지.
 use core_lab_engine::{LabDef, Limits, Session};
 use serde::Deserialize;
+use std::collections::{BTreeMap, HashSet};
 
 #[derive(Deserialize)]
 struct Guide {
@@ -30,6 +31,50 @@ fn home_guide_examples_match_the_engine() {
                 "{}",
                 run.command
             );
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct Daily {
+    lab: LabDef,
+    shown: BTreeMap<String, String>,
+    questions: Vec<Question>,
+}
+
+#[derive(Deserialize)]
+struct Question {
+    show: Option<String>,
+    command: String,
+    choices: Vec<String>,
+    answer: usize,
+}
+
+/// 홈의 "오늘의 한 문제"(`src/pages/daily.json`): 정답 보기가 엔진 출력과 같은지(앞뒤 공백 제외).
+#[test]
+fn daily_questions_match_the_engine() {
+    let daily: Daily =
+        serde_saphyr::from_str(include_str!("../../../src/pages/daily.json")).unwrap();
+    let run = |command: &str| {
+        let mut session = Session::new(&daily.lab, Limits::default()).unwrap();
+        session.run(command).text.trim().to_owned()
+    };
+    for (command, output) in &daily.shown {
+        assert_eq!(&run(command), output, "{command}");
+    }
+    assert_eq!(daily.questions.len(), 30);
+    let mut seen = HashSet::new();
+    for q in &daily.questions {
+        assert!(seen.insert(&q.command), "겹치는 문제: {}", q.command);
+        assert_eq!(
+            q.choices.iter().collect::<HashSet<_>>().len(),
+            3,
+            "{}",
+            q.command
+        );
+        assert_eq!(run(&q.command), q.choices[q.answer].trim(), "{}", q.command);
+        if let Some(show) = &q.show {
+            assert!(daily.shown.contains_key(show), "{show}");
         }
     }
 }

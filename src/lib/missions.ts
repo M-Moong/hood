@@ -49,3 +49,13 @@ export function stageNumber({ tracks }: Overview, id: string) {
     .find((i) => i >= 0);
   return (i ?? -1) + 1;
 }
+
+/** 홈의 HoodMan 평가 단계: 0 처음, 1 시작함, 2~4 보스 1~3개, 5 보스 전부. */
+export function rank({ tracks, completions }: Overview) {
+  const done = new Set(completions.map((c) => c.missionId));
+  const bosses = tracks.flatMap((t) => t.missions).filter((m) => m.placement);
+  const beaten = bosses.filter((m) => done.has(m.id)).length;
+  if (bosses.length > 0 && beaten === bosses.length) return 5;
+  if (beaten > 0) return Math.min(1 + beaten, 4);
+  return done.size > 0 ? 1 : 0;
+}
