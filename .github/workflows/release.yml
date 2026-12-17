@@ -187,8 +187,7 @@ jobs:
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG"
           fi
-          # v0.1.0 앱은 Release의 latest.json만 읽는다. 첨부를 빼면 0.1.0에 머문 사용자는 업데이트를 못 받으므로 계속 첨부한다.
-          gh release create "$TAG" installers/*.dmg installers/*.exe pages/latest.json --repo "$GITHUB_REPOSITORY" \
+          gh release create "$TAG" installers/*.dmg installers/*.exe --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --latest --title "Hood $TAG" --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}
@@ -221,7 +220,7 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
-  # 앱이 읽는 두 주소의 latest.json이 이번 버전이고 내려받을 파일이 있는지 확인한다.
+  # 앱이 읽는 Pages의 latest.json이 이번 버전이고 내려받을 파일이 있는지 확인한다.
   verify:
     needs: [version, pages]
     runs-on: ubuntu-latest
@@ -237,8 +236,7 @@ jobs:
               curl -fsSIL -o /dev/null "$file" || return 1
             done
           }
-          for url in https://m-moong.github.io/hood/latest.json \
-            "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/latest.json"; do
+          for url in https://m-moong.github.io/hood/latest.json; do
             # Pages CDN이 이전 응답을 최대 10분 캐시한다.
             ok=
             for _ in $(seq 40); do
