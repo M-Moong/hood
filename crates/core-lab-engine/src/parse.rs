@@ -149,6 +149,10 @@ pub fn parse(line: &str, home: &str) -> Result<Vec<Pipeline>, String> {
                 pipelines.push(Pipeline { and, stages });
                 and = c == '&';
             }
+            // `a=1&b=2`를 따옴표 없이 친 경우.
+            '&' if lx.in_word => {
+                return Err("&는 셸에서 다른 뜻이에요. &가 든 주소나 값은 통째로 따옴표로 감싸세요. 예: curl -d 'a=1&b=2' 주소".into());
+            }
             '<' | '&' | '`' | '(' | ')' => return Err(unsupported(&format!("'{c}'"))),
             '$' => return Err(unsupported("변수($)")),
             ch => {

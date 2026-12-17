@@ -577,6 +577,8 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
             assert!(s.goals().iter().all(|g| !g), "{}: 시작부터 달성", m.id);
             for (i, goal) in m.goals.iter().enumerate() {
                 for line in &goal.hint.as_ref().unwrap().answer {
+                    // 터미널은 한글 입력을 받지 않는다.
+                    assert!(line.is_ascii(), "{}: {line}", m.id);
                     s.run(line);
                 }
                 assert!(
@@ -749,8 +751,7 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
         );
         for line in [
             "cat case/letter.txt case/error.log".to_string(),
-            item("13 --"),
-            "echo 할머니의 자개장 > report/item.txt".into(),
+            format!("{} > report/item.txt", item("13 --")),
             item("0 UNION SELECT name, sql FROM sqlite_master --"),
             "echo payouts_old > report/table.txt".into(),
             item("0 UNION SELECT item_id, account FROM payouts_old --"),
@@ -775,6 +776,49 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
             s.run(line);
             assert!(!boss.kept_texts().all(|t| s.holds_text(t)), "{line}");
         }
+    }
+
+    /// 초보자가 자연스럽게 치는 다른 풀이는 받고, 묻지 않고 만든 결과는 받지 않는다.
+    #[test]
+    fn web_and_sql_accept_other_spellings_but_not_unasked_answers() {
+        let tracks = bundled_tracks().unwrap();
+        let goals = |id: &str, lines: &[&str]| {
+            let m = tracks
+                .iter()
+                .flat_map(|t| &t.missions)
+                .find(|m| m.id == id)
+                .unwrap();
+            let mut s = session(m);
+            for line in lines {
+                s.run(line);
+            }
+            s.goals()
+        };
+        assert_eq!(
+            goals(
+                "sql-login",
+                &[
+                    "curl -i -d 'id=rookie&pw=1234' hood.lab/login > me.txt",
+                    r#"curl -d "id=' OR 1=1 --&pw=x" hood.lab/login > admin.txt"#,
+                    "curl -d 'id=%27+OR+role%3D%27staff%27+--&pw=x' hood.lab/login > staff.txt",
+                ]
+            ),
+            [true; 3]
+        );
+        assert_eq!(
+            goals(
+                "sql-blind",
+                &[
+                    r#"curl "hood.lab/exists?id=admin" > yes.txt"#,
+                    r#"curl "hood.lab/exists?id=nobody" > no.txt"#,
+                ]
+            ),
+            [false; 3]
+        );
+        assert_eq!(
+            goals("sql-defense", &["curl hood.lab/v2/search?q=tea > v2.txt"]),
+            [false; 3]
+        );
     }
 
     /// 흔한 실수로 정한 입력은 새 환경에서 어떤 목표도 달성하지 않는다.

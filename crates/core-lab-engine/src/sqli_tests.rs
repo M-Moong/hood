@@ -100,6 +100,16 @@ fn union_like_and_ordering() {
         .and_then(|s| s.run(&users(), &[]))
         .unwrap();
     assert_eq!(found.rows, [["users"]]);
+    let run = |sql: &str| {
+        Select::parse(sql)
+            .and_then(|s| s.run(&users(), &[]))
+            .unwrap()
+    };
+    assert_eq!(
+        run("SELECT name FROM sqlite_master WHERE type = 'table'").rows,
+        [["users"]]
+    );
+    assert_eq!(run("SELECT * FROM sqlite_master").columns, ["name", "sql"]);
 }
 
 #[test]
@@ -117,6 +127,8 @@ fn out_of_scope_sql_is_refused_in_korean() {
         ("SELECT * FROM users WHERE 1", "비교 연산자"),
         ("SELECT FROM users", "열 이름"),
         ("SELECT * FROM users WHERE id ! 1", "`!=`"),
+        ("SELECT * FROM users WHERE role = \"admin\"", "작은따옴표"),
+        ("SELECT count(id) FROM users", "함수"),
         ("SELECT * FROM nobody", "표가 없어요"),
         ("SELECT secret FROM users", "열이 없어요"),
         ("SELECT * FROM users WHERE nope = 'a'", "열이 없어요"),

@@ -1,5 +1,5 @@
 //! 흉내 낸 `sqlite3`. 미션 정의(`sqlite:`)의 메모리 표에만 묻는다. 진짜 SQLite도, 호스트 파일도 열지 않는다 (ADR 0002).
-use crate::cmds::CmdOut;
+use crate::cmds::{CmdOut, unsupported_opt};
 use crate::session::Session;
 use crate::sql::{Select, Table};
 use crate::vfs;
@@ -26,6 +26,9 @@ impl Session {
         let Some(db) = &self.sqlite else {
             return CmdOut::default();
         };
+        if let Some(opt) = args.iter().find(|a| a.starts_with('-')) {
+            return CmdOut::fail(unsupported_opt("sqlite3", opt, ""), 1);
+        }
         let [file, query] = args else {
             return CmdOut::fail(
                 "sqlite3: 파일 이름 하나, 그 뒤에 물을 말 하나를 적어 주세요.\n  → 문장 전체를 큰따옴표로 감싸세요. 예: sqlite3 shop.db \"SELECT * FROM menu\"\n".into(),
@@ -113,6 +116,10 @@ mod tests {
             ("sqlite3 shop.db .shell", ".tables만"),
             ("sqlite3 shop.db", "큰따옴표"),
             (r#"sqlite3 shop.db "DROP TABLE menu""#, "다루지 않는"),
+            (
+                r#"sqlite3 -header shop.db "SELECT 1""#,
+                "옵션이에요: -header",
+            ),
         ] {
             let r = s.run(line);
             assert!(r.failed && r.text.contains(want), "{line}: {}", r.text);

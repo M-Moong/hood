@@ -4,7 +4,7 @@ minutes: 6
 briefing: |
   이 서버는 입이 무겁다. 문장도, 오류도, 줄도 안 보여 주고 "있는 회원"인지 "없는 회원"인지만 말한다.
   `curl "hood.lab/exists?id=admin"` 뒤에서 도는 문장은 `SELECT id FROM users WHERE id = '…'` 꼴이다.
-  users 표에는 세 자리 숫자 `pin` 열이 있다. admin의 pin을 **예/아니오만으로** 알아내라.
+  users 표의 세 자리 `pin`을 **예/아니오만으로** 알아내라. `pin LIKE '4%'`는 'pin이 4로 시작하나'다.
 user: rookie
 cwd: /home/rookie
 groups:
@@ -30,7 +30,11 @@ http:
 goals:
   - id: yes
     text: '"admin의 pin이 4로 시작하나?"를 묻고 대답을 ~/yes.txt에 저장하기'
-    check: { type: file_text, path: /home/rookie/yes.txt, equals: "있는 회원입니다." }
+    check:
+      type: all
+      checks:
+        - { type: ran, command: curl, arg: pin }
+        - { type: file_text, path: /home/rookie/yes.txt, equals: "있는 회원입니다." }
     hint:
       direction: "`admin` 뒤에서 따옴표를 닫고 `AND`로 질문을 하나 더 붙인다. '4로 시작한다'는 `pin LIKE '4%'`다. `%`는 '뒤는 아무거나'."
       command: "`id=admin' AND pin LIKE '4%` — 마지막 따옴표는 서버 것이 닫아 준다."
@@ -38,7 +42,11 @@ goals:
         - curl "hood.lab/exists?id=admin' AND pin LIKE '4%" > ~/yes.txt
   - id: no
     text: '"admin의 pin이 9로 시작하나?"를 묻고 대답을 ~/no.txt에 저장하기'
-    check: { type: file_text, path: /home/rookie/no.txt, equals: "없는 회원입니다." }
+    check:
+      type: all
+      checks:
+        - { type: ran, command: curl, arg: pin }
+        - { type: file_text, path: /home/rookie/no.txt, equals: "없는 회원입니다." }
     hint:
       direction: "방금 문장에서 숫자 하나만 바꾼다. 위 화살표를 누르면 직전 명령이 돌아온다."
       command: "`LIKE '9%`로 바꾸고 저장할 파일 이름도 바꾼다."

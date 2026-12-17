@@ -4,7 +4,7 @@ minutes: 6
 briefing: |
   이 검색창은 menu 표만 뒤진다. 하지만 `UNION`은 다른 SELECT의 줄을 결과 밑에 붙이는 말이다.
   먼저 `curl -i "hood.lab/search?q=' UNION SELECT 1 --"`를 보내고 서버가 뭐라는지 읽어라.
-  이 가게 뒷방 열쇠가 DB 어딘가에 있다. 찾아와라.
+  뒷방 열쇠가 DB 어딘가에 있다. SQLite는 표 목록을 `sqlite_master` 표(name, sql 열)에 적어 둔다.
 user: rookie
 cwd: /home/rookie
 groups:

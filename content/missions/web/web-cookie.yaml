@@ -3,7 +3,7 @@ order: 6
 minutes: 7
 briefing: |
   서버는 방금 만난 너도 기억 못 한다. 그래서 번호표를 준다. ~/account.txt의 계정으로 /login에 로그인해서 session 값을 ~/session.txt에 적어라.
-  그 번호표를 `-b`로 내밀고 /me를 받아 ~/me.txt에 저장해라.
+  그 번호표를 `-b '이름=값'`으로 내밀고 /me를 받아 ~/me.txt에 저장해라. 두 개면 `'a=1; b=2'`.
   /lounge는 VIP 전용이다. 네 등급이 어디에 적혀 있는지 보고… 와이파이 비밀번호를 ~/wifi.txt에 적어라.
 user: rookie
 cwd: /home/rookie
@@ -99,6 +99,11 @@ mistakes:
       command: "echo",
       arg: "member",
       line: "그게 지금 네 등급이다. 그리고 그 등급은 네 주머니 속에 있지. 고쳐서 내밀어라.",
+    }
+  - {
+      command: "curl",
+      arg: "session=r7k2x9;",
+      line: "`;`는 셸에서 명령을 끊는 글자다. 쿠키 두 개는 따옴표로 통째로 감싸라.",
     }
 nudge: "번호표 들고 멍하니 서 있군. 힌트를 열어라."
 success:

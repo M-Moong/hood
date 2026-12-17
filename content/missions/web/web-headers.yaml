@@ -2,7 +2,7 @@ title: 봉투에 적힌 것들
 order: 3
 minutes: 6
 briefing: |
-  편지에는 봉투가 있고, 요청과 응답에는 헤더가 있다. 내가 보낸 건 `-v`, 서버가 적은 건 `-I`.
+  요청과 응답에는 봉투 글씨, 헤더가 있다. 보낸 것까지 보기는 `-v`, 받은 것만은 `-I`, 고쳐 적기는 `-H '이름: 값'`.
   네 User-Agent 값은 ~/me.txt, 서버의 Server 값은 ~/server.txt에 적어라.
   /stamp는 휴대폰에게만 도장을 준다. 휴대폰인 척해서 출석 코드를 ~/code.txt에 적어라.
 user: rookie
@@ -70,6 +70,8 @@ mistakes:
       arg: "HoodPhone",
       line: "그건 문에 댈 이름이다. 출석 코드는 문이 열린 뒤에 나온다.",
     }
+  - { command: "echo", arg: "User-Agent:", line: "`User-Agent:`는 이름이다. 파일에는 그 뒤의 **값**만 적어라." }
+  - { command: "echo", arg: "Server:", line: "`Server:`는 이름이다. 파일에는 그 뒤의 **값**만 적어라." }
 nudge: "봉투도 못 뜯나? 힌트를 열어라."
 success:
   line: "…크크. 말 한 줄로 휴대폰이 됐군. 서버는 참 순진하지."

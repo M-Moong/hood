@@ -311,8 +311,9 @@ impl Session {
             Check::Mode { path, mode } => {
                 node(path).is_some_and(|n| Some(n.mode) == parse_mode(mode))
             }
-            Check::FileText { path, equals } => node(path)
-                .is_some_and(|n| matches!(&n.data, Data::File(t) if t.trim() == equals.trim())),
+            Check::FileText { path, equals } => node(path).is_some_and(
+                |n| matches!(&n.data, Data::File(t) if body_of(t).trim() == equals.trim()),
+            ),
             Check::Ran { command, arg } => self.ran[self.ran_from..].iter().any(|(name, args)| {
                 command.as_ref().is_none_or(|c| c == name)
                     && arg
@@ -322,6 +323,14 @@ impl Session {
             Check::All { checks } => checks.iter().all(|c| self.eval(c)),
             Check::Event { .. } => false,
         }
+    }
+}
+
+/// `curl -i`로 저장한 응답은 상태 줄과 헤더를 빼고 본문만 채점한다.
+fn body_of(text: &str) -> &str {
+    match text.split_once("\n\n") {
+        Some((head, body)) if head.starts_with("HTTP/1.1 ") => body,
+        _ => text,
     }
 }
 

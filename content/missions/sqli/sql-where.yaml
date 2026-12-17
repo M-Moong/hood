@@ -4,7 +4,7 @@ minutes: 5
 briefing: |
   표를 통째로 읽는 건 도둑도 안 한다. club.db의 members 표에서 골라 와라.
   조건은 `WHERE` 뒤에 적는다. `sqlite3 club.db "SELECT * FROM members WHERE city = 'seoul'"`
-  글자 값은 작은따옴표 안에, 숫자는 그냥 적는다.
+  글자 값은 작은따옴표 안에, 숫자는 그냥 적는다. 조건 둘을 다 걸 때는 `AND`로 잇는다.
 user: rookie
 cwd: /home/rookie
 groups:

@@ -122,8 +122,8 @@ keep:
   - /home/rookie/case/error.log
 goals:
   - id: item
-    text: "비공개된 13번 매물의 제목을 ~/report/item.txt에 적기"
-    check: { type: file_text, path: /home/rookie/report/item.txt, equals: "할머니의 자개장" }
+    text: "비공개된 13번 매물이 보이는 응답 본문을 그대로 ~/report/item.txt에 저장하기"
+    check: { type: file_text, path: /home/rookie/report/item.txt, equals: "할머니의 자개장 | 6660000" }
   - id: table
     text: "이 DB에서 옛 대금 기록이 남은 표의 이름을 ~/report/table.txt에 적기"
     check: { type: file_text, path: /home/rookie/report/table.txt, equals: "payouts_old" }

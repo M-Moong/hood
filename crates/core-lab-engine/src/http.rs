@@ -2,7 +2,7 @@
 use crate::cmds::{CmdOut, unsupported_opt};
 use crate::def::LabError;
 use crate::session::Session;
-use crate::sql::{Select, Table};
+use crate::sql::{OUT_OF_LAB, Select, Table};
 use serde::Deserialize;
 
 /// DB에 묻는 응답. 줄이 나오면 응답의 `body`(`{rows}` 자리에 결과, 비어 있으면 결과만)를, 없으면 `empty`를 준다.
@@ -18,6 +18,9 @@ pub struct SqlRoute {
     /// 참이면 `'{이름}'` 자리를 `?`로 두고 값을 따로 묶는다(매개변수화 쿼리).
     #[serde(default)]
     pub bind: bool,
+    /// 참이면 첫 줄만 쓴다(로그인처럼 맨 앞 한 명으로 처리).
+    #[serde(default)]
+    pub one: bool,
     /// 참이면 질문을 `X-Debug-Query` 헤더로, 오류 이유를 본문으로 흘린다.
     #[serde(default)]
     pub debug: bool,
@@ -62,15 +65,31 @@ impl SqlRoute {
             }
         }
         match Select::parse(&sql).and_then(|s| s.run(&self.tables, &values)) {
-            Err(e) if self.debug => (500, headers, format!("SQL 오류: {}\n", e.0)),
-            Err(_) => (500, headers, "Internal Server Error\n".into()),
+            Err(e) if self.debug => (
+                500,
+                without_cookies(headers),
+                format!("SQL 오류: {}\n", e.0),
+            ),
+            Err(e) => {
+                let mut body = "Internal Server Error\n".to_string();
+                if e.0.contains(OUT_OF_LAB) {
+                    body.push_str(&format!("(실습 안내: {})\n", e.0));
+                }
+                (500, without_cookies(headers), body)
+            }
             Ok(found) if found.rows.is_empty() => (
                 self.empty_status.unwrap_or(r.status),
-                headers,
+                without_cookies(headers),
                 self.empty.clone(),
             ),
             Ok(found) => {
-                let rows: Vec<String> = found.rows.iter().map(|row| row.join(" | ")).collect();
+                let take = if self.one { 1 } else { found.rows.len() };
+                let rows: Vec<String> = found
+                    .rows
+                    .iter()
+                    .take(take)
+                    .map(|row| row.join(" | "))
+                    .collect();
                 let rows = rows.join("\n");
                 let body = match r.body.as_str() {
                     "" => rows,
@@ -80,6 +99,38 @@ impl SqlRoute {
             }
         }
     }
+}
+
+/// 로그인에 실패했는데 번호표를 주면 안 된다.
+fn without_cookies(mut headers: Vec<String>) -> Vec<String> {
+    headers.retain(|h| !h.starts_with("Set-Cookie:"));
+    headers
+}
+
+/// 주소창 방식(`%27`, `+`)으로 보낸 값만 푼다. 빈칸을 그대로 친 값은 글자 그대로다(`LIKE '%72'`).
+fn decode(value: &str) -> String {
+    if value.contains(' ') {
+        return value.to_string();
+    }
+    let bytes = value.as_bytes();
+    let (mut out, mut i) = (Vec::new(), 0);
+    while i < bytes.len() {
+        let hex = value
+            .get(i + 1..i + 3)
+            .filter(|h| bytes[i] == b'%' && h.bytes().all(|c| c.is_ascii_hexdigit()))
+            .and_then(|h| u8::from_str_radix(h, 16).ok());
+        match hex {
+            Some(byte) => {
+                out.push(byte);
+                i += 3;
+            }
+            None => {
+                out.push(if bytes[i] == b'+' { b' ' } else { bytes[i] });
+                i += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }
 
 /// 요청 하나에 대한 응답. 위에서부터 처음 맞는 것을 쓴다.
@@ -233,7 +284,20 @@ fn parse(args: &[String]) -> Result<Request, String> {
     let mut req = Request::default();
     let mut it = args.iter();
     while let Some(a) = it.next() {
-        let Some(flags) = a.strip_prefix('-').filter(|f| !f.is_empty()) else {
+        // 자주 쓰는 긴 이름은 짧은 옵션으로 바꿔 읽는다.
+        let short = match a.as_str() {
+            "--include" => "-i",
+            "--head" => "-I",
+            "--verbose" => "-v",
+            "--silent" => "-s",
+            "--header" => "-H",
+            "--data" => "-d",
+            "--cookie" => "-b",
+            "--request" => "-X",
+            "--user-agent" => "-A",
+            other => other,
+        };
+        let Some(flags) = short.strip_prefix('-').filter(|f| !f.is_empty()) else {
             if req.url.replace(a.clone()).is_some() {
                 return Err(format!(
                     "curl: 주소는 한 번에 하나만 적어 주세요: {a}\n  → 헤더나 폼 값에 빈칸·&가 있으면 따옴표로 감싸세요.\n"
@@ -242,7 +306,7 @@ fn parse(args: &[String]) -> Result<Request, String> {
             continue;
         };
         if flags.starts_with('-') {
-            return Err(unsupported_opt("curl", a, "iIvsHdbX"));
+            return Err(unsupported_opt("curl", a, "iIvsHdbXA"));
         }
         for (i, ch) in flags.char_indices() {
             match ch {
@@ -250,7 +314,7 @@ fn parse(args: &[String]) -> Result<Request, String> {
                 'I' => req.head = true,
                 'v' => req.verbose = true,
                 's' => {}
-                'H' | 'd' | 'b' | 'X' => {
+                'H' | 'd' | 'b' | 'X' | 'A' => {
                     let value = match &flags[i + 1..] {
                         "" => it.next().cloned().ok_or_else(|| {
                             format!("curl: option -{ch}: requires parameter\n  → -{ch} 뒤에 값을 적어 주세요. help에 예시가 있어요.\n")
@@ -260,6 +324,7 @@ fn parse(args: &[String]) -> Result<Request, String> {
                     match ch {
                         'X' => req.method = Some(value.to_uppercase()),
                         'd' => req.data.push(value),
+                        'A' => req.headers.push(("User-Agent".into(), value)),
                         'b' if value.contains('=') => req.cookies.push(value),
                         'b' => {
                             return Err(format!(
@@ -277,7 +342,13 @@ fn parse(args: &[String]) -> Result<Request, String> {
                     }
                     break;
                 }
-                _ => return Err(unsupported_opt("curl", &format!("-{ch}"), "iIvsHdbX")),
+                _ => {
+                    let mut m = unsupported_opt("curl", &format!("-{ch}"), "iIvsHdbXA");
+                    if ch == 'o' {
+                        m.push_str("  → 파일에 저장할 때는 뒤에 > 파일이름 을 붙이세요.\n");
+                    }
+                    return Err(m);
+                }
             }
         }
     }
@@ -309,6 +380,12 @@ impl Session {
             );
         }
 
+        if req.head && !req.data.is_empty() && req.method.is_none() {
+            return CmdOut::fail(
+                "curl: -I(응답 헤더만 받기)와 -d(값 보내기)는 같이 쓸 수 없어요.\n  → 값을 보내면서 헤더까지 보려면 -i를 쓰세요.\n".into(),
+                2,
+            );
+        }
         let body = req.data.join("&");
         let default_method = if req.head {
             "HEAD"
@@ -353,7 +430,7 @@ impl Session {
             let route = target(u);
             (m == method || (m == "GET" && method == "HEAD"))
                 && route.host == t.host
-                && route.path == t.path
+                && route.path.trim_end_matches('/') == t.path.trim_end_matches('/')
                 && route
                     .query
                     .is_none_or(|q| pairs(q, '&') == pairs(t.query.unwrap_or(""), '&'))
@@ -364,13 +441,15 @@ impl Session {
         });
         let (status, headers, page) = match matched {
             Some(r) => match &r.sql {
-                // 실습에서는 따옴표와 빈칸을 그대로 쓰도록 퍼센트 인코딩을 풀지 않는다.
                 Some(q) => {
-                    let inputs: Vec<(&str, &str)> = [t.query.unwrap_or(""), body.as_str()]
+                    let decoded: Vec<(&str, String)> = [t.query.unwrap_or(""), body.as_str()]
                         .into_iter()
                         .flat_map(|s| s.split('&'))
                         .filter_map(|p| p.split_once('='))
+                        .map(|(name, value)| (name, decode(value)))
                         .collect();
+                    let inputs: Vec<(&str, &str)> =
+                        decoded.iter().map(|(n, v)| (*n, v.as_str())).collect();
                     q.answer(r, &inputs)
                 }
                 None => (r.status, r.headers.clone(), r.body.clone()),
@@ -458,6 +537,12 @@ mod tests {
             ("curl t.lab/s?a=9", "any query\n"),
             ("curl t.lab/nope", "Not Found\n"),
             ("curl t.lab/me", "who\n"),
+            ("curl t.lab/me/", "who\n"),
+            ("curl -A Phone t.lab/app", "app\n"),
+            (
+                "curl --header 'User-Agent: Phone' --silent t.lab/app",
+                "app\n",
+            ),
             ("curl -b 'x=1; id=7' t.lab/me", "me\n"),
             ("curl -H 'Cookie: id=7' t.lab/me", "me\n"),
             ("curl -b id=77 t.lab/me", "who\n"),
@@ -498,8 +583,12 @@ mod tests {
             ("curl 127.0.0.1:8080", "인터넷에는 연결하지 않아요"),
             ("curl file:///etc/passwd", "Could not resolve host"),
             ("curl -L t.lab", "지원하지 않는 옵션이에요: -L"),
-            ("curl --data x t.lab", "지원하지 않는 옵션이에요: --data"),
-            ("curl -o f t.lab", "지원하지 않는 옵션이에요: -o"),
+            (
+                "curl --data-urlencode x t.lab",
+                "지원하지 않는 옵션이에요: --data-urlencode",
+            ),
+            ("curl -I -d a=1 t.lab", "같이 쓸 수 없어요"),
+            ("curl -o f t.lab", "> 파일이름"),
             ("curl", "no URL specified"),
             ("curl -H", "requires parameter"),
             ("curl -H nocolon t.lab", "'이름: 값'"),
@@ -533,6 +622,7 @@ mod tests {
                 empty: "none".into(),
                 empty_status: Some(404),
                 bind,
+                one: false,
                 debug: true,
             }),
         };
@@ -560,6 +650,58 @@ mod tests {
         let mut broken = route("GET t.lab/", false);
         broken.sql.as_mut().unwrap().query = "SELECT name FROM nowhere".into();
         assert!(validate(&[broken]).is_err());
+    }
+
+    #[test]
+    fn url_encoded_input_is_decoded_but_typed_percent_stays() {
+        assert_eq!(decode("%27%20OR%201%3D1%20--"), "' OR 1=1 --");
+        assert_eq!(decode("'+OR+1=1+--"), "' OR 1=1 --");
+        assert_eq!(
+            decode("admin' AND pin LIKE '%72"),
+            "admin' AND pin LIKE '%72"
+        );
+        assert_eq!(decode("4%"), "4%");
+        assert_eq!(decode("%+1%é"), "% 1%é");
+    }
+
+    #[test]
+    fn failed_queries_give_no_cookie() {
+        let mut def: LabDef = crate::tests::lab();
+        def.http = vec![RouteDef {
+            on: "GET t.lab/in".into(),
+            need: vec![],
+            form: vec![],
+            status: 200,
+            headers: vec!["Set-Cookie: k=1".into()],
+            body: "{rows}".into(),
+            sql: Some(SqlRoute {
+                query: "SELECT name FROM menu WHERE name = '{q}'".into(),
+                tables: vec![Table {
+                    name: "menu".into(),
+                    columns: vec!["name".into()],
+                    rows: vec![vec!["latte".into()], vec!["mocha".into()]],
+                }],
+                empty: "none".into(),
+                empty_status: Some(401),
+                bind: false,
+                one: true,
+                debug: false,
+            }),
+        }];
+        let mut s = Session::new(&def, Limits::default()).unwrap();
+        assert_eq!(
+            s.run(r#"curl -i "t.lab/in?q=' OR 1=1 --""#).text,
+            "HTTP/1.1 200 OK\nSet-Cookie: k=1\n\nlatte\n"
+        );
+        for q in ["tea", "'"] {
+            let text = s.run(&format!(r#"curl -i "t.lab/in?q={q}""#)).text;
+            assert!(!text.contains("Set-Cookie"), "{text}");
+        }
+        let text = s.run(r#"curl "t.lab/in?q=' OR substr(name,1,1)='l""#).text;
+        assert!(
+            text.contains("실습 안내") && text.contains("함수"),
+            "{text}"
+        );
     }
 
     #[test]

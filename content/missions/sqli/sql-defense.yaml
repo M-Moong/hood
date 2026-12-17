@@ -62,7 +62,11 @@ goals:
         - curl "hood.lab/v1/search?q=' OR 1=1 --" > ~/v1.txt
   - id: v2
     text: "한 글자도 바꾸지 말고 같은 검색어를 v2에 보내서 결과를 ~/v2.txt에 저장하기"
-    check: { type: file_text, path: /home/rookie/v2.txt, equals: "검색 결과가 없습니다." }
+    check:
+      type: all
+      checks:
+        - { type: ran, command: curl, arg: or }
+        - { type: file_text, path: /home/rookie/v2.txt, equals: "검색 결과가 없습니다." }
     hint:
       direction: "`v1`을 `v2`로, 저장할 파일만 바꾼다. `-i`를 붙여 보면 문장에는 `?`만 있고 값은 따로 간 게 보인다."
       command: "주소의 `/v1/`을 `/v2/`로 바꾼다."

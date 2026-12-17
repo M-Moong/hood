@@ -24,6 +24,9 @@ const MAX_TOKENS: usize = 200;
 /// 한 번에 돌려주는 행 수 상한.
 pub const MAX_ROWS: usize = 50;
 
+/// 실습 해석기의 한계를 알리는 말. 오류를 숨기는 서버도 이 안내는 보여 준다.
+pub(crate) const OUT_OF_LAB: &str = "이 실습에서 다루지 않";
+
 /// 실습에서 "다루지 않는" 것으로 안내할 SQL 낱말.
 const OUT_OF_SCOPE: &[&str] = &[
     "insert", "update", "delete", "drop", "create", "alter", "truncate", "limit", "order", "group",
@@ -155,6 +158,11 @@ fn lex(sql: &str) -> Result<Vec<Tok>, SqlError> {
                     _ => return fail("`!` 뒤에는 `=`가 와야 해요. 다르다는 `!=`예요."),
                 };
                 out.push(Tok::Op(op));
+            }
+            '"' => {
+                return fail(
+                    "글자 값은 작은따옴표로 적어요: 'seoul'. 큰따옴표는 SQL 문장 전체를 감쌀 때만 써요.",
+                );
             }
             '/' | '#' => {
                 return fail(format!(
@@ -364,7 +372,15 @@ impl Parser {
                 self.params += 1;
                 Ok(Operand::Param(self.params - 1))
             }
-            _ => Ok(Operand::Column(self.ident("열 이름이나 값")?)),
+            _ => {
+                let name = self.ident("열 이름이나 값")?;
+                if self.peek() == Some(&Tok::LParen) {
+                    return fail(format!(
+                        "`{name}(…)` 같은 함수는 {OUT_OF_LAB}아요. =, <, >, LIKE로 견줘 보세요."
+                    ));
+                }
+                Ok(Operand::Column(name))
+            }
         }
     }
 }
@@ -449,12 +465,12 @@ impl Select {
 fn catalog(tables: &[Table]) -> Table {
     Table {
         name: "sqlite_master".into(),
-        columns: vec!["name".into(), "sql".into()],
+        columns: vec!["name".into(), "sql".into(), "type".into()],
         rows: tables
             .iter()
             .map(|t| {
                 let sql = format!("CREATE TABLE {} ({})", t.name, t.columns.join(", "));
-                vec![t.name.clone(), sql]
+                vec![t.name.clone(), sql, "table".into()]
             })
             .collect(),
     }
@@ -485,7 +501,15 @@ impl Part {
                 .ok_or_else(|| SqlError(format!("`{name}` 열이 없어요.")))
         };
         let picked: Vec<Operand> = if self.columns.is_empty() {
-            table.columns.iter().cloned().map(Operand::Column).collect()
+            let shown = match &self.table {
+                Some(name) if *name == catalog.name => 2,
+                _ => table.columns.len(),
+            };
+            table.columns[..shown]
+                .iter()
+                .cloned()
+                .map(Operand::Column)
+                .collect()
         } else {
             self.columns.clone()
         };

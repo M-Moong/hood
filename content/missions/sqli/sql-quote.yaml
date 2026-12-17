@@ -2,7 +2,7 @@ title: 따옴표 하나
 order: 3
 minutes: 5
 briefing: |
-  Web에서 봤지? 이 검색창은 네 글자를 SQL 문장의 `WHERE` 뒤에 끼운다. `curl -i 'hood.lab/search?q=latte'`
+  Web에서 봤지? 이 검색창은 네가 친 글자를 SQL 문장의 `WHERE` 뒤에 끼운다. `curl -i 'hood.lab/search?q=latte'`
   그럼 질문이다, 애송이. 검색어로 작은따옴표 `'` 하나를 보내면 어떻게 될까?
   작은따옴표를 보낼 때는 주소를 큰따옴표로 감싸라. `curl "hood.lab/search?q=..."`
 user: rookie
@@ -66,7 +66,7 @@ goals:
 mistakes:
   - {
       command: "curl",
-      arg: "hood.lab/search?q='''",
+      arg: "\"hood.lab/search?q='''\"",
       line: "따옴표 세 개까지 갈 것 없다. 하나만, 큰따옴표로 감싸서 보내라.",
     }
   - { command: "echo", line: "적는 게 아니라 **받아서** 담는 거다. `curl ... > 파일`." }
