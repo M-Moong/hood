@@ -1,13 +1,18 @@
 # 실습 터미널과 실제 리눅스의 차이
 
-기준은 bash와 GNU coreutils·grep이다(macOS 기본 명령은 BSD라 기준으로 쓰지 않는다).
-1단계(2026-12)는 셸 문법과 이미 있는 명령을 맞췄다. 빠진 명령 추가는 2단계다.
+기준은 bash와 GNU 명령이다(macOS 기본 명령은 BSD라 기준으로 쓰지 않는다).
+1단계(2026-12)는 셸 문법과 이미 있는 명령을 맞췄고, 2단계(2026-12)는 빠진 명령 우선 1·2를 넣었다.
 
 ## 근거
 
-- **bash**: 로컬 `/bin/bash` 3.2에서 같은 파일로 실행한 출력을 그대로 테스트에 고정했다(`parity_tests.rs`의 `SHELL`).
-- **문서**: GNU coreutils·grep, bash 5, curl 문서 기준. 만들 때 GNU 환경이 없었다(Docker 데몬이 응답하지 않음).
-  `parity_tests.rs`의 `GNU`에 고정했지만 **실제 GNU에서 실행해 확인한 것은 아니다.**
+`parity_tests.rs`의 세 표는 공식 `ubuntu:24.04` 이미지(bash 5.2, coreutils 9.4, grep 3.11, sed 4.9, findutils 4.9, mawk 1.3.4)에서
+같은 파일·같은 사용자로 한 줄씩 실행한 출력(표준 출력과 오류)과 전부 같다.
+
+- `SHELL`: 1단계 셸 문법.
+- `GNU`: 1단계 명령 옵션. 처음에는 문서 기준이었고, 2단계에서 실제로 돌려 확인했다(`grep '['` 문구, `Try '… --help'` 줄을 고침).
+- `TOOLS`: 2단계 명령. 기대값 자체를 ubuntu 출력에서 뽑았다.
+
+표에 없는 쓰임과 curl·sqlite3는 문서 기준이다.
 
 화면에는 영어 오류 줄 아래에 `  → 우리말 안내`가 붙는다. 오류를 파일이나 파이프로 보내면 안내 줄은 빠진다.
 
@@ -39,7 +44,7 @@
 
 ## 명령
 
-근거는 모두 문서다.
+근거는 `GNU` 표, curl·sqlite3는 문서다.
 
 | 입력 | 실제 리눅스 | 이전 Hood | 조치 |
 |---|---|---|---|
@@ -70,6 +75,22 @@
 | `curl -L -o -f -k -G --data-urlencode -w '%{http_code}'` | 동작 | 지원 안 함 | 지원 (`-w`는 `%{http_code}`만) |
 | `sqlite3 db .schema`, `-noheader`, 결과 0건 | 동작, 출력 없음 | 없음, 우리말이 파이프에 섞임 | 지원, 안내는 화면에만 |
 
+## 2단계에서 넣은 명령
+
+| 명령 | 되는 것 | 안 되는 것(안내가 나온다) |
+|---|---|---|
+| `find` | `-name -iname -type f/d -size -perm -user -empty -maxdepth -mindepth`, `! -not -a -o \( \)`, `-print -delete`, `-exec … {} \;`, `-exec … {} +` | `-mtime -path -regex -printf -ls -prune -print0 -execdir -ok` 등 |
+| `less`, `more` | 파일·파이프 내용을 전부 보여 주고 바로 끝난다. `less -N` | 화면 넘기기, 안에서 검색, `q` |
+| `man` | `man 명령`: `help 명령`, `명령 --help`와 같은 우리말 설명 | 실제 man 페이지 |
+| `true`, `false`, `test`, `[` | `-e -f -d -s -r -w -x -z -n`, `= != < >`, `-eq -ne -lt -le -gt -ge -nt -ot`, `! -a -o \( \)` | `[[ ]]` |
+| `sed` | `s///`(`g`, `i`, 숫자, `p`, `&`, `\1`), `p d q`, 줄 번호·`$`·`/정규식/` 주소, 범위, `!`, `-n -E -i -i.bak -e`, `;` | `a i c y r w N`, hold space, `{ }`, `\U` |
+| `awk` | `$1 $0 $NF`, `-F -v`, 조건·`/정규식/`·범위, `BEGIN END`, `NR FNR NF FS OFS ORS FILENAME`, 변수·산술·배열, `if`, `for`, `next exit`, `print printf`, `length substr index split toupper tolower int sprintf` | `system()`, `print \| "명령"`, `print > 파일`, `getline`, `while`, `sub gsub match`, 사용자 함수 |
+| `tr` | 바꾸기, `-d -s -c`, `a-z`, `[:upper:]` 꼴, `\n \t` | `[x*3]` |
+| `tee` | `-a`, 파일 여러 개 | - |
+| `xargs` | `-n N`, `-I {}`, `-r`, 따옴표 풀기 | `-0 -P -p -t` |
+
+`find -exec`와 `xargs`는 이 터미널의 명령만 세션 안에서 부른다. `sh`, `cd` 같은 것은 부를 수 없고 실제 프로세스는 뜨지 않는다.
+
 ## 일부러 남긴 차이
 
 - `ls`는 한 줄에 하나씩 보여 준다(실제 터미널은 여러 칸).
@@ -84,20 +105,25 @@
 - `grep -o`에서 `a|ab`처럼 겹치는 대안은 가장 긴 것이 아니라 앞의 것을 고른다.
 - `!!`를 친 뒤 위쪽 화살표는 펼친 명령이 아니라 `!!`를 불러온다(`history`에는 펼친 명령이 남는다).
 - setuid·sticky 같은 특수 권한은 없다.
+- `find`는 이름순으로 훑는다(실제는 디스크 순서). `awk`의 `for (k in a)`는 처음 나온 순서다(실제는 정해져 있지 않다).
+- `awk`, `tr`은 글자 단위다. 정규식은 `grep`과 같은 변환을 써서 `sed`에서도 패턴 안의 `\1`은 안 된다.
+- `sed`, `awk`의 오류 문구는 주요한 것만 GNU와 같다(`awk`의 기준 구현 mawk와는 문구가 다르다).
+- 미션 채점의 파일 내용 비교는 줄 안의 빈칸 폭을 따지지 않는다(`uniq -c`와 awk로 센 결과를 둘 다 받는다).
 
 ## 상한
 
 줄 1,024바이트, 출력 64KB, 중괄호 1,000개, 인자 4,096개, `$( )`는 한 줄에 32개·8겹,
 변수는 16KB·128개, 정규식 컴파일 1MB.
+`find -exec`·`xargs`가 부르는 명령은 한 줄에 500번(그중 `curl`·`sqlite3`는 20번)·4겹,
+`awk`는 문장 200만 개·값 64KB·배열 원소 1만 개·프로그램 1,024바이트.
 
-## 2단계: 빠진 명령
+## 남은 명령
 
-지금은 `command not found`와 대신 쓸 방법을 보여 준다.
+우선 1·2(`find`, `less`/`more`, `man`, `true`/`false`, `test`/`[`, `sed`, `awk`, `tr`, `tee`, `xargs`)는 2단계에서 끝났다.
+아래는 아직 `command not found`와 대신 쓸 방법을 보여 준다.
 
 | 우선 | 명령 | 이유 |
 |---|---|---|
-| 1 | `find`, `less`/`more`, `man`, `true`/`false`, `test`/`[` | 거의 매번 친다. `\|\| true`, `[ -f x ] &&` |
-| 2 | `sed`, `awk`, `tr`, `tee`, `xargs` | 로그·파이프 작업의 기본 |
 | 3 | `env`/`printenv`, `unset`, `which`/`type`, `seq`, `nl`, `tac`, `rev`, `basename`/`dirname`, `file`, `stat`, `tree`, `diff` | 자주 확인용으로 친다 |
 | 4 | `base64`, `xxd`, `strings`, `md5sum`/`sha256sum`, `date`, `du`/`df`, `ps`, `alias` | 보안 실습 주제가 생기면 |
 | 검토 | `sudo`/`su`/`chown`, `ln`, `tar` | 권한·링크 모델이 필요하다 |

@@ -59,6 +59,7 @@ function MissionView({ missionId }: { missionId: string }) {
   /** 세션을 더 쓸 수 없는 까닭. 다시 시작 버튼과 함께 보여 준다. */
   const [lost, setLost] = useState<string | null>(null);
   const [over, setOver] = useState(false);
+  const [overReason, setOverReason] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [asking, setAsking] = useState(false);
   const [summary, setSummary] = useState(false);
@@ -222,7 +223,12 @@ function MissionView({ missionId }: { missionId: string }) {
   if (!mission) return <p className="p-4 text-muted">{ko.mission.starting}</p>;
   if (over) {
     return (
-      <GameOver retry={() => reset.mutate()} pending={reset.isPending} failed={reset.isError} />
+      <GameOver
+        reason={overReason}
+        retry={() => reset.mutate()}
+        pending={reset.isPending}
+        failed={reset.isError}
+      />
     );
   }
   const boss = mission.placement;
@@ -261,7 +267,10 @@ function MissionView({ missionId }: { missionId: string }) {
         setReaction(mission.nudge);
         setNudged(true);
       }
-      if (r.gameOver) setOver(true);
+      if (r.gameOver) {
+        setOver(true);
+        setOverReason(r.reason);
+      }
       if (r.result) {
         setResult(r.result);
         setReaction(null);
@@ -738,7 +747,12 @@ function MissionView({ missionId }: { missionId: string }) {
 }
 
 /** 보스에서 되돌릴 수 없는 실수를 했을 때의 엔딩 화면. */
-function GameOver(props: { retry: () => void; pending: boolean; failed: boolean }) {
+function GameOver(props: {
+  reason: string | null;
+  retry: () => void;
+  pending: boolean;
+  failed: boolean;
+}) {
   const heading = useRef<HTMLHeadingElement>(null);
   // 버튼이 아니라 제목에 포커스: 터미널에서 누르던 Enter가 바로 다시 시작하지 않게 한다.
   useEffect(() => heading.current?.focus(), []);
@@ -754,6 +768,7 @@ function GameOver(props: { retry: () => void; pending: boolean; failed: boolean 
         {ko.mission.gameOver}
       </h2>
       <p className="text-[1.125rem]">{ko.mission.gameOverLine}</p>
+      {props.reason && <p className="max-w-[36rem]">{props.reason}</p>}
       <Button size="lg" onClick={props.retry} disabled={props.pending}>
         {ko.mission.gameOverRetry}
       </Button>

@@ -971,9 +971,9 @@ fn sort_unique_rmdir_and_guidance() {
     assert!(run(&mut s, "cat >> a.txt").contains("echo 글 >> a.txt"));
     assert!(run(&mut s, "cat > a.txt").contains("echo 글 > a.txt"));
     assert!(run(&mut s, "cat a.txt").contains("hello"));
-    assert!(run(&mut s, "find . -name x").contains("ls -R"));
-    assert!(!run(&mut s, "find .").contains("'id'"));
-    assert!(run(&mut s, "man ls").contains("help"));
+    assert!(run(&mut s, "tree").contains("ls -R"));
+    assert!(!run(&mut s, "tree .").contains("'id'"));
+    assert!(run(&mut s, "info ls").contains("man"));
     let help = run(&mut s, "help");
     for name in crate::cmds::COMMANDS {
         assert!(help.contains(name), "{name}");

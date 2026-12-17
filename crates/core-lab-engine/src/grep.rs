@@ -34,6 +34,10 @@ fn bracket(p: &[char], open: usize, out: &mut String) -> Result<usize, &'static 
         i += 1;
     }
     let first = i;
+    // GNU는 `[`나 `[^`로 끝난 패턴을 다른 문구로 알린다.
+    if i == p.len() {
+        return Err("Invalid regular expression");
+    }
     loop {
         let &c = p.get(i).ok_or(UNMATCHED_BRACKET)?;
         if c == ']' && i > first {
@@ -209,6 +213,16 @@ fn build(patterns: &[&str], syntax: Syntax, ci: bool, whole: bool) -> Result<Reg
                 fail("Invalid regular expression")
             }
         })
+}
+
+/// `sed`, `awk`의 정규식 하나. 오류는 GNU의 영어 문구.
+pub(crate) fn compile(pattern: &str, ere: bool, ci: bool) -> Result<Regex, &'static str> {
+    let syntax = if ere { Syntax::Extended } else { Syntax::Basic };
+    RegexBuilder::new(&translate(pattern, syntax)?)
+        .case_insensitive(ci)
+        .size_limit(1 << 20)
+        .build()
+        .map_err(|_| "Invalid regular expression")
 }
 
 /// 줄에서 맞은 바이트 범위들(겹치지 않게 왼쪽부터).
@@ -536,7 +550,8 @@ mod tests {
             assert_eq!(hits(pattern, syntax, line).join(" "), want, "{pattern}");
         }
         for (pattern, syntax, message) in [
-            ("[", Basic, UNMATCHED_BRACKET),
+            ("[", Basic, "Invalid regular expression"),
+            ("[a", Basic, UNMATCHED_BRACKET),
             (r"\(", Basic, r"Unmatched ( or \("),
             ("(", Extended, r"Unmatched ( or \("),
             (r"a\", Basic, "Trailing backslash"),

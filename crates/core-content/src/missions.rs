@@ -778,6 +778,149 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
         }
     }
 
+    /// find, sed, awk 같은 명령으로 푸는 자연스러운 다른 풀이도 정답이다.
+    #[test]
+    fn missions_accept_solutions_with_find_sed_and_awk() {
+        let tracks = bundled_tracks().unwrap();
+        let cases: &[(&str, &[&str])] = &[
+            (
+                "terminal-first-steps",
+                &["whoami", "ls", "less welcome.txt"],
+            ),
+            (
+                "terminal-paths",
+                &[
+                    "cd Downloads",
+                    r"find . -name .whisper -exec cat {} \;",
+                    "cd /tmp",
+                ],
+            ),
+            (
+                "terminal-files",
+                &[
+                    "mkdir Documents/reports",
+                    r"find Downloads -name report.txt -exec mv {} Documents/reports/ \;",
+                    "echo done | tee Documents/reports/memo.txt",
+                ],
+            ),
+            (
+                "terminal-cleanup",
+                &[
+                    "find Documents -name ledger.txt | xargs -I {} cp {} Documents/ledger.bak",
+                    "find Downloads -name junk.tmp -delete",
+                    "find Downloads/cache -delete",
+                ],
+            ),
+            (
+                "terminal-read-perms",
+                &[
+                    "find share -type f -perm -o+w | sed 's|.*/||' > answer.txt",
+                    "ls -l share | awk '/master.key/ {print $3}' > owner.txt",
+                ],
+            ),
+            (
+                "terminal-chmod",
+                &[
+                    r"find . -name secret.txt -exec chmod 600 {} \;",
+                    "find . -name plan.txt | xargs chmod 644",
+                    r"[ -f hello.sh ] && chmod u+x hello.sh",
+                ],
+            ),
+            (
+                "terminal-pipes",
+                &[
+                    "awk '/fail/' visitors.log > fails.txt",
+                    "awk '/fail/ {n++} END {print n}' visitors.log > count.txt",
+                    "echo done | tee -a memo.txt",
+                ],
+            ),
+            (
+                "log-head-tail",
+                &[
+                    "sed -n '1,3p' /var/log/auth.log > first.txt",
+                    "tail -n 5 /var/log/auth.log | tee last.txt",
+                ],
+            ),
+            (
+                "log-noise",
+                &[
+                    "sed '/CRON/d' /var/log/auth.log > clean.txt",
+                    "awk 'tolower($0) ~ /invalid/' /var/log/auth.log > invalid.txt",
+                    "awk '/Accepted/ {print NR \":\" $0}' /var/log/auth.log > accepted.txt",
+                ],
+            ),
+            (
+                "log-rank",
+                &[
+                    "awk '{print $1}' /var/log/access.log | sort -u > ips.txt",
+                    "awk '{n[$1]++} END {for (ip in n) print n[ip], ip}' /var/log/access.log | sort -rn > rank.txt",
+                    "awk 'NR == 1 {print $2}' rank.txt > top.txt",
+                ],
+            ),
+            (
+                "web-first-request",
+                &[
+                    "curl hood.lab",
+                    "curl hood.lab/menu | tee menu.txt",
+                    "echo DEVIL-CHOCO | tee special.txt",
+                ],
+            ),
+        ];
+        for (id, lines) in cases {
+            let m = tracks
+                .iter()
+                .flat_map(|t| &t.missions)
+                .find(|m| m.id == *id)
+                .unwrap();
+            let mut s = session(m);
+            for line in *lines {
+                let out = s.run(line);
+                assert!(!out.failed, "{id}: {line}\n{}", out.text);
+            }
+            assert!(s.is_complete(), "{id}: {:?}", s.goals());
+        }
+    }
+
+    /// 찾기만 하거나, 조건만 보거나, 설명만 읽은 것으로는 어느 목표도 채워지지 않는다.
+    #[test]
+    fn new_commands_do_not_skip_missions() {
+        let tracks = bundled_tracks().unwrap();
+        for m in tracks.iter().flat_map(|t| &t.missions) {
+            let mut s = session(m);
+            for line in [
+                "true",
+                "false || true",
+                "find /",
+                "find . -name welcome.txt",
+                "find . -name .whisper",
+                "find . -name README.txt",
+                "test -f welcome.txt",
+                "[ -f Downloads/.whisper ]",
+                "[ -f /var/log/README.txt ]",
+                "man ls",
+                "man cat",
+                "man whoami",
+                "man curl",
+                "man sqlite3",
+                "less --help welcome.txt",
+                "echo welcome.txt | xargs",
+                "awk 'BEGIN {print \"welcome.txt\"}'",
+            ] {
+                s.run(line);
+                assert!(s.goals().iter().all(|g| !g), "{}: {line}", m.id);
+            }
+        }
+    }
+
+    /// `xargs`로 보스 금고에 비밀번호를 쏟아붓는 것은 한 줄에 20번에서 멈춘다.
+    #[test]
+    fn xargs_cannot_brute_force_a_server() {
+        let tracks = bundled_tracks().unwrap();
+        let mut s = session(tracks[3].missions.last().unwrap());
+        let out = s.run("echo {600..660} | xargs -n1 curl sqhood.lab/vault/open -d");
+        assert!(out.text.contains("20번까지만"), "{}", out.text);
+    }
+
     /// 초보자가 자연스럽게 치는 다른 풀이는 받고, 묻지 않고 만든 결과는 받지 않는다.
     #[test]
     fn web_and_sql_accept_other_spellings_but_not_unasked_answers() {

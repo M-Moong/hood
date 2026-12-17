@@ -120,6 +120,8 @@ export interface MissionReply {
   result: MissionResult | null;
   /** 보스: 이번 입력으로 되돌릴 수 없는 실수를 했다. */
   gameOver: boolean;
+  /** 게임오버에서, 왜 파일을 잃었는지 설명할 수 있을 때. */
+  reason: string | null;
 }
 export type Checked =
   | { type: "cleared"; result: MissionResult }

@@ -1,20 +1,24 @@
 //! 실습 규칙·채점·Linux 시뮬레이터(VFS+셸). Tauri에 의존하지 않는다 (docs/ARCHITECTURE.md §3).
 //!
 //! 모든 상태는 세션별 메모리에만 있다. 호스트 프로세스·파일·네트워크에 접근하지 않는다 (ADR 0002).
+mod awk;
 mod cmds;
 mod def;
 mod expand;
+mod find;
 mod glob;
 mod grep;
 mod http;
 mod lab;
 mod opts;
 mod parse;
+mod sed;
 mod session;
 mod sql;
 mod sqli;
 mod sqlite;
 mod text;
+mod tools;
 mod vfs;
 
 pub use def::{Check, FileDef, GoalDef, GroupDef, LabDef, LabError, UserDef};

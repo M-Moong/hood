@@ -253,6 +253,8 @@ pub struct MissionReply {
     /// 보스: 이번 입력으로 되돌릴 수 없는 실수를 했다.
     #[serde(rename = "gameOver")]
     game_over: bool,
+    /// 게임오버에서, 왜 파일을 잃었는지 설명할 수 있을 때.
+    reason: Option<String>,
 }
 
 /// 보스 "확인"의 결과.
@@ -471,11 +473,18 @@ fn input(
     note_used(env, session, &mut run.used, line)?;
     let m = missions.mission(&run.mission)?;
     if m.placement {
-        let mut game_over = false;
+        let (mut game_over, mut reason) = (false, None);
         if !run.cleared {
             run.lines.push(line.to_string());
             let shell = inner.env.shell(session).map_err(code)?;
             game_over = !m.kept_texts().all(|t| shell.holds_text(t));
+            reason = shell
+                .clobbered()
+                .filter(|(_, old)| {
+                    m.kept_texts()
+                        .any(|t| old.contains(t) && !shell.holds_text(t))
+                })
+                .map(|(why, _)| why.to_string());
             let run = run_of(&mut inner.run, session)?;
             if game_over {
                 let _ = app.store().delete_run(&run.mission);
@@ -494,6 +503,7 @@ fn input(
             missing: false,
             result: None,
             game_over,
+            reason,
         });
     }
     let progressed = r.goals.iter().zip(&run.done).any(|(now, was)| *now && !was);
@@ -548,6 +558,7 @@ fn input(
         missing,
         result,
         game_over: false,
+        reason: None,
     })
 }
 
@@ -1060,5 +1071,26 @@ mod tests {
         input(&app, &ms, &s.session, "rm /srv/site/uploads/.sync.sh").unwrap();
         let again = reset(&app, &ms, &s.session).unwrap();
         assert!(!input(&app, &ms, &again.session, "ls").unwrap().game_over);
+    }
+
+    #[test]
+    fn game_over_by_redirecting_onto_the_input_says_why() {
+        let (app, ms) = state();
+        let lost = |line: &str| {
+            let s = start(&app, &ms, BOSS).unwrap();
+            let r = input(&app, &ms, &s.session, line).unwrap();
+            assert!(r.game_over, "{line}");
+            r.reason
+        };
+        for line in [
+            "sort /srv/site/index.html > /srv/site/index.html",
+            "cd /srv/site; tr a-z A-Z < menu.txt > menu.txt",
+        ] {
+            let why = lost(line).unwrap();
+            assert!(why.contains("> 뒤의 파일부터 비워요"), "{line}: {why}");
+        }
+        // 그냥 덮어쓴 것은 이 설명이 아니다.
+        assert_eq!(lost("echo x > /srv/site/index.html"), None);
+        assert_eq!(lost("rm /srv/site/logs/access.log"), None);
     }
 }

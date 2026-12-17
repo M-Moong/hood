@@ -59,6 +59,12 @@ pub struct Session {
     clear: bool,
     cut: bool,
     subs: usize,
+    /// 이번 줄에서 `>`가 명령보다 먼저 비운, 그 명령이 읽을 파일: (이유, 비우기 전 내용).
+    clobbered: Option<(String, String)>,
+    /// 이번 줄에서 `find -exec`·`xargs`가 부른 명령 수, 그중 서버에 묻는 것, 겹친 깊이.
+    pub(crate) runs: usize,
+    pub(crate) server_runs: usize,
+    pub(crate) nest: usize,
     sub_status: Option<i32>,
     /// 이번 줄에서 성공한 명령 (이름, 인자를 소문자로 이은 글).
     ran: Vec<(String, String)>,
@@ -113,6 +119,10 @@ impl Session {
             clear: false,
             cut: false,
             subs: 0,
+            clobbered: None,
+            runs: 0,
+            server_runs: 0,
+            nest: 0,
             sub_status: None,
             ran: Vec::new(),
             ran_from: 0,
@@ -177,6 +187,12 @@ impl Session {
         self.hints.len()
     }
 
+    /// 마지막 줄에서 `sort f > f`처럼 읽을 파일을 먼저 비웠으면 (이유, 비우기 전 내용).
+    pub fn clobbered(&self) -> Option<(&str, &str)> {
+        let (why, old) = self.clobbered.as_ref()?;
+        Some((why, old))
+    }
+
     /// 마지막 줄에서 성공한 명령 이름.
     pub fn ran(&self) -> impl Iterator<Item = &str> {
         self.ran.iter().map(|(name, _)| name.as_str())
@@ -228,6 +244,8 @@ impl Session {
         self.ran.clear();
         self.ran_from = 0;
         (self.subs, self.cut) = (0, false);
+        (self.runs, self.server_runs) = (0, 0);
+        self.clobbered = None;
         let mut out = self.exec_line(line);
         self.cut |= out.text.len() > self.limits.max_output;
         truncate(&mut out.text, self.limits.max_output);
@@ -425,6 +443,7 @@ impl Session {
             }
         }
         let (mut stdin, mut from_file, mut read) = (piped, false, Vec::new());
+        let mut input_path = None;
         for r in &stage.redirects {
             match r {
                 Redirect::Dup { from, to } => {
@@ -438,11 +457,12 @@ impl Session {
                 Redirect::Input(word) => {
                     let name = self.target(word)?;
                     let cred = self.acc.cred(self.uid);
-                    let text = self
+                    let (text, path) = self
                         .path_of(&name)
-                        .and_then(|p| self.fs.read(&p, &cred))
+                        .and_then(|p| Ok((self.fs.read(&p, &cred)?.to_string(), p)))
                         .map_err(|e| write_errline("bash", &name, &name, &e))?;
-                    stdin = Some(text.to_string());
+                    stdin = Some(text);
+                    input_path = Some(path);
                     from_file = true;
                     read.push(name);
                 }
@@ -454,11 +474,34 @@ impl Session {
                 } => {
                     let name = self.target(target)?;
                     let (cred, gid) = (self.acc.cred(self.uid), self.acc.primary_gid(self.uid));
+                    let before = self
+                        .path_of(&name)
+                        .ok()
+                        .filter(|_| !*append)
+                        .and_then(|p| Some((self.fs.read(&p, &cred).ok()?.to_string(), p)));
                     // bash처럼 명령보다 먼저 열어서, 못 열면 명령을 실행하지 않는다.
                     let path = self
                         .path_of(&name)
                         .and_then(|p| self.fs.write(&p, "", *append, &cred, gid).map(|()| p))
                         .map_err(|e| write_errline("bash", &name, &name, &e))?;
+                    if let Some((old, p)) = before {
+                        let same_input = from_file && input_path.as_ref() == Some(&p);
+                        // `< f > f`는 열어 둔 입력도 같이 비워진다.
+                        if same_input {
+                            stdin = Some(String::new());
+                        }
+                        if let Some((cmd, args)) = words.split_first()
+                            && !old.is_empty()
+                            && self.clobbered.is_none()
+                            && (same_input
+                                || args.iter().any(|a| self.path_of(a).is_ok_and(|a| a == p)))
+                        {
+                            let why = format!(
+                                "{name} 파일이 비었어요. 셸은 {cmd}를 실행하기 전에 > 뒤의 파일부터 비워요. 그래서 {cmd}가 읽을 때는 이미 아무것도 없었어요. 결과는 다른 이름으로 저장하세요(예: > {name}.new)."
+                            );
+                            self.clobbered = Some((why, old));
+                        }
+                    }
                     let dest = Dest::File(path, name);
                     if *to_out {
                         *fd1 = dest.clone();
@@ -479,10 +522,8 @@ impl Session {
         self.clear |= r.clear;
         self.status = r.code;
         self.failed |= r.code != 0;
-        // `--help`는 명령을 실행한 것으로 치지 않는다.
-        if r.code == 0 && !wants_help(name, args) {
-            let args = [args, &read].concat().join(" ").to_lowercase();
-            self.ran.push((name.clone(), args));
+        if r.code == 0 {
+            self.note_ran(name, args, &read);
         }
         // 단계 사이에 흐르는 데이터도 한도를 넘지 않게 자른다.
         self.cut |= r.out.len() > self.limits.max_output;
@@ -490,6 +531,22 @@ impl Session {
         self.route(fd2, &r.err, true, to_screen, out);
         self.route(fd1, &r.out, false, to_screen, out);
         Ok(())
+    }
+
+    /// 성공한 명령을 채점용으로 적는다. `read`는 `<`로 읽은 파일.
+    pub(crate) fn note_ran(&mut self, name: &str, args: &[String], read: &[String]) {
+        // `--help`와 파일을 다루지 않는 명령은 실행한 것으로 치지 않는다.
+        if wants_help(name, args) || matches!(name, "true" | "false" | "test" | "[" | "man") {
+            return;
+        }
+        // `less`, `more`로 읽은 것은 `cat`으로 읽은 것과 같다.
+        let name = if matches!(name, "less" | "more") {
+            "cat"
+        } else {
+            name
+        };
+        let args = [args, read].concat().join(" ").to_lowercase();
+        self.ran.push((name.to_string(), args));
     }
 
     fn route(&mut self, dest: &Dest, text: &str, error: bool, to_screen: bool, out: &mut String) {
@@ -543,9 +600,8 @@ impl Session {
             Check::Mode { path, mode } => {
                 node(path).is_some_and(|n| Some(n.mode) == parse_mode(mode))
             }
-            Check::FileText { path, equals } => node(path).is_some_and(
-                |n| matches!(&n.data, Data::File(t) if body_of(t).trim() == equals.trim()),
-            ),
+            Check::FileText { path, equals } => node(path)
+                .is_some_and(|n| matches!(&n.data, Data::File(t) if same_text(body_of(t), equals))),
             Check::Ran { command, arg } => self.ran[self.ran_from..].iter().any(|(name, args)| {
                 command.as_ref().is_none_or(|c| c == name)
                     && arg
@@ -566,8 +622,18 @@ fn body_of(text: &str) -> &str {
     }
 }
 
+/// 앞뒤 공백과 줄 안의 빈칸 폭은 따지지 않는다(`uniq -c`와 awk로 센 결과는 폭만 다르다).
+fn same_text(a: &str, b: &str) -> bool {
+    let words = |line: &'_ str| {
+        line.split_whitespace()
+            .map(str::to_string)
+            .collect::<Vec<_>>()
+    };
+    a.trim().lines().map(words).eq(b.trim().lines().map(words))
+}
+
 /// 글자 경계에 맞춰 `max` 바이트 이하로 자른다.
-fn truncate(s: &mut String, max: usize) {
+pub(crate) fn truncate(s: &mut String, max: usize) {
     if s.len() > max {
         let mut end = max;
         while !s.is_char_boundary(end) {

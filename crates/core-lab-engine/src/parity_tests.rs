@@ -362,6 +362,12 @@ a.txt:Hello again
     ),
     (
         r##"grep '[' a.txt; echo $?"##,
+        r##"grep: Invalid regular expression
+2
+"##,
+    ),
+    (
+        r##"grep '[a' a.txt; echo $?"##,
         r##"grep: Unmatched [, [^, [:, [., or [=
 2
 "##,
@@ -629,6 +635,21 @@ d/
     (
         r##"rm; echo $?"##,
         r##"rm: missing operand
+Try 'rm --help' for more information.
+1
+"##,
+    ),
+    (
+        r##"cp a.txt; echo $?"##,
+        r##"cp: missing destination file operand after 'a.txt'
+Try 'cp --help' for more information.
+1
+"##,
+    ),
+    (
+        r##"chmod 7; echo $?"##,
+        r##"chmod: missing operand after ‘7’
+Try 'chmod --help' for more information.
 1
 "##,
     ),
@@ -664,6 +685,16 @@ d/
         r##"echo hi > /dev/null; echo $?; cat /dev/null | wc -l"##,
         r##"0
 0
+"##,
+    ),
+    (
+        r##"sort a.txt > a.txt; wc -c a.txt"##,
+        r##"0 a.txt
+"##,
+    ),
+    (
+        r##"tr a-z A-Z < a.txt > a.txt; wc -c a.txt"##,
+        r##"0 a.txt
 "##,
     ),
     (
@@ -769,4 +800,1065 @@ fn expansion_and_nesting_are_capped() {
         );
     }
     assert!(started.elapsed().as_secs() < 20);
+}
+
+/// 2단계 명령. 기대 출력은 ubuntu 24.04(bash 5.2, GNU coreutils 9.4·sed 4.9·findutils 4.9, mawk 1.3.4)에서 뽑았다.
+const TOOLS: &[(&str, &str)] = &[
+    (
+        r##"find . | sort"##,
+        r##".
+./a.txt
+./b.txt
+./n.csv
+./s.txt
+./t.txt
+./u.txt
+"##,
+    ),
+    (
+        r##"find . -name '*.txt' | sort"##,
+        r##"./a.txt
+./b.txt
+./s.txt
+./t.txt
+./u.txt
+"##,
+    ),
+    (
+        r##"find . -iname 'A.TXT'"##,
+        r##"./a.txt
+"##,
+    ),
+    (
+        r##"mkdir d; touch d/x.log; find . -type d | sort"##,
+        r##".
+./d
+"##,
+    ),
+    (
+        r##"find . -type f -name '*.csv'"##,
+        r##"./n.csv
+"##,
+    ),
+    (
+        r##"find . -type f -size +10c | sort"##,
+        r##"./a.txt
+./n.csv
+"##,
+    ),
+    (
+        r##"find . -type f -size -10c | sort"##,
+        r##"./b.txt
+./t.txt
+"##,
+    ),
+    (
+        r##"find . -type f -size 1k | sort"##,
+        r##"./a.txt
+./b.txt
+./n.csv
+./s.txt
+./t.txt
+./u.txt
+"##,
+    ),
+    (
+        r##"chmod 666 b.txt; find . -type f -perm -o+w"##,
+        r##"./b.txt
+"##,
+    ),
+    (
+        r##"chmod 600 b.txt; find . -perm 600"##,
+        r##"./b.txt
+"##,
+    ),
+    (
+        r##"chmod 700 b.txt; find . -type f -perm /111"##,
+        r##"./b.txt
+"##,
+    ),
+    (
+        r##"find . -type f -user rookie -name 'a*'"##,
+        r##"./a.txt
+"##,
+    ),
+    (
+        r##"find /home/rookie -maxdepth 1 -name 'b*'"##,
+        r##"/home/rookie/b.txt
+"##,
+    ),
+    (
+        r##"mkdir -p d/e; touch d/e/deep; find . -maxdepth 2 -name 'de*' | sort"##,
+        r##""##,
+    ),
+    (
+        r##"find . -type f -not -name '*.txt' | sort"##,
+        r##"./n.csv
+"##,
+    ),
+    (
+        r##"find . -type f ! -name '*.txt' | sort"##,
+        r##"./n.csv
+"##,
+    ),
+    (
+        r##"find . -name a.txt -o -name b.txt | sort"##,
+        r##"./a.txt
+./b.txt
+"##,
+    ),
+    (
+        r##"find . \( -name 'a.*' -o -name 'b.*' \) -type f | sort"##,
+        r##"./a.txt
+./b.txt
+"##,
+    ),
+    (
+        r##"find . -name b.txt -exec cat {} \;"##,
+        r##"bee
+"##,
+    ),
+    (
+        r##"find . -name '[ab].txt' -exec echo got {} \; | sort"##,
+        r##"got ./a.txt
+got ./b.txt
+"##,
+    ),
+    (
+        r##"find . -name b.txt -exec echo all {} +"##,
+        r##"all ./b.txt
+"##,
+    ),
+    (
+        r##"find . -name b.txt -exec grep -q bee {} \; -print"##,
+        r##"./b.txt
+"##,
+    ),
+    (
+        r##"find . -name b.txt -exec grep -q zzz {} \; -print; echo $?"##,
+        r##"0
+"##,
+    ),
+    (
+        r##"find . -name b.txt -delete; ls b.txt; echo $?"##,
+        r##"ls: cannot access 'b.txt': No such file or directory
+2
+"##,
+    ),
+    (
+        r##"mkdir -p d/e; touch d/e/f; find d -delete; ls d; echo $?"##,
+        r##"ls: cannot access 'd': No such file or directory
+2
+"##,
+    ),
+    (
+        r##"mkdir d; touch d/f; find d -name d -delete; echo $?"##,
+        r##"find: cannot delete ‘d’: Directory not empty
+1
+"##,
+    ),
+    (
+        r##"touch empty; find . -type f -empty"##,
+        r##"./empty
+"##,
+    ),
+    (
+        r##"find nofile; echo $?"##,
+        r##"find: ‘nofile’: No such file or directory
+1
+"##,
+    ),
+    (
+        r##"find a.txt b.txt"##,
+        r##"a.txt
+b.txt
+"##,
+    ),
+    (
+        r##"mkdir d; touch d/x; find d/ -name x"##,
+        r##"d/x
+"##,
+    ),
+    (
+        r##"find . -name; echo $?"##,
+        r##"find: missing argument to `-name'
+1
+"##,
+    ),
+    (
+        r##"find . -bogus; echo $?"##,
+        r##"find: unknown predicate `-bogus'
+1
+"##,
+    ),
+    (
+        r##"echo hello | tr a-z A-Z"##,
+        r##"HELLO
+"##,
+    ),
+    (
+        r##"tr '[:upper:]' '[:lower:]' < a.txt"##,
+        r##"hello
+world
+hello again
+"##,
+    ),
+    (
+        r##"echo a1b2 | tr -d 0-9"##,
+        r##"ab
+"##,
+    ),
+    (
+        r##"echo 'a    b  c' | tr -s ' '"##,
+        r##"a b c
+"##,
+    ),
+    (
+        r##"echo abc123 | tr -cd '0-9\n'"##,
+        r##"123
+"##,
+    ),
+    (
+        r##"echo 'a,b c' | tr -c 'a-z\n' _"##,
+        r##"a_b_c
+"##,
+    ),
+    (
+        r##"echo aabbcc | tr -s a-z A-Z"##,
+        r##"ABC
+"##,
+    ),
+    (
+        r##"echo a:b:c | tr : '\n'"##,
+        r##"a
+b
+c
+"##,
+    ),
+    (
+        r##"echo abcd | tr abcd x"##,
+        r##"xxxx
+"##,
+    ),
+    (
+        r##"echo xx--yy | tr -ds x -"##,
+        r##"-yy
+"##,
+    ),
+    (r##"tr -d '\n' < a.txt"##, r##"helloworldHello again"##),
+    (
+        r##"echo hi | tr; echo $?"##,
+        r##"tr: missing operand
+Try 'tr --help' for more information.
+1
+"##,
+    ),
+    (
+        r##"echo hi | tr a; echo $?"##,
+        r##"tr: missing operand after ‘a’
+Two strings must be given when translating.
+Try 'tr --help' for more information.
+1
+"##,
+    ),
+    (
+        r##"echo hi | tee out; cat out"##,
+        r##"hi
+hi
+"##,
+    ),
+    (
+        r##"echo one | tee o; echo two | tee -a o; cat o"##,
+        r##"one
+two
+one
+two
+"##,
+    ),
+    (
+        r##"echo x | tee o1 o2; cat o1 o2"##,
+        r##"x
+x
+x
+"##,
+    ),
+    (
+        r##"echo x | tee /srv/nope; echo $?"##,
+        r##"tee: /srv/nope: Permission denied
+x
+1
+"##,
+    ),
+    (
+        r##"echo a b c | xargs"##,
+        r##"a b c
+"##,
+    ),
+    (
+        r##"echo a b c | xargs -n 1"##,
+        r##"a
+b
+c
+"##,
+    ),
+    (
+        r##"echo a b c | xargs -n2 echo pair"##,
+        r##"pair a b
+pair c
+"##,
+    ),
+    (
+        r##"printf 'a.txt\nb.txt\n' | xargs cat"##,
+        r##"hello
+world
+Hello again
+bee
+"##,
+    ),
+    (
+        r##"printf 'a.txt\nb.txt\n' | xargs -I {} echo file: {}"##,
+        r##"file: a.txt
+file: b.txt
+"##,
+    ),
+    (
+        r##"printf 'a b\nc\n' | xargs -I% echo '<%>'"##,
+        r##"<a b>
+<c>
+"##,
+    ),
+    (
+        r##"echo | xargs echo empty"##,
+        r##"empty
+"##,
+    ),
+    (
+        r##"echo -n '' | xargs -r echo none; echo $?"##,
+        r##"0
+"##,
+    ),
+    (
+        r##"echo nofile | xargs cat; echo $?"##,
+        r##"cat: nofile: No such file or directory
+123
+"##,
+    ),
+    (
+        r##"echo x | xargs nosuchcmd; echo $?"##,
+        r##"xargs: nosuchcmd: No such file or directory
+127
+"##,
+    ),
+    (
+        r##"find . -name b.txt | xargs grep bee"##,
+        r##"bee
+"##,
+    ),
+    (
+        r##"echo "it's" | xargs; echo $?"##,
+        r##"xargs: unmatched single quote; by default quotes are special to xargs unless you use the -0 option
+1
+"##,
+    ),
+    (
+        r##"true; echo $?"##,
+        r##"0
+"##,
+    ),
+    (
+        r##"false; echo $?"##,
+        r##"1
+"##,
+    ),
+    (
+        r##"false || true; echo $?"##,
+        r##"0
+"##,
+    ),
+    (
+        r##"rm nofile 2>/dev/null || true; echo $?"##,
+        r##"0
+"##,
+    ),
+    (
+        r##"[ -f a.txt ] && echo yes"##,
+        r##"yes
+"##,
+    ),
+    (
+        r##"[ -d a.txt ] || echo no"##,
+        r##"no
+"##,
+    ),
+    (
+        r##"test -e nofile; echo $?"##,
+        r##"1
+"##,
+    ),
+    (
+        r##"[ -s a.txt ]; echo $?"##,
+        r##"0
+"##,
+    ),
+    (
+        r##"touch e; [ -s e ]; echo $?"##,
+        r##"1
+"##,
+    ),
+    (
+        r##"[ -r a.txt ] && [ -w a.txt ] && [ ! -x a.txt ] && echo rw"##,
+        r##"rw
+"##,
+    ),
+    (
+        r##"x=5; [ $x -gt 3 ] && echo big"##,
+        r##"big
+"##,
+    ),
+    (
+        r##"[ abc = abc ]; echo $?"##,
+        r##"0
+"##,
+    ),
+    (
+        r##"[ abc != abc ]; echo $?"##,
+        r##"1
+"##,
+    ),
+    (
+        r##"[ -z "" ]; echo $?"##,
+        r##"0
+"##,
+    ),
+    (
+        r##"[ -n "$nope" ]; echo $?"##,
+        r##"1
+"##,
+    ),
+    (
+        r##"[ 3 -eq three ]; echo $?"##,
+        r##"bash: [: three: integer expression expected
+2
+"##,
+    ),
+    (
+        r##"[ -f a.txt; echo $?"##,
+        r##"bash: [: missing `]'
+2
+"##,
+    ),
+    (
+        r##"test; echo $?"##,
+        r##"1
+"##,
+    ),
+    (
+        r##"test hello; echo $?"##,
+        r##"0
+"##,
+    ),
+    (
+        r##"[ -f a.txt -a -f b.txt ]; echo $?"##,
+        r##"0
+"##,
+    ),
+    (
+        r##"[ -f zz -o -f b.txt ]; echo $?"##,
+        r##"0
+"##,
+    ),
+    (
+        r##"[ a b ]; echo $?"##,
+        r##"bash: [: a: unary operator expected
+2
+"##,
+    ),
+    (
+        r##"[ a b c ]; echo $?"##,
+        r##"bash: [: b: binary operator expected
+2
+"##,
+    ),
+    (
+        r##"[ ! ]; echo $?"##,
+        r##"0
+"##,
+    ),
+    (
+        r##"[ -f ]; echo $?"##,
+        r##"0
+"##,
+    ),
+    (
+        r##"[ \( 1 -lt 2 \) ]; echo $?"##,
+        r##"0
+"##,
+    ),
+    (
+        r##"sed 's/l/L/' a.txt"##,
+        r##"heLlo
+worLd
+HeLlo again
+"##,
+    ),
+    (
+        r##"sed 's/l/L/g' a.txt"##,
+        r##"heLLo
+worLd
+HeLLo again
+"##,
+    ),
+    (
+        r##"sed 's/l/L/2' a.txt"##,
+        r##"helLo
+world
+HelLo again
+"##,
+    ),
+    (
+        r##"sed 's/hello/bye/i' a.txt"##,
+        r##"bye
+world
+bye again
+"##,
+    ),
+    (
+        r##"sed -n '2p' a.txt"##,
+        r##"world
+"##,
+    ),
+    (
+        r##"sed -n '2,3p' a.txt"##,
+        r##"world
+Hello again
+"##,
+    ),
+    (
+        r##"sed -n '$p' a.txt"##,
+        r##"Hello again
+"##,
+    ),
+    (
+        r##"sed '2d' a.txt"##,
+        r##"hello
+Hello again
+"##,
+    ),
+    (
+        r##"sed '1,2d' a.txt"##,
+        r##"Hello again
+"##,
+    ),
+    (
+        r##"sed '/world/d' a.txt"##,
+        r##"hello
+Hello again
+"##,
+    ),
+    (
+        r##"sed -n '/ell/p' a.txt"##,
+        r##"hello
+Hello again
+"##,
+    ),
+    (
+        r##"sed -n '/world/,$p' a.txt"##,
+        r##"world
+Hello again
+"##,
+    ),
+    (
+        r##"sed -E 's/(hel)(lo)/\2\1/' a.txt"##,
+        r##"lohel
+world
+Hello again
+"##,
+    ),
+    (
+        r##"sed 's/\(hel\)lo/\1p/' a.txt"##,
+        r##"help
+world
+Hello again
+"##,
+    ),
+    (
+        r##"sed 's/o/[&]/g' a.txt"##,
+        r##"hell[o]
+w[o]rld
+Hell[o] again
+"##,
+    ),
+    (
+        r##"sed 's|hello|a/b|' a.txt"##,
+        r##"a/b
+world
+Hello again
+"##,
+    ),
+    (
+        r##"sed -e 's/hello/A/' -e 's/world/B/' a.txt"##,
+        r##"A
+B
+Hello again
+"##,
+    ),
+    (
+        r##"sed 's/hello/A/; s/world/B/' a.txt"##,
+        r##"A
+B
+Hello again
+"##,
+    ),
+    (
+        r##"cp a.txt c; sed -i 's/world/earth/' c; cat c"##,
+        r##"hello
+earth
+Hello again
+"##,
+    ),
+    (
+        r##"cp a.txt c; sed -i.bak 's/world/earth/' c; cat c c.bak"##,
+        r##"hello
+earth
+Hello again
+hello
+world
+Hello again
+"##,
+    ),
+    (
+        r##"sed '2q' a.txt"##,
+        r##"hello
+world
+"##,
+    ),
+    (
+        r##"sed '2!d' a.txt"##,
+        r##"world
+"##,
+    ),
+    (
+        r##"sed -n '/Hello/!p' a.txt"##,
+        r##"hello
+world
+"##,
+    ),
+    (
+        r##"cat a.txt | sed 's/ /_/g'"##,
+        r##"hello
+world
+Hello_again
+"##,
+    ),
+    (
+        r##"sed -n '1p' a.txt b.txt"##,
+        r##"hello
+"##,
+    ),
+    (
+        r##"sed -n '$p' a.txt b.txt"##,
+        r##"bee
+"##,
+    ),
+    (
+        r##"sed 's/x' a.txt; echo $?"##,
+        r##"sed: -e expression #1, char 3: unterminated `s' command
+1
+"##,
+    ),
+    (
+        r##"sed 'k' a.txt; echo $?"##,
+        r##"sed: -e expression #1, char 1: unknown command: `k'
+1
+"##,
+    ),
+    (
+        r##"sed -n p nofile; echo $?"##,
+        r##"sed: can't read nofile: No such file or directory
+2
+"##,
+    ),
+    (
+        r##"sed -E 's/[0-9]+/N/g' s.txt"##,
+        r##"NK
+NM
+N
+"##,
+    ),
+    (
+        r##"sed 's/$/!/' b.txt"##,
+        r##"bee!
+"##,
+    ),
+    (
+        r##"sed 's/^/> /' b.txt"##,
+        r##"> bee
+"##,
+    ),
+    (
+        r##"echo 'a b' | sed 's/ /\n/'"##,
+        r##"a
+b
+"##,
+    ),
+    (
+        r##"sed -n '3,1p' a.txt"##,
+        r##"Hello again
+"##,
+    ),
+    (r##"printf x | sed 's/x/y/'"##, r##"y"##),
+    (
+        r##"echo abc | sed 's/x*/-/g'"##,
+        r##"-a-b-c-
+"##,
+    ),
+    (
+        r##"sed -ne '/o/p' b.txt a.txt"##,
+        r##"hello
+world
+Hello again
+"##,
+    ),
+    (
+        r##"awk '{print $1}' a.txt"##,
+        r##"hello
+world
+Hello
+"##,
+    ),
+    (
+        r##"awk '{print $2}' a.txt"##,
+        r##"
+
+again
+"##,
+    ),
+    (
+        r##"awk -F: '{print $2}' n.csv"##,
+        r##"2
+10
+1
+"##,
+    ),
+    (
+        r##"awk -F: '{print $3, $1}' n.csv"##,
+        r##"x b
+y a
+z c
+"##,
+    ),
+    (
+        r##"awk -F : '$2 > 1' n.csv"##,
+        r##"b:2:x
+a:10:y
+"##,
+    ),
+    (
+        r##"awk -F: '$2 > 5 {print $1}' n.csv"##,
+        r##"a
+"##,
+    ),
+    (
+        r##"awk '/ell/' a.txt"##,
+        r##"hello
+Hello again
+"##,
+    ),
+    (
+        r##"awk '/ell/ {print NR}' a.txt"##,
+        r##"1
+3
+"##,
+    ),
+    (
+        r##"awk '$1 == "world"' a.txt"##,
+        r##"world
+"##,
+    ),
+    (
+        r##"awk '$1 ~ /^H/' a.txt"##,
+        r##"Hello again
+"##,
+    ),
+    (
+        r##"awk '$1 !~ /^H/' a.txt"##,
+        r##"hello
+world
+"##,
+    ),
+    (
+        r##"awk 'NR == 2' a.txt"##,
+        r##"world
+"##,
+    ),
+    (
+        r##"awk 'NR >= 2 {print NR, $0}' a.txt"##,
+        r##"2 world
+3 Hello again
+"##,
+    ),
+    (
+        r##"awk '{print NF}' a.txt"##,
+        r##"1
+1
+2
+"##,
+    ),
+    (
+        r##"awk '{print $NF}' a.txt"##,
+        r##"hello
+world
+again
+"##,
+    ),
+    (
+        r##"awk 'END {print NR}' a.txt"##,
+        r##"3
+"##,
+    ),
+    (
+        r##"awk 'BEGIN {print "start"} {print} END {print "end"}' b.txt"##,
+        r##"start
+bee
+end
+"##,
+    ),
+    (
+        r##"awk -F: '{s += $2} END {print s}' n.csv"##,
+        r##"13
+"##,
+    ),
+    (
+        r##"awk -F: '{s += $2} END {print s / NR}' n.csv"##,
+        r##"4.33333
+"##,
+    ),
+    (
+        r##"awk '{n[$1]++} END {for (k in n) print k, n[k]}' u.txt | sort"##,
+        r##"B 1
+a 2
+b 1
+c 1
+"##,
+    ),
+    (
+        r##"awk -F: '{printf "%-3s|%5d\n", $1, $2}' n.csv"##,
+        r##"b  |    2
+a  |   10
+c  |    1
+"##,
+    ),
+    (
+        r##"awk 'BEGIN {printf "%.2f %s\n", 3.14159, "pi"}'"##,
+        r##"3.14 pi
+"##,
+    ),
+    (
+        r##"awk 'BEGIN {print 7/2, 2^10, 10 % 3}'"##,
+        r##"3.5 1024 1
+"##,
+    ),
+    (
+        r##"awk -v who=rookie 'BEGIN {print "hi " who}'"##,
+        r##"hi rookie
+"##,
+    ),
+    (
+        r##"awk -F: 'BEGIN {OFS="-"} {print $1, $2}' n.csv"##,
+        r##"b-2
+a-10
+c-1
+"##,
+    ),
+    (
+        r##"awk '{$1 = "X"; print}' a.txt"##,
+        r##"X
+X
+X again
+"##,
+    ),
+    (
+        r##"awk '{print toupper($1)}' a.txt"##,
+        r##"HELLO
+WORLD
+HELLO
+"##,
+    ),
+    (
+        r##"awk 'length($0) > 5' a.txt"##,
+        r##"Hello again
+"##,
+    ),
+    (
+        r##"awk '{print substr($1, 2, 3), index($0, "l")}' a.txt"##,
+        r##"ell 3
+orl 4
+ell 3
+"##,
+    ),
+    (
+        r##"awk 'BEGIN {n = split("a,b,c", p, ","); print n, p[2]}'"##,
+        r##"3 b
+"##,
+    ),
+    (
+        r##"awk 'BEGIN {for (i = 1; i <= 3; i++) printf "%d ", i; print ""}'"##,
+        r##"1 2 3 
+"##,
+    ),
+    (
+        r##"awk '{if (NF > 1) print "many"; else print "one"}' a.txt"##,
+        r##"one
+one
+many
+"##,
+    ),
+    (
+        r##"echo '10 9' | awk '{print ($1 > $2) ? "big" : "small"}'"##,
+        r##"big
+"##,
+    ),
+    (
+        r##"awk 'NR==1 {next} {print}' a.txt"##,
+        r##"world
+Hello again
+"##,
+    ),
+    (
+        r##"awk 'NR==2 {exit} {print}' a.txt"##,
+        r##"hello
+"##,
+    ),
+    (
+        r##"awk 'BEGIN {exit 3}'; echo $?"##,
+        r##"3
+"##,
+    ),
+    (
+        r##"awk '/world/,/again/' a.txt"##,
+        r##"world
+Hello again
+"##,
+    ),
+    (
+        r##"awk '!seen[$0]++' u.txt"##,
+        r##"a
+b
+B
+c
+"##,
+    ),
+    (
+        r##"awk 'BEGIN {print int(3.9), length("abc")}'"##,
+        r##"3 3
+"##,
+    ),
+    (
+        r##"echo 'a  b' | awk -F' ' '{print $2}'"##,
+        r##"b
+"##,
+    ),
+    (
+        r##"printf 'a\tb\n' | awk -F'\t' '{print $2}'"##,
+        r##"b
+"##,
+    ),
+    (
+        r##"echo a1b22c | awk -F'[0-9]+' '{print $2}'"##,
+        r##"b
+"##,
+    ),
+    (
+        r##"awk 'BEGIN {print 1 + "2x", "10" + 0, 0.1 + 0.2}'"##,
+        r##"3 10 0.3
+"##,
+    ),
+    (
+        r##"awk '{ count++ }; END { print count " lines" }' a.txt"##,
+        r##"3 lines
+"##,
+    ),
+    (
+        r##"cat a.txt | more"##,
+        r##"hello
+world
+Hello again
+"##,
+    ),
+];
+
+/// 범위 밖은 조용히 틀리지 않고 안내하고, 반복·출력에는 상한이 있다.
+#[test]
+fn stage_two_refuses_and_stops() {
+    let started = std::time::Instant::now();
+    let deep = format!(
+        "awk 'BEGIN {{print {}1{}}}'",
+        "(".repeat(400),
+        ")".repeat(400)
+    );
+    for (line, want) in [
+        ("awk 'BEGIN {system(\"ls\")}'", "system()은 지원하지 않아요"),
+        ("awk '{print | \"sh\"}' a.txt", "아직 지원하지 않아요"),
+        ("awk '{print > \"x\"}' a.txt", "아직 지원하지 않아요"),
+        ("awk '{\"ls\" | getline x}' a.txt", "syntax error"),
+        ("awk '{gsub(/l/, \"L\")}' a.txt", "gsub"),
+        ("awk 'BEGIN {while (1) {}}'", "while"),
+        ("awk 'BEGIN {for (;;) {}}'", "너무 오래"),
+        (
+            "awk 'BEGIN {s = \"x\"; for (i = 0; i < 40; i++) s = s s}'",
+            "너무 길어",
+        ),
+        (
+            "awk 'BEGIN {for (i = 0; i < 999999; i++) a[i] = i}'",
+            "배열이 너무",
+        ),
+        ("awk 'BEGIN {$999999999 = 1}'", "attempt to access field"),
+        (deep.as_str(), "너무 깊게"),
+        ("sed 'y/a/b/' a.txt", "아직 지원하지 않아요"),
+        ("sed -z p a.txt", "아직 지원하지 않는 옵션"),
+        ("tr '[x*3]' y <<< x", "아직 없어요"),
+        ("find . -mtime -1", "아직 지원하지 않는 조건"),
+        ("find . -name b.txt -exec sh -c ls \\;", "부를 수 없는 명령"),
+        ("echo docs | xargs cd", "부를 수 없는 명령"),
+        ("echo x | xargs bash", "부를 수 없는 명령"),
+        (
+            "echo x | xargs xargs xargs xargs xargs xargs echo",
+            "너무 많이",
+        ),
+        ("echo {1..900} | xargs -n1 echo", "너무 많이"),
+        ("less", "볼 파일을 적어"),
+        ("man nope", "No manual entry for nope"),
+        ("man sed", "Hood 실습 설명서"),
+        ("less b.txt", "bee"),
+        ("more b.txt", "bee"),
+        ("tee out", "파이프로 넘겨"),
+    ] {
+        let out = session(true).run(line).text;
+        assert!(out.contains(want), "{line}\n{out}");
+    }
+    let max = Limits::default().max_output + 200;
+    for line in [
+        "awk 'BEGIN {for (i = 0; i < 100000; i++) print \"yyyyyyyyyy\"}'",
+        "awk 'BEGIN {printf \"%999999999d\", 1}'",
+    ] {
+        assert!(session(true).run(line).text.len() < max, "{line}");
+    }
+    assert!(started.elapsed().as_secs() < 30);
+}
+
+#[test]
+fn stage_two_commands_match_ubuntu() {
+    let wrong: Vec<String> = TOOLS
+        .iter()
+        .filter_map(|(line, want)| {
+            let got = plain(&session(true).run(line).text);
+            (got != *want).then(|| format!("{line}\n  want {want:?}\n  got  {got:?}"))
+        })
+        .collect();
+    assert!(
+        wrong.is_empty(),
+        "{}개 다름\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
 }

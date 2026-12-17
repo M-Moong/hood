@@ -46,8 +46,12 @@ impl CmdOut {
 pub const COMMANDS: &[&str] = &[
     "pwd", "ls", "cd", "cat", "echo", "mkdir", "touch", "mv", "cp", "rm", "chmod", "grep", "head",
     "tail", "wc", "whoami", "id", "clear", "help", "history", "sort", "uniq", "cut", "rmdir",
-    "printf", "export",
+    "printf", "export", "find", "less", "more", "man", "true", "false", "test", "[", "sed", "awk",
+    "tr", "tee", "xargs",
 ];
+
+/// 셸 안에만 있는 명령. `find -exec`, `xargs`는 부를 수 없다.
+pub(crate) const BUILTINS: &[&str] = &["cd", "export", "history", "help", "clear"];
 
 const HELP: &str = "\
 Hood 실습 터미널 — 쓸 수 있는 명령
@@ -65,15 +69,24 @@ Hood 실습 터미널 — 쓸 수 있는 명령
   rmdir [-p -v] 폴더  빈 폴더 삭제
   chmod [-R -v] 모드 파일            권한 바꾸기 (예: chmod 600 파일, chmod u+x 파일)
   grep [-E -F -i -v -n -c -w -x -o -l -q -r -e -A -B -C] 패턴 [파일...]   줄 찾기 (정규식)
+  find [폴더] [-name '*.log' -type f -perm -o+w -exec 명령 {} \\;]   파일 찾기
+  less 파일, more 파일   파일 내용 보기 (전부 보여 주고 바로 끝나요)
   head [-n N | -c N] [파일]  앞쪽 N줄      tail [-n N | -n +N | -c N] [파일]  뒤쪽
   wc [-l -w -c -m -L] [파일...]  줄·낱말·바이트·글자 수
   sort [-n -r -u -h -V -f -k 칸 -t 글자] [파일]   줄 정렬 (예: sort -t: -k2,2n)
   uniq [-c -d -u -i] [파일]     이어진 같은 줄 합치기 (-d 겹친 줄만, -u 안 겹친 줄만)
   cut -f 번호 [-d 글자] | -c 범위 [파일]   칸·글자 골라내기 (예: cut -d' ' -f1 access.log)
+  sed 's/옛글/새글/g' [파일]    글 바꾸기 (-n '3p' 3번째 줄만, -i 파일을 직접 고치기)
+  awk '{print $1}' [파일]       칸 뽑기·조건·합계 (-F: 구분자)
+  tr a-z A-Z          글자 바꾸기 (-d 지우기, -s 줄이기)
+  tee [-a] 파일       화면에 보이면서 파일에도 저장
+  xargs 명령          파이프로 받은 낱말을 명령의 인자로 (-n 1, -I {})
+  test 조건, [ 조건 ] 조건이 맞으면 성공 (예: [ -f a.txt ] && cat a.txt)
+  true, false         그냥 성공, 그냥 실패
   whoami, id          나는 누구인가
   export 이름=값      변수를 환경 변수로
   history             입력한 명령 기록 (!! 직전 명령, !$ 그 마지막 낱말, 위쪽 화살표)
-  help [명령]         이 안내. 명령 --help 로 옵션을 볼 수 있어요
+  help [명령], man 명령  이 안내와 명령 설명. 명령 --help 로도 볼 수 있어요
   clear               화면 지우기
 잇기:  a | b (a의 출력을 b에),  a && b (성공하면),  a || b (실패하면),  a ; b (차례로)
 저장:  > 파일, >> 파일,  2> 오류 파일,  2>&1,  &> 파일,  > /dev/null (버리기),  < 파일 (읽기),  <<< 글
@@ -181,7 +194,7 @@ fn edit_distance(a: &str, b: &str) -> usize {
 }
 
 /// chmod 모드 문자열(8진수 또는 u+x 같은 기호 표기)을 현재 모드에 적용한다.
-fn apply_mode(spec: &str, cur: u16, dir: bool) -> Option<u16> {
+pub(crate) fn apply_mode(spec: &str, cur: u16, dir: bool) -> Option<u16> {
     if !spec.is_empty() && spec.bytes().all(|b| b.is_ascii_digit()) {
         // 특수 권한(setuid 등)은 없어 0777까지만 받는다.
         return u16::from_str_radix(spec, 8).ok().filter(|m| *m <= 0o777);
@@ -235,10 +248,8 @@ fn apply_mode(spec: &str, cur: u16, dir: bool) -> Option<u16> {
 /// 없는 명령을 쳤을 때 대신할 방법.
 fn instead(name: &str) -> Option<&'static str> {
     Some(match name {
-        "find" => "파일 목록은 ls -R, 파일 속 글자 찾기는 grep -r 글자 를 써 보세요.",
-        "man" | "info" => "명령 설명은 help 명령 또는 명령 --help 로 볼 수 있어요.",
-        "less" | "more" | "nl" => "cat, head, tail로 볼 수 있어요. 줄 번호는 cat -n.",
-        "sed" | "awk" | "tr" => "줄 고르기는 grep, 칸 고르기는 cut을 써 보세요.",
+        "info" => "명령 설명은 man 명령 또는 명령 --help 로 볼 수 있어요.",
+        "nl" => "줄 번호는 cat -n 으로 볼 수 있어요.",
         "vi" | "vim" | "nano" | "emacs" => {
             "편집기는 없어요. echo 글 > 파일 (덮어쓰기), >> (이어 쓰기)로 저장하세요."
         }
@@ -246,11 +257,8 @@ fn instead(name: &str) -> Option<&'static str> {
             "관리자 권한은 쓸 수 없어요. 지금 사용자로 할 수 있는 길을 찾아보세요."
         }
         "env" | "printenv" => "export 로 환경 변수 목록을, echo $이름 으로 값을 볼 수 있어요.",
-        "tee" => "파일에 저장할 때는 > 파일, 저장한 뒤 cat으로 보세요.",
         "tree" => "ls -R 로 하위 폴더까지 볼 수 있어요.",
-        "true" | "false" | "test" | "[" => "조건 대신 명령의 성공·실패를 && 와 || 로 이어 보세요.",
         "file" | "stat" => "ls -l 로 종류와 권한, 크기를 볼 수 있어요.",
-        "xargs" => "결과를 인자로 넘길 때는 $(명령)을 써 보세요.",
         "which" | "type" | "whereis" => "help 로 쓸 수 있는 명령을 볼 수 있어요.",
         "unset" => "값을 비우려면 이름= 를 치세요.",
         "source" | "." | "bash" | "sh" => "스크립트 실행은 없어요. 명령을 직접 쳐 주세요.",
@@ -276,12 +284,12 @@ impl Session {
         self.acc.cred(self.uid)
     }
 
-    fn gid(&self) -> u32 {
+    pub(crate) fn gid(&self) -> u32 {
         self.acc.primary_gid(self.uid)
     }
 
     /// 지금 폴더이거나 그 위 폴더인가(지우거나 옮기면 터미널이 길을 잃는다).
-    fn holds_cwd(&self, p: &[String]) -> bool {
+    pub(crate) fn holds_cwd(&self, p: &[String]) -> bool {
         self.cwd.starts_with(p)
     }
 
@@ -312,7 +320,7 @@ impl Session {
     }
 
     /// 이 세션에서 쓸 수 있는 명령인가.
-    fn knows(&self, name: &str) -> bool {
+    pub(crate) fn knows(&self, name: &str) -> bool {
         COMMANDS.contains(&name)
             || (name == "curl" && !self.http.is_empty())
             || (name == "sqlite3" && self.sqlite.is_some())
@@ -369,6 +377,20 @@ impl Session {
             "sort" => self.cmd_sort(args, stdin),
             "uniq" => self.cmd_uniq(args, stdin),
             "cut" => self.cmd_cut(args, stdin),
+            "find" => self.cmd_find(args),
+            "xargs" => self.cmd_xargs(args, stdin),
+            "sed" => self.cmd_sed(args, stdin),
+            "awk" => self.cmd_awk(args, stdin),
+            "tr" => self.cmd_tr(args, stdin),
+            "tee" => self.cmd_tee(args, stdin),
+            "less" | "more" => self.cmd_pager(name, args, stdin),
+            "man" => self.cmd_man(args),
+            "test" | "[" => self.cmd_test(name, args),
+            "true" => CmdOut::default(),
+            "false" => CmdOut {
+                code: 1,
+                ..CmdOut::default()
+            },
             _ => self.unknown(name),
         }
     }
@@ -497,7 +519,10 @@ impl Session {
             return CmdOut::fail(msg, 127);
         }
         let max = if name.chars().count() >= 4 { 2 } else { 1 };
-        if let Some(near) = COMMANDS.iter().find(|c| edit_distance(name, c) <= max) {
+        if let Some(near) = COMMANDS
+            .iter()
+            .find(|c| **c != "[" && edit_distance(name, c) <= max)
+        {
             msg.push_str(&format!(" 혹시 '{near}'을(를) 말씀하셨나요?"));
         }
         if NETWORK.contains(&name) {
@@ -819,7 +844,7 @@ impl Session {
         };
         if opts.rest.is_empty() {
             return CmdOut::fail(
-                "mkdir: missing operand\n  → 만들 폴더 이름을 적어 주세요. 예: mkdir notes\n"
+                "mkdir: missing operand\nTry 'mkdir --help' for more information.\n  → 만들 폴더 이름을 적어 주세요. 예: mkdir notes\n"
                     .into(),
                 1,
             );
@@ -891,7 +916,7 @@ impl Session {
         };
         if opts.rest.is_empty() {
             return CmdOut::fail(
-                "touch: missing file operand\n  → 파일 이름을 적어 주세요. 예: touch memo.txt\n"
+                "touch: missing file operand\nTry 'touch --help' for more information.\n  → 파일 이름을 적어 주세요. 예: touch memo.txt\n"
                     .into(),
                 1,
             );
@@ -941,7 +966,7 @@ impl Session {
                 CmdOut::default()
             } else {
                 CmdOut::fail(
-                    "rm: missing operand\n  → 지울 대상을 적어 주세요. 예: rm memo.txt\n".into(),
+                    "rm: missing operand\nTry 'rm --help' for more information.\n  → 지울 대상을 적어 주세요. 예: rm memo.txt\n".into(),
                     1,
                 )
             };
@@ -1022,7 +1047,7 @@ impl Session {
         };
         if opts.rest.is_empty() {
             return CmdOut::fail(
-                "rmdir: missing operand\n  → 지울 폴더 이름을 적어 주세요. 예: rmdir notes\n"
+                "rmdir: missing operand\nTry 'rmdir --help' for more information.\n  → 지울 폴더 이름을 적어 주세요. 예: rmdir notes\n"
                     .into(),
                 1,
             );
@@ -1101,7 +1126,7 @@ impl Session {
             };
             return CmdOut::fail(
                 format!(
-                    "{cmd}: {en}\n  → 원본과 대상을 모두 적어 주세요. 예: {cmd} memo.txt backup.txt\n"
+                    "{cmd}: {en}\nTry '{cmd} --help' for more information.\n  → 원본과 대상을 모두 적어 주세요. 예: {cmd} memo.txt backup.txt\n"
                 ),
                 1,
             );
@@ -1245,9 +1270,13 @@ impl Session {
             }
         }
         let Some((spec, ops)) = args.split_first().filter(|(_, o)| !o.is_empty()) else {
+            let after = args
+                .first()
+                .map_or(String::new(), |a| format!(" after ‘{a}’"));
             return CmdOut::fail(
-                "chmod: missing operand\n  → 모드와 파일을 적어 주세요. 예: chmod 600 memo.txt, chmod u+x run.sh\n"
-                    .into(),
+                format!(
+                    "chmod: missing operand{after}\nTry 'chmod --help' for more information.\n  → 모드와 파일을 적어 주세요. 예: chmod 600 memo.txt, chmod u+x run.sh\n"
+                ),
                 1,
             );
         };

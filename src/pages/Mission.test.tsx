@@ -31,6 +31,7 @@ const reply = (extra: Partial<api.MissionReply> = {}): api.MissionReply => ({
   missing: false,
   result: null,
   gameOver: false,
+  reason: null,
   ...extra,
 });
 
@@ -261,7 +262,8 @@ test("보스: 되돌릴 수 없는 실수는 게임오버, 처음부터 다시 �
   vi.mocked(api.startMission).mockResolvedValue(boss);
   vi.mocked(api.resetMission).mockResolvedValue(boss);
   await open("p");
-  await send(reply({ gameOver: true }));
+  await send(reply({ gameOver: true, reason: "menu.txt 파일이 비었어요." }));
+  expect(screen.getByText("menu.txt 파일이 비었어요.")).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "GAME OVER" })).toHaveFocus();
   expect(screen.queryByRole("button", { name: "입력" })).toBeNull();
   await click("처음부터 다시");

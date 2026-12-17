@@ -70,7 +70,7 @@ pub enum Check {
         path: String,
         mode: String,
     },
-    /// 파일 내용(앞뒤 공백 제외)이 `equals`.
+    /// 파일 내용(앞뒤 공백, 줄 안의 빈칸 폭 제외)이 `equals`.
     FileText {
         path: String,
         equals: String,

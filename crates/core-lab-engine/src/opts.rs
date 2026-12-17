@@ -120,8 +120,9 @@ pub(crate) fn getopt(
 /// `echo`는 `--help`도 글자 그대로 출력한다(bash 내장).
 pub(crate) fn wants_help(name: &str, args: &[String]) -> bool {
     match name {
-        "echo" => false,
-        "printf" => args.first().is_some_and(|a| a == "--help"),
+        "echo" | "true" | "false" | "test" | "[" => false,
+        // 뒤에 오는 명령의 `--help`는 그 명령 것이다.
+        "printf" | "find" | "xargs" => args.first().is_some_and(|a| a == "--help"),
         _ => args
             .iter()
             .take_while(|a| *a != "--")
@@ -190,6 +191,38 @@ pub(crate) fn help_of(name: &str) -> Option<&'static str> {
         }
         "cut" => {
             "Usage: cut OPTION... [FILE]...\n줄에서 일부를 골라요.\n  -f 목록  칸 (-d 글자 로 구분자, -s 구분자 없는 줄 빼기)\n  -c 목록  글자      -b 목록  바이트      --complement  고른 것 빼고\n  --output-delimiter=글\n  목록: 1  1,3  2-4  -3  3-\n"
+        }
+        "find" => {
+            "Usage: find [폴더...] [조건...]\n폴더 속까지 훑어 조건에 맞는 파일과 폴더를 찾아요.\n  -name '*.log'  이름 (-iname 대소문자 무시)   -type f 파일, -type d 폴더\n  -size +1k  크기 (c 바이트, k, M)   -perm 644, -perm -o+w  권한   -user root  주인\n  -empty 빈 것   -maxdepth 1  깊이 제한   ! 또는 -not 반대   -o 또는\n  -exec 명령 {} \\;  하나씩 실행   -exec 명령 {} +  한 번에 실행   -delete 지우기\n예: find . -name '*.txt'   find /srv -type f -perm -o+w\n"
+        }
+        "xargs" => {
+            "Usage: xargs [-n N] [-I {}] [-r] [명령 [인자...]]\n파이프로 받은 낱말을 명령의 인자로 붙여 실행해요. 명령을 안 적으면 echo.\n  -n N   N개씩 나눠 실행   -I {}  한 줄씩 {} 자리에 넣어 실행   -r  입력이 없으면 실행 안 함\n예: find . -name '*.log' | xargs grep Failed\n"
+        }
+        "sed" => {
+            "Usage: sed [-n] [-E] [-i] [-e 명령]... 'script' [FILE]...\n줄을 바꾸거나 골라요.\n  s/옛글/새글/   바꾸기 (뒤에 g 전부, i 대소문자 무시, 2 두 번째만)\n  -n '3p'  3번째 줄만      '2,5d'  2~5번째 줄 빼기      '/fail/d'  맞는 줄 빼기\n  -E 확장 정규식   -i 파일을 직접 고치기   -e 명령 여러 개\n"
+        }
+        "awk" => {
+            "Usage: awk [-F 구분자] [-v 이름=값] 'program' [FILE]...\n줄을 칸으로 나눠 다뤄요. $1 첫 칸, $0 줄 전체, NF 칸 수, NR 줄 번호.\n  awk '{print $1}' 파일                 첫 칸\n  awk -F: '{print $2}' 파일             : 로 나눈 둘째 칸\n  awk '/Failed/ && $2 > 3' 파일         조건에 맞는 줄\n  awk '{s += $2} END {print s}' 파일    합계\n  awk '{n[$1]++} END {for (k in n) print k, n[k]}' 파일   세기\nBEGIN·END, if, for, printf, length, substr, split, toupper 등이 돼요. system()은 없어요.\n"
+        }
+        "tr" => {
+            "Usage: tr [-d] [-s] [-c] 글자들 [새 글자들]\n파이프로 받은 글의 글자를 바꿔요. 파일 이름은 받지 않아요(< 파일).\n  tr a-z A-Z  대문자로   tr '[:upper:]' '[:lower:]'  소문자로\n  -d 지우기   -s 이어진 같은 글자를 하나로   -c 적은 글자 말고 나머지\n"
+        }
+        "tee" => {
+            "Usage: tee [-a] [FILE]...\n받은 글을 화면에 보여 주면서 파일에도 저장해요.\n  -a  덮어쓰지 않고 이어 쓰기\n예: grep Failed auth.log | tee fails.txt\n"
+        }
+        "less" => {
+            "Usage: less [-N] [FILE]...\n파일 내용을 봐요. 이 터미널은 위로 스크롤할 수 있어서, 전부 보여 주고 바로 끝나요(q 필요 없음).\n  -N  줄 번호\n"
+        }
+        "more" => {
+            "Usage: more [FILE]...\n파일 내용을 봐요. 이 터미널은 위로 스크롤할 수 있어서, 전부 보여 주고 바로 끝나요(q 필요 없음).\n"
+        }
+        "man" => {
+            "Usage: man 명령\n명령의 우리말 설명을 보여 줘요. help 명령, 명령 --help 와 같은 글이에요.\n"
+        }
+        "true" => "true: true\n아무것도 하지 않고 성공해요. 예: rm 없는파일 || true\n",
+        "false" => "false: false\n아무것도 하지 않고 실패해요($? 는 1).\n",
+        "test" | "[" => {
+            "test: test 조건   또는   [ 조건 ]\n조건이 맞으면 성공, 아니면 실패해요. && 와 || 로 이어 써요.\n  -e 있다  -f 파일이다  -d 폴더다  -s 비어 있지 않다  -r -w -x 권한이 있다\n  -z 빈 글  -n 안 빈 글  a = b  a != b  -eq -ne -lt -le -gt -ge 숫자 비교  ! 반대\n예: [ -f memo.txt ] && cat memo.txt\n"
         }
         "whoami" => "Usage: whoami\n지금 사용자 이름을 보여 줘요.\n",
         "id" => "Usage: id [-ugGn] [사용자]\n사용자와 그룹 번호를 보여 줘요.\n",

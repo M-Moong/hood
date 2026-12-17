@@ -101,6 +101,7 @@
         missing: false,
         result: !st.m.placement && st.done.every(Boolean) ? result() : null,
         gameOver: false,
+        reason: null,
       };
     },
     mission_hint: () => {
