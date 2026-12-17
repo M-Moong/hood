@@ -70,8 +70,16 @@ mistakes:
       arg: "HoodPhone",
       line: "그건 문에 댈 이름이다. 출석 코드는 문이 열린 뒤에 나온다.",
     }
-  - { command: "echo", arg: "User-Agent:", line: "`User-Agent:`는 이름이다. 파일에는 그 뒤의 **값**만 적어라." }
-  - { command: "echo", arg: "Server:", line: "`Server:`는 이름이다. 파일에는 그 뒤의 **값**만 적어라." }
+  - {
+      command: "echo",
+      arg: "User-Agent:",
+      line: "`User-Agent:`는 이름이다. 파일에는 그 뒤의 **값**만 적어라.",
+    }
+  - {
+      command: "echo",
+      arg: "Server:",
+      line: "`Server:`는 이름이다. 파일에는 그 뒤의 **값**만 적어라.",
+    }
 nudge: "봉투도 못 뜯나? 힌트를 열어라."
 success:
   line: "…크크. 말 한 줄로 휴대폰이 됐군. 서버는 참 순진하지."
