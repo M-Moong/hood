@@ -78,3 +78,37 @@ fn daily_questions_match_the_engine() {
         }
     }
 }
+
+#[derive(Deserialize)]
+struct Commands {
+    lab: LabDef,
+    examples: BTreeMap<String, Example>,
+}
+
+#[derive(Deserialize)]
+struct Example {
+    pieces: Vec<Piece>,
+    output: String,
+}
+
+#[derive(Deserialize)]
+struct Piece {
+    text: String,
+}
+
+/// 홈 명령 설명의 예시(`src/pages/commands.json`): 조각을 이어 친 결과가 엔진 출력과 같은지.
+#[test]
+fn command_examples_match_the_engine() {
+    let all: Commands =
+        serde_saphyr::from_str(include_str!("../../../src/pages/commands.json")).unwrap();
+    for (key, example) in &all.examples {
+        let command: Vec<_> = example.pieces.iter().map(|p| p.text.as_str()).collect();
+        let mut session = Session::new(&all.lab, Limits::default()).unwrap();
+        let output = session.run(&command.join(" ")).text;
+        if std::env::var_os("PRINT_EXAMPLES").is_some() {
+            println!("@@{key}@@{output}@@END");
+            continue;
+        }
+        assert_eq!(output, example.output, "{key}");
+    }
+}

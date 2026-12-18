@@ -1,0 +1,1352 @@
+{
+  "lab": {
+    "id": "cmds",
+    "title": "명령 예시",
+    "summary": "홈 명령 예시",
+    "order": 1,
+    "minutes": 1,
+    "intro": "홈 명령 예시",
+    "user": "rookie",
+    "cwd": "/home/rookie",
+    "groups": [
+      {
+        "name": "rookie",
+        "gid": 1000
+      }
+    ],
+    "users": [
+      {
+        "name": "rookie",
+        "uid": 1000,
+        "gid": 1000
+      }
+    ],
+    "files": [
+      {
+        "path": "/home/rookie",
+        "dir": true
+      },
+      {
+        "path": "/home/rookie/docs",
+        "dir": true
+      },
+      {
+        "path": "/home/rookie/docs/plan.txt",
+        "content": "내일 할 일\n"
+      },
+      {
+        "path": "/home/rookie/empty",
+        "dir": true
+      },
+      {
+        "path": "/home/rookie/memo.txt",
+        "content": "우유 사기\n"
+      },
+      {
+        "path": "/home/rookie/.secret",
+        "content": "0451\n"
+      },
+      {
+        "path": "/home/rookie/fruit.txt",
+        "content": "banana\napple\nbanana\ncherry\n"
+      },
+      {
+        "path": "/home/rookie/fruit2.txt",
+        "content": "banana\napple\nmango\ncherry\n"
+      },
+      {
+        "path": "/home/rookie/nums.txt",
+        "content": "10\n9\n100\n"
+      },
+      {
+        "path": "/home/rookie/menu.txt",
+        "content": "gimbap:3000\nramen:4500\ntea:2000\n"
+      },
+      {
+        "path": "/home/rookie/app.bin",
+        "content": "\u0001\u0002key=hood2024\u0003\u0004ok\u0005admin\u0006\n"
+      },
+      {
+        "path": "/home/rookie/access.log",
+        "content": "192.0.2.14 \"GET /\" 200\n203.0.113.77 \"GET /admin\" 403\n203.0.113.77 \"GET /backup\" 403\n192.0.2.50 \"GET /news\" 200\n"
+      },
+      {
+        "path": "/home/rookie/shop.db",
+        "content": "SQLite format 3\n"
+      }
+    ],
+    "goals": [
+      {
+        "id": "none",
+        "text": "없음",
+        "check": {
+          "type": "ran",
+          "command": "ls"
+        }
+      }
+    ],
+    "hints": [],
+    "http": [
+      {
+        "on": "GET hood.lab/menu",
+        "status": 200,
+        "body": "아메리카노 3000\n라떼 4000\n"
+      },
+      {
+        "on": "GET hood.lab/app",
+        "need": ["User-Agent: HoodPhone"],
+        "status": 200,
+        "body": "휴대폰 전용 화면입니다.\n"
+      },
+      {
+        "on": "GET hood.lab/app",
+        "status": 403,
+        "body": "휴대폰으로 접속하세요.\n"
+      },
+      {
+        "on": "POST hood.lab/order",
+        "form": ["menu=latte"],
+        "status": 200,
+        "body": "라떼 주문 완료\n"
+      },
+      {
+        "on": "GET hood.lab/club",
+        "need": ["Cookie: member=yes"],
+        "status": 200,
+        "body": "회원 게시판입니다.\n"
+      },
+      {
+        "on": "GET hood.lab/club",
+        "status": 403,
+        "body": "회원만 들어올 수 있습니다.\n"
+      },
+      {
+        "on": "GET hood.lab/old",
+        "status": 301,
+        "headers": ["Location: /new"],
+        "body": "옮겼습니다.\n"
+      },
+      {
+        "on": "GET hood.lab/new",
+        "status": 200,
+        "body": "새 주소입니다.\n"
+      },
+      {
+        "on": "GET hood.lab/hello",
+        "status": 200,
+        "headers": ["Set-Cookie: visit=1"],
+        "body": "어서 오세요.\n"
+      }
+    ],
+    "sqlite": {
+      "file": "/home/rookie/shop.db",
+      "tables": [
+        {
+          "name": "menu",
+          "columns": ["name", "price"],
+          "rows": [
+            ["latte", "5000"],
+            ["mocha", "5500"],
+            ["espresso", "3500"]
+          ]
+        },
+        {
+          "name": "staff",
+          "columns": ["name", "job"],
+          "rows": [["mina", "barista"]]
+        }
+      ]
+    }
+  },
+  "examples": {
+    "pwd": {
+      "pieces": [
+        {
+          "text": "pwd",
+          "label": "지금 어디?",
+          "accent": true
+        }
+      ],
+      "output": "/home/rookie\n"
+    },
+    "ls [-l -a -t]": {
+      "pieces": [
+        {
+          "text": "ls",
+          "label": "목록"
+        },
+        {
+          "text": "-a",
+          "label": "숨김 파일까지",
+          "accent": true
+        }
+      ],
+      "output": ".\n..\naccess.log\napp.bin\ndocs\nempty\nfruit.txt\nfruit2.txt\nmemo.txt\nmenu.txt\nnums.txt\n.secret\nshop.db\n"
+    },
+    "cd 폴더": {
+      "pieces": [
+        {
+          "text": "cd",
+          "label": "이동"
+        },
+        {
+          "text": "docs",
+          "label": "갈 폴더",
+          "accent": true
+        },
+        {
+          "text": "&& pwd",
+          "label": "옮겼는지 확인"
+        }
+      ],
+      "output": "/home/rookie/docs\n"
+    },
+    "find 폴더 -name '*.txt'": {
+      "pieces": [
+        {
+          "text": "find",
+          "label": "찾기"
+        },
+        {
+          "text": ".",
+          "label": "여기부터"
+        },
+        {
+          "text": "-name '*.txt'",
+          "label": "이름 조건",
+          "accent": true
+        }
+      ],
+      "output": "./docs/plan.txt\n./fruit.txt\n./fruit2.txt\n./memo.txt\n./menu.txt\n./nums.txt\n"
+    },
+    "tree [-L 2]": {
+      "pieces": [
+        {
+          "text": "tree",
+          "label": "폴더 모양"
+        },
+        {
+          "text": "-L 2",
+          "label": "두 칸 깊이까지",
+          "accent": true
+        }
+      ],
+      "output": ".\n├── access.log\n├── app.bin\n├── docs\n│   └── plan.txt\n├── empty\n├── fruit.txt\n├── fruit2.txt\n├── memo.txt\n├── menu.txt\n├── nums.txt\n└── shop.db\n\n3 directories, 9 files\n"
+    },
+    "basename / dirname 경로": {
+      "pieces": [
+        {
+          "text": "basename",
+          "label": "이름만"
+        },
+        {
+          "text": "/home/rookie/docs/plan.txt",
+          "label": "경로",
+          "accent": true
+        }
+      ],
+      "output": "plan.txt\n"
+    },
+    "which / type 명령": {
+      "pieces": [
+        {
+          "text": "type",
+          "label": "무엇인지"
+        },
+        {
+          "text": "cd",
+          "label": "궁금한 명령",
+          "accent": true
+        }
+      ],
+      "output": "cd is a shell builtin\n"
+    },
+    "cat 파일": {
+      "pieces": [
+        {
+          "text": "cat",
+          "label": "내용 보기"
+        },
+        {
+          "text": "memo.txt",
+          "label": "파일",
+          "accent": true
+        }
+      ],
+      "output": "우유 사기\n"
+    },
+    "less / more 파일": {
+      "pieces": [
+        {
+          "text": "less",
+          "label": "내용 보기"
+        },
+        {
+          "text": "memo.txt",
+          "label": "파일",
+          "accent": true
+        }
+      ],
+      "output": "우유 사기\n"
+    },
+    "echo 글자": {
+      "pieces": [
+        {
+          "text": "echo",
+          "label": "출력"
+        },
+        {
+          "text": "hello hood",
+          "label": "글자",
+          "accent": true
+        }
+      ],
+      "output": "hello hood\n"
+    },
+    "printf 형식 값": {
+      "pieces": [
+        {
+          "text": "printf",
+          "label": "형식 출력"
+        },
+        {
+          "text": "'%s원\\n'",
+          "label": "형식",
+          "accent": true
+        },
+        {
+          "text": "3000",
+          "label": "값"
+        }
+      ],
+      "output": "3000원\n"
+    },
+    "mkdir [-p] 폴더": {
+      "pieces": [
+        {
+          "text": "mkdir",
+          "label": "폴더 만들기"
+        },
+        {
+          "text": "-p",
+          "label": "중간 폴더까지"
+        },
+        {
+          "text": "a/b",
+          "label": "새 폴더",
+          "accent": true
+        },
+        {
+          "text": "&& tree a",
+          "label": "결과 확인"
+        }
+      ],
+      "output": "a\n└── b\n\n2 directories, 0 files\n"
+    },
+    "rmdir 폴더": {
+      "pieces": [
+        {
+          "text": "rmdir",
+          "label": "빈 폴더 지우기"
+        },
+        {
+          "text": "empty",
+          "label": "폴더",
+          "accent": true
+        },
+        {
+          "text": "&& ls",
+          "label": "결과 확인"
+        }
+      ],
+      "output": "access.log\napp.bin\ndocs\nfruit.txt\nfruit2.txt\nmemo.txt\nmenu.txt\nnums.txt\nshop.db\n"
+    },
+    "touch 파일": {
+      "pieces": [
+        {
+          "text": "touch",
+          "label": "빈 파일"
+        },
+        {
+          "text": "new.txt",
+          "label": "이름",
+          "accent": true
+        },
+        {
+          "text": "&& ls",
+          "label": "결과 확인"
+        }
+      ],
+      "output": "access.log\napp.bin\ndocs\nempty\nfruit.txt\nfruit2.txt\nmemo.txt\nmenu.txt\nnew.txt\nnums.txt\nshop.db\n"
+    },
+    "mv 원본 대상": {
+      "pieces": [
+        {
+          "text": "mv",
+          "label": "옮기기"
+        },
+        {
+          "text": "memo.txt",
+          "label": "원본",
+          "accent": true
+        },
+        {
+          "text": "note.txt",
+          "label": "새 이름"
+        },
+        {
+          "text": "&& ls",
+          "label": "결과 확인"
+        }
+      ],
+      "output": "access.log\napp.bin\ndocs\nempty\nfruit.txt\nfruit2.txt\nmenu.txt\nnote.txt\nnums.txt\nshop.db\n"
+    },
+    "cp [-r] 원본 대상": {
+      "pieces": [
+        {
+          "text": "cp",
+          "label": "복사"
+        },
+        {
+          "text": "-r",
+          "label": "폴더째",
+          "accent": true
+        },
+        {
+          "text": "docs",
+          "label": "원본"
+        },
+        {
+          "text": "backup",
+          "label": "대상"
+        },
+        {
+          "text": "&& ls backup",
+          "label": "결과 확인"
+        }
+      ],
+      "output": "plan.txt\n"
+    },
+    "rm [-r] 대상": {
+      "pieces": [
+        {
+          "text": "rm",
+          "label": "삭제"
+        },
+        {
+          "text": "-r",
+          "label": "폴더째",
+          "accent": true
+        },
+        {
+          "text": "docs",
+          "label": "대상"
+        },
+        {
+          "text": "&& ls",
+          "label": "결과 확인"
+        }
+      ],
+      "output": "access.log\napp.bin\nempty\nfruit.txt\nfruit2.txt\nmemo.txt\nmenu.txt\nnums.txt\nshop.db\n"
+    },
+    "ln -s 원본 링크": {
+      "pieces": [
+        {
+          "text": "ln",
+          "label": "링크"
+        },
+        {
+          "text": "-s",
+          "label": "심볼릭",
+          "accent": true
+        },
+        {
+          "text": "memo.txt",
+          "label": "원본"
+        },
+        {
+          "text": "m",
+          "label": "링크"
+        },
+        {
+          "text": "&& ls -l m",
+          "label": "결과 확인"
+        }
+      ],
+      "output": "lrwxrwxrwx 1 rookie rookie 8 Dec  9 09:00 m -> memo.txt\n"
+    },
+    "file / stat 파일": {
+      "pieces": [
+        {
+          "text": "file",
+          "label": "종류 알아보기"
+        },
+        {
+          "text": "memo.txt",
+          "label": "파일",
+          "accent": true
+        }
+      ],
+      "output": "memo.txt: Unicode text, UTF-8 text\n"
+    },
+    "du [-sh] / df [-h]": {
+      "pieces": [
+        {
+          "text": "du",
+          "label": "크기"
+        },
+        {
+          "text": "-sh",
+          "label": "합계만, 읽기 쉽게",
+          "accent": true
+        },
+        {
+          "text": "docs",
+          "label": "폴더"
+        }
+      ],
+      "output": "8.0K\tdocs\n"
+    },
+    "base64 [-d] / xxd": {
+      "pieces": [
+        {
+          "text": "echo aG9vZAo=",
+          "label": "바뀐 글자"
+        },
+        {
+          "text": "| base64 -d",
+          "label": "되돌리기",
+          "accent": true
+        }
+      ],
+      "output": "hood\n"
+    },
+    "md5sum / sha256sum 파일": {
+      "pieces": [
+        {
+          "text": "md5sum",
+          "label": "해시값"
+        },
+        {
+          "text": "memo.txt",
+          "label": "파일",
+          "accent": true
+        }
+      ],
+      "output": "32f07d6c774e6cc09a272d36ab8e2367  memo.txt\n"
+    },
+    "chmod 모드 파일": {
+      "pieces": [
+        {
+          "text": "chmod",
+          "label": "권한 바꾸기"
+        },
+        {
+          "text": "600",
+          "label": "나만 읽고 쓰기",
+          "accent": true
+        },
+        {
+          "text": "memo.txt",
+          "label": "대상"
+        },
+        {
+          "text": "&& ls -l memo.txt",
+          "label": "결과 확인"
+        }
+      ],
+      "output": "-rw------- 1 rookie rookie 14 Dec  9 09:00 memo.txt\n"
+    },
+    "whoami, id": {
+      "pieces": [
+        {
+          "text": "id",
+          "label": "나는 누구",
+          "accent": true
+        }
+      ],
+      "output": "uid=1000(rookie) gid=1000(rookie) groups=1000(rookie)\n"
+    },
+    "ps [aux]": {
+      "pieces": [
+        {
+          "text": "ps",
+          "label": "프로세스"
+        },
+        {
+          "text": "aux",
+          "label": "전부",
+          "accent": true
+        },
+        {
+          "text": "| head -n 3",
+          "label": "앞 3줄"
+        }
+      ],
+      "output": "USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND\nroot           1  0.0  0.1   8952  4020 ?        Ss   09:00   0:00 /sbin/init\nroot         412  0.0  0.1   8952  4020 ?        Ss   09:00   0:00 /usr/sbin/cron -f\n"
+    },
+    "date": {
+      "pieces": [
+        {
+          "text": "date",
+          "label": "지금 시각",
+          "accent": true
+        }
+      ],
+      "output": "Wed Dec  9 09:00:00 KST 2026\n"
+    },
+    "history, clear, help": {
+      "pieces": [
+        {
+          "text": "echo hi",
+          "label": "아무 명령"
+        },
+        {
+          "text": "; history",
+          "label": "지금까지 친 것",
+          "accent": true
+        }
+      ],
+      "output": "hi\n    1  echo hi ; history\n"
+    },
+    "man 명령": {
+      "pieces": [
+        {
+          "text": "man",
+          "label": "설명"
+        },
+        {
+          "text": "wc",
+          "label": "궁금한 명령",
+          "accent": true
+        },
+        {
+          "text": "| head -n 6",
+          "label": "앞부분만"
+        }
+      ],
+      "output": "WC(1) — Hood 실습 설명서\n\nUsage: wc [OPTION]... [FILE]...\n줄·낱말·바이트 수를 세요.\n  -l 줄  -w 낱말  -c 바이트  -m 글자  -L 가장 긴 줄의 너비\n\n"
+    },
+    "명령 --help": {
+      "pieces": [
+        {
+          "text": "wc",
+          "label": "명령"
+        },
+        {
+          "text": "--help",
+          "label": "옵션 보기",
+          "accent": true
+        }
+      ],
+      "output": "Usage: wc [OPTION]... [FILE]...\n줄·낱말·바이트 수를 세요.\n  -l 줄  -w 낱말  -c 바이트  -m 글자  -L 가장 긴 줄의 너비\n"
+    },
+    "a | b": {
+      "pieces": [
+        {
+          "text": "cat fruit.txt",
+          "label": "a의 출력을"
+        },
+        {
+          "text": "|",
+          "label": "넘긴다",
+          "accent": true
+        },
+        {
+          "text": "sort",
+          "label": "b가 받는다"
+        }
+      ],
+      "output": "apple\nbanana\nbanana\ncherry\n"
+    },
+    "tee [-a] 파일": {
+      "pieces": [
+        {
+          "text": "echo hood",
+          "label": "출력"
+        },
+        {
+          "text": "| tee",
+          "label": "보면서 저장",
+          "accent": true
+        },
+        {
+          "text": "out.txt",
+          "label": "파일"
+        }
+      ],
+      "output": "hood\n"
+    },
+    "xargs 명령": {
+      "pieces": [
+        {
+          "text": "echo memo.txt",
+          "label": "낱말"
+        },
+        {
+          "text": "| xargs",
+          "label": "인자로 넘김",
+          "accent": true
+        },
+        {
+          "text": "cat",
+          "label": "명령"
+        }
+      ],
+      "output": "우유 사기\n"
+    },
+    "> 파일, >> 파일": {
+      "pieces": [
+        {
+          "text": "echo hi",
+          "label": "출력"
+        },
+        {
+          "text": "> a.txt",
+          "label": "파일에 저장",
+          "accent": true
+        },
+        {
+          "text": "&& cat a.txt",
+          "label": "결과 확인"
+        }
+      ],
+      "output": "hi\n"
+    },
+    "2> 파일, < 파일": {
+      "pieces": [
+        {
+          "text": "cat none",
+          "label": "없는 파일"
+        },
+        {
+          "text": "2> err.txt",
+          "label": "오류만 저장",
+          "accent": true
+        },
+        {
+          "text": "; cat err.txt",
+          "label": "결과 확인"
+        }
+      ],
+      "output": "cat: none: No such file or directory\n"
+    },
+    "*, ?, [abc], {1..5}": {
+      "pieces": [
+        {
+          "text": "ls",
+          "label": "목록"
+        },
+        {
+          "text": "*.txt",
+          "label": "txt로 끝나는 전부",
+          "accent": true
+        }
+      ],
+      "output": "fruit.txt\nfruit2.txt\nmemo.txt\nmenu.txt\nnums.txt\n"
+    },
+    "a && b, a || b, a ; b": {
+      "pieces": [
+        {
+          "text": "cat none",
+          "label": "실패하면"
+        },
+        {
+          "text": "|| echo 없다",
+          "label": "대신 실행",
+          "accent": true
+        }
+      ],
+      "output": "cat: none: No such file or directory\n  → 그런 파일이나 폴더가 없어요. ls로 이름과 위치를 확인해 보세요.\n없다\n"
+    },
+    "x=값, $x, $(명령)": {
+      "pieces": [
+        {
+          "text": "who=$(whoami);",
+          "label": "결과를 담고",
+          "accent": true
+        },
+        {
+          "text": "echo \"나는 $who\"",
+          "label": "꺼내 쓰기"
+        }
+      ],
+      "output": "나는 rookie\n"
+    },
+    "export 이름=값": {
+      "pieces": [
+        {
+          "text": "export TEAM=hood",
+          "label": "환경 변수",
+          "accent": true
+        },
+        {
+          "text": "&& env | grep TEAM",
+          "label": "결과 확인"
+        }
+      ],
+      "output": "TEAM=hood\n"
+    },
+    "env / printenv / unset 이름": {
+      "pieces": [
+        {
+          "text": "printenv",
+          "label": "환경 변수 보기"
+        },
+        {
+          "text": "HOME",
+          "label": "이름",
+          "accent": true
+        }
+      ],
+      "output": "/home/rookie\n"
+    },
+    "alias ll='ls -l' / unalias ll": {
+      "pieces": [
+        {
+          "text": "alias ll='ls -l'",
+          "label": "별명",
+          "accent": true
+        },
+        {
+          "text": "; alias",
+          "label": "별명 목록"
+        }
+      ],
+      "output": "alias ll='ls -l'\n"
+    },
+    "seq 1 5": {
+      "pieces": [
+        {
+          "text": "seq",
+          "label": "숫자 차례로"
+        },
+        {
+          "text": "1",
+          "label": "시작"
+        },
+        {
+          "text": "5",
+          "label": "끝",
+          "accent": true
+        }
+      ],
+      "output": "1\n2\n3\n4\n5\n"
+    },
+    "for/while … do …; done": {
+      "pieces": [
+        {
+          "text": "for i in 1 2 3;",
+          "label": "값을 하나씩",
+          "accent": true
+        },
+        {
+          "text": "do echo $i; done",
+          "label": "되풀이"
+        }
+      ],
+      "output": "1\n2\n3\n"
+    },
+    "if/case … fi": {
+      "pieces": [
+        {
+          "text": "if [ -f memo.txt ];",
+          "label": "조건",
+          "accent": true
+        },
+        {
+          "text": "then echo 있다; fi",
+          "label": "맞으면"
+        }
+      ],
+      "output": "있다\n"
+    },
+    "$(( 3 + 4 )), ${x:-기본값}": {
+      "pieces": [
+        {
+          "text": "echo",
+          "label": "출력"
+        },
+        {
+          "text": "$(( 3 + 4 ))",
+          "label": "계산",
+          "accent": true
+        },
+        {
+          "text": "${x:-없음}",
+          "label": "비었으면 이 값"
+        }
+      ],
+      "output": "7 없음\n"
+    },
+    "<< EOF, ( … ), f() { …; }": {
+      "pieces": [
+        {
+          "text": "hi() { echo hello; };",
+          "label": "함수 만들기",
+          "accent": true
+        },
+        {
+          "text": "hi",
+          "label": "부르기"
+        }
+      ],
+      "output": "hello\n"
+    },
+    "test 조건, [ 조건 ]": {
+      "pieces": [
+        {
+          "text": "[ -d docs ]",
+          "label": "폴더가 있나",
+          "accent": true
+        },
+        {
+          "text": "&& echo 있다",
+          "label": "참이면"
+        }
+      ],
+      "output": "있다\n"
+    },
+    "true, false": {
+      "pieces": [
+        {
+          "text": "false",
+          "label": "그냥 실패",
+          "accent": true
+        },
+        {
+          "text": "|| echo 실패",
+          "label": "실패했을 때"
+        }
+      ],
+      "output": "실패\n"
+    },
+    "!!, ↑": {
+      "pieces": [
+        {
+          "text": "echo hood",
+          "label": "먼저 친 것"
+        },
+        {
+          "text": "; history | tail -n 2",
+          "label": "↑로 다시 꺼낼 목록"
+        }
+      ],
+      "output": "hood\n    1  echo hood ; history | tail -n 2\n"
+    },
+    "grep [-i -v -n -E] 패턴 파일": {
+      "pieces": [
+        {
+          "text": "grep",
+          "label": "줄 찾기"
+        },
+        {
+          "text": "-n",
+          "label": "줄 번호"
+        },
+        {
+          "text": "403",
+          "label": "패턴",
+          "accent": true
+        },
+        {
+          "text": "access.log",
+          "label": "파일"
+        }
+      ],
+      "output": "2:203.0.113.77 \"GET /admin\" 403\n3:203.0.113.77 \"GET /backup\" 403\n"
+    },
+    "head / tail [-n N]": {
+      "pieces": [
+        {
+          "text": "tail",
+          "label": "뒤쪽"
+        },
+        {
+          "text": "-n 2",
+          "label": "두 줄",
+          "accent": true
+        },
+        {
+          "text": "access.log",
+          "label": "파일"
+        }
+      ],
+      "output": "203.0.113.77 \"GET /backup\" 403\n192.0.2.50 \"GET /news\" 200\n"
+    },
+    "nl / tac / rev 파일": {
+      "pieces": [
+        {
+          "text": "nl",
+          "label": "줄 번호 붙이기"
+        },
+        {
+          "text": "fruit.txt",
+          "label": "파일",
+          "accent": true
+        }
+      ],
+      "output": "     1\tbanana\n     2\tapple\n     3\tbanana\n     4\tcherry\n"
+    },
+    "strings 파일": {
+      "pieces": [
+        {
+          "text": "strings",
+          "label": "글자만"
+        },
+        {
+          "text": "app.bin",
+          "label": "파일",
+          "accent": true
+        }
+      ],
+      "output": "key=hood2024\nadmin\n"
+    },
+    "diff [-u] 파일 파일": {
+      "pieces": [
+        {
+          "text": "diff",
+          "label": "다른 줄"
+        },
+        {
+          "text": "fruit.txt",
+          "label": "이전",
+          "accent": true
+        },
+        {
+          "text": "fruit2.txt",
+          "label": "이후"
+        }
+      ],
+      "output": "3c3\n< banana\n---\n> mango\n"
+    },
+    "wc [-l -w -c]": {
+      "pieces": [
+        {
+          "text": "wc",
+          "label": "세기"
+        },
+        {
+          "text": "-l",
+          "label": "줄 수",
+          "accent": true
+        },
+        {
+          "text": "access.log",
+          "label": "파일"
+        }
+      ],
+      "output": "4 access.log\n"
+    },
+    "sort [-r -n -u -k -t]": {
+      "pieces": [
+        {
+          "text": "sort",
+          "label": "정렬"
+        },
+        {
+          "text": "-rn",
+          "label": "숫자, 큰 것부터",
+          "accent": true
+        },
+        {
+          "text": "nums.txt",
+          "label": "파일"
+        }
+      ],
+      "output": "100\n10\n9\n"
+    },
+    "uniq [-c -d -u]": {
+      "pieces": [
+        {
+          "text": "sort fruit.txt",
+          "label": "먼저 정렬"
+        },
+        {
+          "text": "| uniq -c",
+          "label": "겹친 줄 세기",
+          "accent": true
+        }
+      ],
+      "output": "      1 apple\n      2 banana\n      1 cherry\n"
+    },
+    "cut -f 번호 [-d 글자] / -c 범위": {
+      "pieces": [
+        {
+          "text": "cut",
+          "label": "오리기"
+        },
+        {
+          "text": "-d:",
+          "label": ": 로 나눠",
+          "accent": true
+        },
+        {
+          "text": "-f1",
+          "label": "첫 칸"
+        },
+        {
+          "text": "menu.txt",
+          "label": "파일"
+        }
+      ],
+      "output": "gimbap\nramen\ntea\n"
+    },
+    "awk '{print $1}' 파일": {
+      "pieces": [
+        {
+          "text": "awk",
+          "label": "칸 뽑기"
+        },
+        {
+          "text": "'{print $1}'",
+          "label": "첫 칸",
+          "accent": true
+        },
+        {
+          "text": "access.log",
+          "label": "파일"
+        },
+        {
+          "text": "| head -n 3",
+          "label": "앞 3줄"
+        }
+      ],
+      "output": "192.0.2.14\n203.0.113.77\n203.0.113.77\n"
+    },
+    "sed 's/옛글/새글/g' 파일": {
+      "pieces": [
+        {
+          "text": "sed",
+          "label": "바꾸기"
+        },
+        {
+          "text": "'s/:/ /g'",
+          "label": ": 를 빈칸으로",
+          "accent": true
+        },
+        {
+          "text": "menu.txt",
+          "label": "파일"
+        }
+      ],
+      "output": "gimbap 3000\nramen 4500\ntea 2000\n"
+    },
+    "tr a-z A-Z": {
+      "pieces": [
+        {
+          "text": "echo hood",
+          "label": "글자"
+        },
+        {
+          "text": "| tr a-z A-Z",
+          "label": "대문자로",
+          "accent": true
+        }
+      ],
+      "output": "HOOD\n"
+    },
+    "curl 주소": {
+      "pieces": [
+        {
+          "text": "curl",
+          "label": "받기"
+        },
+        {
+          "text": "hood.lab/menu",
+          "label": "주소",
+          "accent": true
+        }
+      ],
+      "output": "아메리카노 3000\n라떼 4000\n"
+    },
+    "curl -i / -I 주소": {
+      "pieces": [
+        {
+          "text": "curl",
+          "label": "받기"
+        },
+        {
+          "text": "-I",
+          "label": "헤더만",
+          "accent": true
+        },
+        {
+          "text": "hood.lab/menu",
+          "label": "주소"
+        }
+      ],
+      "output": "HTTP/1.1 200 OK\n\n"
+    },
+    "curl -v 주소": {
+      "pieces": [
+        {
+          "text": "curl",
+          "label": "받기"
+        },
+        {
+          "text": "-v",
+          "label": "보낸 것까지",
+          "accent": true
+        },
+        {
+          "text": "hood.lab/menu",
+          "label": "주소"
+        }
+      ],
+      "output": "> GET /menu HTTP/1.1\n> Host: hood.lab\n> User-Agent: curl/8.7.1\n> Accept: */*\n>\n< HTTP/1.1 200 OK\n<\n아메리카노 3000\n라떼 4000\n"
+    },
+    "curl -H '이름: 값'": {
+      "pieces": [
+        {
+          "text": "curl",
+          "label": "요청"
+        },
+        {
+          "text": "-H 'User-Agent: HoodPhone'",
+          "label": "헤더 바꾸기",
+          "accent": true
+        },
+        {
+          "text": "hood.lab/app",
+          "label": "주소"
+        }
+      ],
+      "output": "휴대폰 전용 화면입니다.\n"
+    },
+    "curl -d '이름=값'": {
+      "pieces": [
+        {
+          "text": "curl",
+          "label": "요청"
+        },
+        {
+          "text": "-d 'menu=latte'",
+          "label": "폼 값 POST",
+          "accent": true
+        },
+        {
+          "text": "hood.lab/order",
+          "label": "주소"
+        }
+      ],
+      "output": "라떼 주문 완료\n"
+    },
+    "curl -b '이름=값'": {
+      "pieces": [
+        {
+          "text": "curl",
+          "label": "요청"
+        },
+        {
+          "text": "-b 'member=yes'",
+          "label": "쿠키 붙이기",
+          "accent": true
+        },
+        {
+          "text": "hood.lab/club",
+          "label": "주소"
+        }
+      ],
+      "output": "회원 게시판입니다.\n"
+    },
+    "curl -L / -o 파일": {
+      "pieces": [
+        {
+          "text": "curl",
+          "label": "요청"
+        },
+        {
+          "text": "-L",
+          "label": "옮긴 주소 따라가기",
+          "accent": true
+        },
+        {
+          "text": "hood.lab/old",
+          "label": "주소"
+        }
+      ],
+      "output": "새 주소입니다.\n"
+    },
+    "curl -c 파일 / -b 파일": {
+      "pieces": [
+        {
+          "text": "curl",
+          "label": "요청"
+        },
+        {
+          "text": "-c jar.txt",
+          "label": "받은 쿠키 저장",
+          "accent": true
+        },
+        {
+          "text": "hood.lab/hello",
+          "label": "주소"
+        },
+        {
+          "text": "&& cat jar.txt",
+          "label": "결과 확인"
+        }
+      ],
+      "output": "어서 오세요.\n# Netscape HTTP Cookie File\n# https://curl.se/docs/http-cookies.html\n# This file was generated by libcurl! Edit at your own risk.\n\nhood.lab\tFALSE\t/\tFALSE\t0\tvisit\t1\n"
+    },
+    "sqlite3 파일 .tables": {
+      "pieces": [
+        {
+          "text": "sqlite3",
+          "label": "DB에 묻기"
+        },
+        {
+          "text": "shop.db",
+          "label": "DB 파일"
+        },
+        {
+          "text": ".tables",
+          "label": "표 이름",
+          "accent": true
+        }
+      ],
+      "output": "menu  staff\n"
+    },
+    "sqlite3 파일 \"SELECT …\"": {
+      "pieces": [
+        {
+          "text": "sqlite3",
+          "label": "DB에 묻기"
+        },
+        {
+          "text": "shop.db",
+          "label": "DB 파일"
+        },
+        {
+          "text": "\"SELECT name FROM menu\"",
+          "label": "질문",
+          "accent": true
+        }
+      ],
+      "output": "name\nlatte\nmocha\nespresso\n"
+    },
+    "sqlite3 -column 파일 …": {
+      "pieces": [
+        {
+          "text": "sqlite3",
+          "label": "DB에 묻기"
+        },
+        {
+          "text": "-column",
+          "label": "줄 맞춰",
+          "accent": true
+        },
+        {
+          "text": "shop.db",
+          "label": "DB 파일"
+        },
+        {
+          "text": "\"SELECT * FROM menu\"",
+          "label": "질문"
+        }
+      ],
+      "output": "name      price\n--------  -----\nlatte     5000 \nmocha     5500 \nespresso  3500 \n"
+    }
+  }
+}

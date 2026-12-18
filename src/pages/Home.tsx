@@ -6,10 +6,36 @@ import { Figure } from "@/components/Figure";
 import { ko } from "@/i18n/ko";
 import { rank, useMissions } from "@/lib/missions";
 import { cn } from "@/lib/utils";
+import { CommandDrafts } from "./CommandDrafts";
 // 예시 명령과 출력. crates/core-content/tests/home_guide.rs가 실습 엔진과 대조한다.
 import guide from "./guide.json";
 
 const { steps } = ko.home;
+
+const commandList = (
+  <div className="columns-[18rem] gap-8">
+    {ko.home.commandGroups.map((group) => (
+      <div key={group.title} className="mb-5 break-inside-avoid">
+        <h3 className="flex flex-wrap items-baseline justify-between gap-x-2 border-b border-border pb-1 font-semibold">
+          {group.title}
+          {"only" in group && (
+            <span className="text-[0.75rem] font-normal text-warning">{group.only}</span>
+          )}
+        </h3>
+        <dl className="mt-2 grid gap-1.5">
+          {group.rows.map(([command, meaning]) => (
+            <div key={command} className="flex flex-wrap items-baseline gap-x-2">
+              <dt>
+                <code className="font-mono text-[0.8125rem] text-danger">{command}</code>
+              </dt>
+              <dd className="text-[0.75rem] text-secondary break-keep">{meaning}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    ))}
+  </div>
+);
 
 /** 랜딩: Hood가 무엇이고, 무엇을 기르고, 어떤 명령을 쓸 수 있는지 한 문서로. */
 export function Home() {
@@ -52,28 +78,7 @@ export function Home() {
           {ko.home.commands}
         </h2>
         <p className="mt-0.5 mb-4 text-muted break-keep">{ko.home.commandsNote}</p>
-        <div className="columns-[18rem] gap-8">
-          {ko.home.commandGroups.map((group) => (
-            <div key={group.title} className="mb-5 break-inside-avoid">
-              <h3 className="flex flex-wrap items-baseline justify-between gap-x-2 border-b border-border pb-1 font-semibold">
-                {group.title}
-                {"only" in group && (
-                  <span className="text-[0.75rem] font-normal text-warning">{group.only}</span>
-                )}
-              </h3>
-              <dl className="mt-2 grid gap-1.5">
-                {group.rows.map(([command, meaning]) => (
-                  <div key={command} className="flex flex-wrap items-baseline gap-x-2">
-                    <dt>
-                      <code className="font-mono text-[0.8125rem] text-danger">{command}</code>
-                    </dt>
-                    <dd className="text-[0.75rem] text-secondary break-keep">{meaning}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          ))}
-        </div>
+        {import.meta.env.DEV ? <CommandDrafts>{commandList}</CommandDrafts> : commandList}
       </section>
 
       <p className="text-muted break-keep">{ko.home.safety}</p>

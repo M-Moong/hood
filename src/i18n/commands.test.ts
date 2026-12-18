@@ -1,4 +1,5 @@
 import engine from "../../crates/core-lab-engine/src/cmds.rs?raw";
+import examples from "../pages/commands.json";
 import { ko } from "./ko";
 
 test("화면에 적는 명령 목록이 실습 엔진이 지원하는 명령과 같다", () => {
@@ -14,4 +15,9 @@ test("화면에 적는 명령 목록이 실습 엔진이 지원하는 명령과 
     // 옵션 조각(-I)과 연산자(|, >, *, a && b)는 명령 이름이 아니다.
     .filter((name) => /^[a-z][a-z0-9]+$/.test(name));
   expect([...new Set(shown)].sort()).toEqual(supported.sort());
+});
+
+test("홈 명령 설명의 모든 줄에 예시가 있다", () => {
+  const rows = ko.home.commandGroups.flatMap((group) => group.rows).map(([command]) => command);
+  expect(Object.keys(examples.examples).sort()).toEqual([...rows].sort());
 });
