@@ -85,8 +85,6 @@ xattr -dr com.apple.quarantine /Applications/Hood.app
 
 스마트 앱 컨트롤이나 회사 정책은 서명 없는 앱을 아예 막을 수 있어요. ([Microsoft 설명](https://learn.microsoft.com/ko-kr/windows/apps/package-and-deploy/smartscreen-reputation))
 
-더 자세한 내용은 [설치 안내](docs/install.md)에 있어요.
-
 ## 자동 업데이트
 
 새 버전이 나오면 앱이 알려 주고, 누르면 받아서 설치한 뒤 다시 시작해요. 설정에서 직접 확인할 수도 있어요.
