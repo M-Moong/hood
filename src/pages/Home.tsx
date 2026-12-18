@@ -1,41 +1,16 @@
 import { ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { Command, mono } from "@/components/Command";
+import { CommandSheet, StepMark } from "@/components/CommandSheet";
 import { DailyQuiz } from "@/components/DailyQuiz";
 import { Figure } from "@/components/Figure";
 import { ko } from "@/i18n/ko";
 import { rank, useMissions } from "@/lib/missions";
 import { cn } from "@/lib/utils";
-import { CommandDrafts } from "./CommandDrafts";
 // 예시 명령과 출력. crates/core-content/tests/home_guide.rs가 실습 엔진과 대조한다.
 import guide from "./guide.json";
 
 const { steps } = ko.home;
-
-const commandList = (
-  <div className="columns-[18rem] gap-8">
-    {ko.home.commandGroups.map((group) => (
-      <div key={group.title} className="mb-5 break-inside-avoid">
-        <h3 className="flex flex-wrap items-baseline justify-between gap-x-2 border-b border-border pb-1 font-semibold">
-          {group.title}
-          {"only" in group && (
-            <span className="text-[0.75rem] font-normal text-warning">{group.only}</span>
-          )}
-        </h3>
-        <dl className="mt-2 grid gap-1.5">
-          {group.rows.map(([command, meaning]) => (
-            <div key={command} className="flex flex-wrap items-baseline gap-x-2">
-              <dt>
-                <code className="font-mono text-[0.8125rem] text-danger">{command}</code>
-              </dt>
-              <dd className="text-[0.75rem] text-secondary break-keep">{meaning}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    ))}
-  </div>
-);
 
 /** 랜딩: Hood가 무엇이고, 무엇을 기르고, 어떤 명령을 쓸 수 있는지 한 문서로. */
 export function Home() {
@@ -78,7 +53,7 @@ export function Home() {
           {ko.home.commands}
         </h2>
         <p className="mt-0.5 mb-4 text-muted break-keep">{ko.home.commandsNote}</p>
-        {import.meta.env.DEV ? <CommandDrafts>{commandList}</CommandDrafts> : commandList}
+        <CommandSheet />
       </section>
 
       <p className="text-muted break-keep">{ko.home.safety}</p>
@@ -102,16 +77,7 @@ function Step({
 }) {
   return (
     <li className="group relative grid gap-4 pb-12 pl-12 last:pb-2 @3xl:grid-cols-[18rem_minmax(0,1fr)] @3xl:gap-8">
-      <span
-        aria-hidden
-        className="absolute top-0 left-0 grid size-8 place-items-center rounded-full border-2 border-accent font-mono font-semibold"
-      >
-        {n}
-      </span>
-      <span
-        aria-hidden
-        className="absolute top-9 bottom-1 left-[0.9375rem] w-0.5 bg-border group-last:hidden"
-      />
+      <StepMark n={n} />
       <div className="break-keep">
         <h3 className="text-[1.0625rem] leading-snug font-semibold text-balance">{title}</h3>
         <p className="mt-2 text-secondary">{text}</p>

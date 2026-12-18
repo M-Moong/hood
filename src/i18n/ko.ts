@@ -191,6 +191,13 @@ export const ko = {
     },
     commands: "쓸 수 있는 명령",
     commandsNote: "따로 표시가 없는 명령은 모든 미션에서 됩니다.",
+    sheet: {
+      search: "명령 검색",
+      placeholder: "명령이나 뜻으로 찾기 (예: 삭제, grep)",
+      count: (n: number) => `${n}개`,
+      none: "맞는 명령이 없어요.",
+      output: (n: number) => `출력 ${n}줄`,
+    },
     commandGroups: [
       { title: "길 찾기", rows: commands.terminal["길 찾기"]! },
       { title: "파일", rows: commands.terminal["파일 다루기"]! },
