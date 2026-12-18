@@ -51,26 +51,39 @@ brew install --cask m-moong/hood/hood
 winget install M-Moong.Hood
 ```
 
-### 처음 열 때 경고 넘기기
+**왜 경고가 뜨나요?** 개인 개발자라 유료 인증서 서명이 없어서예요. 소스는 이 저장소에 모두 공개돼 있어요. **이 저장소에서 받은 파일일 때만** 계속해 주세요.
 
-유료 코드 서명·공증을 하지 않아 처음 한 번 경고가 떠요. **이 저장소에서 받은 파일일 때만** 계속해 주세요.
+### macOS: 경고 넘기기
 
-**macOS (Gatekeeper)**
-
-1. `.dmg`를 열고 **Hood**를 **응용 프로그램** 폴더로 끌어다 놓아요.
+1. `Hood_macOS.dmg`를 열고 **Hood**를 **응용 프로그램** 폴더로 끌어다 놓아요.
 2. Hood를 한 번 열고, 경고가 뜨면 **완료**를 눌러요(*휴지통으로 이동*은 누르지 마세요).
-3. **시스템 설정 → 개인정보 보호 및 보안**의 **보안** 항목에서 **그래도 열기**를 눌러요. macOS 14 이하는 Finder에서 Hood를 우클릭 → **열기** → **열기**예요.
 
-**“손상되었기 때문에 열 수 없습니다”**가 뜨면 터미널에서 아래 명령을 실행한 뒤 다시 열어요.
+   <img src="docs/images/warn-mac-1-ko.png" width="300" alt="‘Hood’을(를) 열지 않음 경고에서 완료 누르기">
+
+3. **시스템 설정 → 개인정보 보호 및 보안**의 **보안** 항목에서 **그래도 열기**를 누르고, 다시 묻는 창에서도 열기를 고른 뒤 암호를 입력해요. 이 버튼은 열려고 한 뒤 약 한 시간 동안 보여요. ([Apple 안내](https://support.apple.com/ko-kr/102445))
+
+   <img src="docs/images/warn-mac-2-ko.png" width="540" alt="보안 항목의 그래도 열기 버튼">
+
+**macOS 14 이하**는 2~3번 대신 **응용 프로그램** 폴더에서 Hood를 Control-클릭(우클릭) → **열기** → **열기**를 눌러요. macOS 15부터는 이 방법이 통하지 않아요.
+
+**“손상되었기 때문에 열 수 없습니다”**가 뜨면 먼저 파일을 다시 내려받아 보세요. 그래도 같으면 터미널에서 아래 명령을 실행해요. 이 앱의 macOS 다운로드 검사를 없애는 명령이라, 이 저장소에서 받은 파일에만 쓰세요.
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/Hood.app
 ```
 
-**Windows (SmartScreen)**
+### Windows: SmartScreen 경고 넘기기
 
-1. 내려받은 `.exe`를 실행해요.
-2. **Windows의 PC 보호** 창이 뜨면 **추가 정보** → **실행**을 눌러요.
+1. `Hood_Windows_setup.exe`를 실행해요. Edge가 내려받기를 막으면 다운로드 목록의 **…** → **유지**를 누르고, 다시 물으면 **더 보기**에서 계속 받기를 골라요.
+2. **Windows의 PC 보호** 창(SmartScreen)이 뜨면 **추가 정보**를 눌러요.
+
+   <img src="docs/images/warn-win-1-ko.png" width="420" alt="Windows의 PC 보호 창에서 추가 정보 누르기">
+
+3. **실행**을 눌러요.
+
+   <img src="docs/images/warn-win-2-ko.png" width="420" alt="추가 정보를 펼친 창에서 실행 누르기">
+
+스마트 앱 컨트롤이나 회사 정책은 서명 없는 앱을 아예 막을 수 있어요. ([Microsoft 설명](https://learn.microsoft.com/ko-kr/windows/apps/package-and-deploy/smartscreen-reputation))
 
 더 자세한 내용은 [설치 안내](docs/install.md)에 있어요.
 
