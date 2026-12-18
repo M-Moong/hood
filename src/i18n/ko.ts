@@ -241,6 +241,8 @@ export const ko = {
     next: "다음 관문",
     clear: "CLEAR",
     challenge: "도전",
+    upcomingTitle: "Chapter 5",
+    upcoming: "업데이트 예정",
     /** 챕터 id별 보스 이름. 정해지지 않은 챕터는 비워 둔다. */
     boss: { terminal: "HOODINAL", logs: "HOODLOG", web: "WEBHOOD", sqli: "SQHOOD" } as Record<
       string,

@@ -240,6 +240,24 @@ function SoonCard({ track, n }: { track: Track; n: number }) {
   );
 }
 
+/** 예고 카드: 트랙 데이터가 아니라서 진행률·수집·챕터 수 계산에 들지 않는다. */
+function UpcomingCard() {
+  return (
+    <section
+      aria-label={ko.chapter.upcomingTitle}
+      className="grid grid-rows-subgrid gap-y-0 rounded-md border border-t-3 border-border bg-panel p-3 text-muted opacity-60 [grid-row:span_2] after:col-start-1 after:row-start-1 after:row-span-2 after:h-[calc(max(100cqh,24rem)-1.5rem-4px)] after:content-['']"
+    >
+      <h2 className="col-start-1 row-start-1 self-start text-[1rem] font-semibold">
+        {ko.chapter.upcomingTitle}
+      </h2>
+      <p className="col-start-1 row-start-2 flex items-center gap-1 self-center justify-self-center">
+        <Lock className="size-3.5" aria-hidden />
+        {ko.chapter.upcoming}
+      </p>
+    </section>
+  );
+}
+
 export function ChapterCards({ data }: { data: Overview }) {
   const fresh = useFresh();
   const main = nextMission(data)?.track;
@@ -247,7 +265,7 @@ export function ChapterCards({ data }: { data: Overview }) {
   return (
     // 카드 높이의 기준(cqh). 창이 좁아 줄이 바뀌면 이 안에서 스크롤한다.
     <div className="min-h-0 flex-1 overflow-y-auto [container-type:size]">
-      <div className="grid auto-rows-[minmax(min-content,0px)_auto] grid-cols-[repeat(auto-fit,minmax(min(14.5rem,100%),1fr))] items-start gap-3">
+      <div className="grid auto-rows-[minmax(min-content,0px)_auto] grid-cols-[repeat(auto-fit,minmax(min(13.5rem,100%),1fr))] items-start gap-3">
         {data.tracks.map((track, i) =>
           track.missions.length > 0 ? (
             <ChapterCard
@@ -268,6 +286,7 @@ export function ChapterCards({ data }: { data: Overview }) {
             ))}
           </div>
         )}
+        <UpcomingCard />
       </div>
     </div>
   );

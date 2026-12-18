@@ -58,6 +58,9 @@ test("격파한 보스에는 CLEAR를 찍고, 준비 중 챕터는 링크가 없
   open([["p"]]);
   expect((await screen.findByText("CLEAR")).closest(".stamp-slam")).toBeNull();
   expect(screen.getByRole("region", { name: "Log" })).toHaveTextContent("준비 중");
+  const upcoming = screen.getByRole("region", { name: "Chapter 5" });
+  expect(upcoming).toHaveTextContent("업데이트 예정");
+  expect(upcoming.querySelector("a, button")).toBeNull();
 });
 
 test("방금 깬 스테이지는 도장, 다음 스테이지는 자물쇠 풀림을 한 번만 보여 준다", async () => {
