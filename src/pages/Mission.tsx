@@ -691,9 +691,21 @@ function MissionView({ missionId }: { missionId: string }) {
               ].map(([title, lines]) => (
                 <div key={title as string} className="mb-3">
                   <h3 className="mb-1 font-semibold">{title}</h3>
-                  <pre className="max-h-24 overflow-y-auto rounded border border-border bg-raised px-2 py-1 font-mono break-all whitespace-pre-wrap select-text">
-                    {(lines as string[]).join(" ; ")}
-                  </pre>
+                  <ol className="max-h-24 overflow-y-auto rounded border border-border bg-raised px-2 py-1 font-mono select-text">
+                    {(lines as string[]).map((line, i) => (
+                      <li key={i} className="flex gap-2">
+                        {(lines as string[]).length > 1 && (
+                          <span
+                            aria-hidden
+                            className="min-w-[2ch] shrink-0 text-right text-[0.75rem] leading-[1.5rem] text-muted"
+                          >
+                            {i + 1}
+                          </span>
+                        )}
+                        <code className="min-w-0 break-all whitespace-pre-wrap">{line}</code>
+                      </li>
+                    ))}
+                  </ol>
                 </div>
               ))}
               {result.saveFailed && (

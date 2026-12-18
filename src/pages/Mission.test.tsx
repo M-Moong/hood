@@ -161,9 +161,9 @@ test("힌트는 3단계까지 열리고, 완료하면 해설과 새 카드를 �
   const dialog = screen.getByRole("dialog", { name: "STAGE 01 결과" });
   expect(dialog).toHaveTextContent("1분 15초");
   expect(dialog).toHaveTextContent("3개");
-  expect([...dialog.querySelectorAll("pre")].map((c) => c.textContent)).toEqual([
-    "ls -a ; cat x",
-    "ls ; cat",
+  expect([...dialog.querySelectorAll("ol")].map((c) => c.textContent)).toEqual([
+    "1ls -a2cat x",
+    "1ls2cat",
   ]);
   expect(useJustCleared.getState().id).toBe("a");
   fireEvent.keyDown(dialog, { key: "Escape" });
