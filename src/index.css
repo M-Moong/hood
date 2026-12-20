@@ -384,16 +384,17 @@ main:has(> div > [data-fill]) {
   }
 }
 
-/* 챕터 카드 줄(components/Chapters.tsx): 옆에 더 있다는 걸 알 수 있게 막대를 늘 보여 준다(macOS 기본 막대는 숨겨진다). */
+/* 챕터 카드 줄(components/Chapters.tsx): 옆에 더 있다는 걸 알 수 있게 얇은 막대를 둔다(macOS 기본 막대는 숨겨진다). */
 .chapter-row::-webkit-scrollbar {
-  /* 세로 막대는 숨긴다: CLEAR 도장이 몇 px 넘쳐 늘 막대가 생긴다. */
+  /* 세로 막대는 숨긴다: 낮은 창에서도 휠과 포커스로 스크롤된다. */
   width: 0;
-  height: 8px;
+  height: 6px;
 }
 .chapter-row::-webkit-scrollbar-thumb {
-  background: var(--control-border);
-  border-radius: 4px;
+  background: var(--border);
+  border-radius: 3px;
 }
-.chapter-row::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
+.chapter-row::-webkit-scrollbar-thumb:hover,
+.chapter-row::-webkit-scrollbar-thumb:active {
+  background: var(--control-border);
 }

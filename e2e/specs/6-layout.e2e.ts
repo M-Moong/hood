@@ -138,7 +138,7 @@ describe("반응형·한글 폭·화면 검수", () => {
     await go("미션");
     const m = await browser.execute(() => {
       const row = document.querySelector<HTMLElement>(".chapter-row")!;
-      const cards = [...row.firstElementChild!.firstElementChild!.children].map((c) =>
+      const cards = [...row.querySelector("[data-cards]")!.children].map((c) =>
         c.getBoundingClientRect(),
       );
       const view = row.getBoundingClientRect();
@@ -150,7 +150,12 @@ describe("반응형·한글 폭·화면 검수", () => {
         row: row.scrollWidth - row.clientWidth,
         page: page.scrollWidth - page.clientWidth,
         left: row.scrollLeft,
-        offset: row.querySelector<HTMLElement>("[data-main]")!.offsetLeft,
+        offset:
+          row.querySelector<HTMLElement>("[data-main]")!.offsetLeft -
+          parseFloat(getComputedStyle(row).scrollPaddingLeft),
+        rows: [...row.querySelectorAll("ol li")].map((li) =>
+          Math.round(li.getBoundingClientRect().height),
+        ),
         mainVisible: main.left >= view.left - 1 && main.right <= view.right + 1,
       };
     });
@@ -159,6 +164,7 @@ describe("반응형·한글 폭·화면 검수", () => {
     expect(m.row).toBeGreaterThan(0);
     expect(m.page).toBe(0);
     expect(m.mainVisible).toBe(true);
+    expect(new Set(m.rows)).toEqual(new Set([57]));
     // 진행 중인 챕터에서 시작한다(끝에 가까우면 끝까지만 밀린다).
     expect(m.offset).toBeGreaterThan(0);
     expect(m.left).toBeCloseTo(Math.min(m.offset, m.row), 0);

@@ -161,8 +161,8 @@ function ChapterCard({
               <li
                 key={m.id}
                 data-current={m.id === target || undefined}
-                // 높이가 남으면 줄이 나눠 가져 목록과 보스 사이를 비우지 않는다.
-                className="flex flex-[1_0_auto] flex-col border-t border-border"
+                // 높이를 고정한다. 남는 높이는 마지막 줄과 보스 사이에 둔다.
+                className="flex h-[3.5625rem] shrink-0 flex-col border-t border-border"
               >
                 <MissionLink
                   mission={m}
@@ -259,49 +259,79 @@ function UpcomingCard() {
   );
 }
 
+/** 카드 줄의 흐림. 폭은 scroll-px-10과 같고, 아래 6px은 스크롤 막대 자리다. */
+const fade = "pointer-events-none absolute top-0 bottom-1.5 z-30 w-10 from-bg to-transparent";
+
 export function ChapterCards({ data }: { data: Overview }) {
   const fresh = useFresh();
   const main = nextMission(data)?.track;
   const soon = data.tracks.filter((t) => t.missions.length === 0);
   const row = useRef<HTMLDivElement>(null);
+  // 옆에 더 있는 쪽 가장자리만 흐린다.
+  const [moreLeft, setMoreLeft] = useState(false);
+  const [moreRight, setMoreRight] = useState(false);
+  const measure = () => {
+    const el = row.current!;
+    setMoreLeft(el.scrollLeft > 1);
+    setMoreRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 1);
+  };
+  // 창 크기나 배율이 바뀌면 다시 잰다(배율은 resize 이벤트를 내지 않는다).
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    const el = row.current!;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    observer.observe(el.querySelector("[data-cards]")!);
+    return () => observer.disconnect();
+  }, []);
   // 열 때 진행 중인 챕터부터 보여 준다(화면 전체는 움직이지 않는다).
   useLayoutEffect(() => {
     const el = row.current!;
     const card = el.querySelector<HTMLElement>("[data-main]");
-    el.scrollLeft = card ? card.offsetLeft : 0;
+    // 앞 카드가 흐림 아래로 조금 보이게 scroll-padding만큼 덜 민다.
+    el.scrollLeft = card ? card.offsetLeft - parseFloat(getComputedStyle(el).scrollPaddingLeft) : 0;
   }, [main?.id]);
   return (
     // 챕터는 한 줄에 놓고 넘치면 이 안에서 가로로 스크롤한다.
-    <div
-      ref={row}
-      className="chapter-row relative min-h-0 flex-1 snap-x snap-mandatory overflow-auto"
-    >
-      {/* 카드 높이의 기준(cqh). 스크롤 요소에 두면 가로 막대 높이만큼 세로로 넘친다. */}
-      <div className="h-full [container-type:size]">
-        <div className="grid w-max grid-flow-col auto-cols-[18rem] grid-rows-[minmax(min-content,0px)_auto] items-start gap-x-3">
-          {data.tracks.map((track, i) =>
-            track.missions.length > 0 ? (
-              <ChapterCard
-                key={track.id}
-                track={track}
-                data={data}
-                n={i + 1}
-                fresh={fresh}
-                main={track === main}
-              />
-            ) : null,
-          )}
-          {/* 준비 중 챕터는 한 열에 쌓는다: 짧은 카드가 열을 하나씩 차지하지 않게. */}
-          {soon.length > 0 && (
-            <div className="grid snap-start content-start gap-3 self-start [grid-row:span_2]">
-              {soon.map((track) => (
-                <SoonCard key={track.id} track={track} n={data.tracks.indexOf(track) + 1} />
-              ))}
-            </div>
-          )}
-          <UpcomingCard />
+    // -mb-3 pb-3: 카드 높이는 그대로 두고, 아래로 넘치는 CLEAR 도장과 막대 위 간격 자리를 만든다.
+    <div className="relative -mb-3 min-h-0 flex-1">
+      <div
+        ref={row}
+        onScroll={measure}
+        className="chapter-row relative h-full snap-x snap-mandatory scroll-px-10 overflow-auto pb-3"
+      >
+        {/* 카드 높이의 기준(cqh). 스크롤 요소에 두면 가로 막대 높이만큼 세로로 넘친다. */}
+        <div className="h-full [container-type:size]">
+          <div
+            data-cards
+            className="grid w-max grid-flow-col auto-cols-[18rem] grid-rows-[minmax(min-content,0px)_auto] items-start gap-x-5"
+          >
+            {data.tracks.map((track, i) =>
+              track.missions.length > 0 ? (
+                <ChapterCard
+                  key={track.id}
+                  track={track}
+                  data={data}
+                  n={i + 1}
+                  fresh={fresh}
+                  main={track === main}
+                />
+              ) : null,
+            )}
+            {/* 준비 중 챕터는 한 열에 쌓는다: 짧은 카드가 열을 하나씩 차지하지 않게. */}
+            {soon.length > 0 && (
+              <div className="grid snap-start content-start gap-3 self-start [grid-row:span_2]">
+                {soon.map((track) => (
+                  <SoonCard key={track.id} track={track} n={data.tracks.indexOf(track) + 1} />
+                ))}
+              </div>
+            )}
+            <UpcomingCard />
+          </div>
         </div>
       </div>
+      {moreLeft && <div aria-hidden className={cn(fade, "left-0 bg-linear-to-r")} />}
+      {moreRight && <div aria-hidden className={cn(fade, "right-0 bg-linear-to-l")} />}
     </div>
   );
 }
