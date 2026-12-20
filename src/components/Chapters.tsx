@@ -129,8 +129,9 @@ function ChapterCard({
   return (
     <section
       aria-label={track.title}
+      data-main={main || undefined}
       className={cn(
-        "grid grid-rows-subgrid gap-y-0 rounded-md border border-t-3 border-border bg-panel p-3 [grid-row:span_2] after:pointer-events-none after:col-start-1 after:row-start-1 after:row-span-2 after:h-[calc(max(100cqh,24rem)-1.5rem-4px)] after:content-['']",
+        "grid snap-start grid-rows-subgrid gap-y-0 rounded-md border border-t-3 border-border bg-panel p-3 [grid-row:span_2] after:pointer-events-none after:col-start-1 after:row-start-1 after:row-span-2 after:h-[calc(max(100cqh,24rem)-1.5rem-4px)] after:content-['']",
         main && "border-t-accent",
       )}
     >
@@ -245,7 +246,7 @@ function UpcomingCard() {
   return (
     <section
       aria-label={ko.chapter.upcomingTitle}
-      className="grid grid-rows-subgrid gap-y-0 rounded-md border border-t-3 border-border bg-panel p-3 text-muted opacity-60 [grid-row:span_2] after:col-start-1 after:row-start-1 after:row-span-2 after:h-[calc(max(100cqh,24rem)-1.5rem-4px)] after:content-['']"
+      className="grid snap-start grid-rows-subgrid gap-y-0 rounded-md border border-t-3 border-border bg-panel p-3 text-muted opacity-60 [grid-row:span_2] after:col-start-1 after:row-start-1 after:row-span-2 after:h-[calc(max(100cqh,24rem)-1.5rem-4px)] after:content-['']"
     >
       <h2 className="col-start-1 row-start-1 self-start text-[1rem] font-semibold">
         {ko.chapter.upcomingTitle}
@@ -262,31 +263,44 @@ export function ChapterCards({ data }: { data: Overview }) {
   const fresh = useFresh();
   const main = nextMission(data)?.track;
   const soon = data.tracks.filter((t) => t.missions.length === 0);
+  const row = useRef<HTMLDivElement>(null);
+  // 열 때 진행 중인 챕터부터 보여 준다(화면 전체는 움직이지 않는다).
+  useLayoutEffect(() => {
+    const el = row.current!;
+    const card = el.querySelector<HTMLElement>("[data-main]");
+    el.scrollLeft = card ? card.offsetLeft : 0;
+  }, [main?.id]);
   return (
-    // 카드 높이의 기준(cqh). 창이 좁아 줄이 바뀌면 이 안에서 스크롤한다.
-    <div className="min-h-0 flex-1 overflow-y-auto [container-type:size]">
-      <div className="grid auto-rows-[minmax(min-content,0px)_auto] grid-cols-[repeat(auto-fit,minmax(min(13.5rem,100%),1fr))] items-start gap-3">
-        {data.tracks.map((track, i) =>
-          track.missions.length > 0 ? (
-            <ChapterCard
-              key={track.id}
-              track={track}
-              data={data}
-              n={i + 1}
-              fresh={fresh}
-              main={track === main}
-            />
-          ) : null,
-        )}
-        {/* 준비 중 챕터는 한 열에 쌓는다: 짧은 카드가 열을 하나씩 차지하지 않게. */}
-        {soon.length > 0 && (
-          <div className="grid content-start gap-3 self-start [grid-row:span_2]">
-            {soon.map((track) => (
-              <SoonCard key={track.id} track={track} n={data.tracks.indexOf(track) + 1} />
-            ))}
-          </div>
-        )}
-        <UpcomingCard />
+    // 챕터는 한 줄에 놓고 넘치면 이 안에서 가로로 스크롤한다.
+    <div
+      ref={row}
+      className="chapter-row relative min-h-0 flex-1 snap-x snap-mandatory overflow-auto"
+    >
+      {/* 카드 높이의 기준(cqh). 스크롤 요소에 두면 가로 막대 높이만큼 세로로 넘친다. */}
+      <div className="h-full [container-type:size]">
+        <div className="grid w-max grid-flow-col auto-cols-[18rem] grid-rows-[minmax(min-content,0px)_auto] items-start gap-x-3">
+          {data.tracks.map((track, i) =>
+            track.missions.length > 0 ? (
+              <ChapterCard
+                key={track.id}
+                track={track}
+                data={data}
+                n={i + 1}
+                fresh={fresh}
+                main={track === main}
+              />
+            ) : null,
+          )}
+          {/* 준비 중 챕터는 한 열에 쌓는다: 짧은 카드가 열을 하나씩 차지하지 않게. */}
+          {soon.length > 0 && (
+            <div className="grid snap-start content-start gap-3 self-start [grid-row:span_2]">
+              {soon.map((track) => (
+                <SoonCard key={track.id} track={track} n={data.tracks.indexOf(track) + 1} />
+              ))}
+            </div>
+          )}
+          <UpcomingCard />
+        </div>
       </div>
     </div>
   );

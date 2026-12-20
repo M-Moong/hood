@@ -131,6 +131,40 @@ describe("반응형·한글 폭·화면 검수", () => {
     }
   });
 
+  it("챕터 카드는 같은 폭으로 한 줄에 놓이고, 넘치면 카드 줄만 가로로 스크롤된다", async () => {
+    await resize(1100, 628);
+    // 다시 열어야 처음 위치를 잰다.
+    await go("설정");
+    await go("미션");
+    const m = await browser.execute(() => {
+      const row = document.querySelector<HTMLElement>(".chapter-row")!;
+      const cards = [...row.firstElementChild!.firstElementChild!.children].map((c) =>
+        c.getBoundingClientRect(),
+      );
+      const view = row.getBoundingClientRect();
+      const main = row.querySelector("[data-main]")!.getBoundingClientRect();
+      const page = document.querySelector("main")!;
+      return {
+        widths: cards.map((c) => Math.round(c.width)),
+        tops: cards.map((c) => Math.round(c.top)),
+        row: row.scrollWidth - row.clientWidth,
+        page: page.scrollWidth - page.clientWidth,
+        left: row.scrollLeft,
+        offset: row.querySelector<HTMLElement>("[data-main]")!.offsetLeft,
+        mainVisible: main.left >= view.left - 1 && main.right <= view.right + 1,
+      };
+    });
+    expect(new Set(m.widths)).toEqual(new Set([288]));
+    expect(new Set(m.tops).size).toBe(1);
+    expect(m.row).toBeGreaterThan(0);
+    expect(m.page).toBe(0);
+    expect(m.mainVisible).toBe(true);
+    // 진행 중인 챕터에서 시작한다(끝에 가까우면 끝까지만 밀린다).
+    expect(m.offset).toBeGreaterThan(0);
+    expect(m.left).toBeCloseTo(Math.min(m.offset, m.row), 0);
+    await shot("chapter-row-1100x600");
+  });
+
   it("보기 전환 토글은 고른 쪽을 저장한다", async () => {
     await resize(1100, 628);
     await go("미션");
