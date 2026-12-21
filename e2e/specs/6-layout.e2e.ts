@@ -139,6 +139,39 @@ describe("반응형·한글 폭·화면 검수", () => {
     }
   });
 
+  it("어떤 배율·창 크기에서도 스테이지 목록이 잘리지 않고 보스가 목록과 겹치지 않는다", async () => {
+    for (const [w, h] of [
+      [900, 700],
+      [1280, 800],
+      [1920, 1080],
+    ] as const) {
+      await resize(w, h);
+      await go("미션");
+      for (const key of ["-", ...Array<"+">(13).fill("+")] as ("-" | "+")[]) {
+        await zoom(key); // 90%에서 시작해 10%씩 올라 최대 200%까지
+        await browser.pause(150);
+        const bad = await browser.execute(() =>
+          [...document.querySelectorAll<HTMLElement>("section[aria-label]")]
+            .filter((c) => c.querySelector("progress"))
+            .filter((c) => {
+              const ol = c.querySelector("ol")!;
+              const card = c.getBoundingClientRect();
+              const last = ol.lastElementChild!.getBoundingClientRect();
+              const boss = ol.nextElementSibling!.getBoundingClientRect();
+              return (
+                ol.scrollHeight > ol.clientHeight + 1 ||
+                boss.top < last.bottom - 1 ||
+                boss.bottom > card.bottom + 1
+              );
+            })
+            .map((c) => c.getAttribute("aria-label")),
+        );
+        expect(bad).toEqual([]);
+      }
+      await zoom("0");
+    }
+  });
+
   it("챕터 카드는 같은 폭으로 한 줄에 놓이고, 넘치면 카드 줄만 가로로 스크롤된다", async () => {
     await resize(1100, 628);
     // 다시 열어야 처음 위치를 잰다.
