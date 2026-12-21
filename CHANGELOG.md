@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.1.0] — 2026-12-21
+
 ### Added
 - 실습 터미널 `nmap`에 `--open`, `-F`, `-oN 파일`, `-oG 파일`을 넣었다(`-oG -`는 화면에 grep용 형식을 낸다).
 - Network 챕터를 넣었다. 가짜 내부망에서 `ip`, `ping`, `getent`, `nmap`, `nc`, `ss`로 스테이지 7개를 풀고, 보스 NETHOOD가 숨긴 서버를 찾는다. 챕터 순서는 Terminal, Log, Network, Web, SQL이다.
