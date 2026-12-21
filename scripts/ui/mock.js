@@ -50,7 +50,7 @@
     assisted: Object.keys(st.h).length > 0,
     secs: 214,
     commands: st.cmds,
-    answer: st.m.goals.flatMap((g) => g.hint?.answer ?? []),
+    answer: [...new Set(st.m.goals.flatMap((g) => g.hint?.answer ?? []))],
     line: st.m.success.line,
     explain: st.m.success.explain,
     saveFailed: false,

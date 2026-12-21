@@ -7,7 +7,7 @@
   description: 남은 기록에서 누가 무엇을 했는지 찾아냅니다.
 - id: network
   title: Network
-  description: HoodMan 연구실 내부망을 뒤져 숨은 서버와 열린 포트를 찾아내요
+  description: HoodMan 연구실 내부망을 뒤져 숨은 서버와 열린 포트를 찾아냅니다.
 - id: web
   title: Web
   description: 브라우저와 서버가 무엇을 주고받는지 봅니다.

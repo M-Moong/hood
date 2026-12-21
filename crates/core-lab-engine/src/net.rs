@@ -370,9 +370,9 @@ pub(crate) const HELP: &str = "
   ip addr             내 주소와 대역 보기 (ip a)
   ping -c 3 호스트    살아 있는지, 얼마나 빠른지 보기
   getent hosts 이름   이름이 어떤 주소인지 (/etc/hosts)
-  nc -zv 호스트 포트  포트가 열려 있는지만 보기 (nc 호스트 포트 는 접속해서 배너 읽기)
+  nc -zv 호스트 포트  포트가 열려 있는지만 보기 (-z 없이 쓰면 접속해서 배너 읽기)
   ss -tlnp            내 컴퓨터가 듣고 있는 포트와 프로그램
-  nmap -sn 10.20.0.0/24     그 대역에서 살아 있는 호스트 찾기
+  nmap -sn 10.10.0.0/24     그 대역에서 살아 있는 호스트 찾기
   nmap -p 1-1000 -sV 호스트  열린 포트와 서비스 버전 찾기
 ";
 
@@ -863,7 +863,7 @@ impl Session {
         }
         if targets.is_empty() {
             return CmdOut::fail(
-                "Nmap 7.94 ( https://nmap.org )\nUsage: nmap [Scan Type(s)] [Options] {target specification}\nTARGET SPECIFICATION:\n  Can pass hostnames, IP addresses, networks, etc.\n  Ex: nmap 10.20.0.12, 10.20.0.0/24, 10.20.0.1-20\n  → 예: nmap -sn 10.20.0.0/24   또는   nmap -p- -sV 호스트\n".into(),
+                "Nmap 7.94 ( https://nmap.org )\nUsage: nmap [Scan Type(s)] [Options] {target specification}\nTARGET SPECIFICATION:\n  Can pass hostnames, IP addresses, networks, etc.\n  Ex: nmap 10.10.0.12, 10.10.0.0/24, 10.10.0.1-20\n  → 예: nmap -sn 10.10.0.0/24   또는   nmap -p- -sV 호스트\n".into(),
                 1,
             );
         }

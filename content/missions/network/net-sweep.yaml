@@ -91,7 +91,7 @@ goals:
     check: { type: file_text, path: /home/rookie/count.txt, equals: "6" }
     hint:
       direction: "`nmap`이 마지막 줄에 직접 세어 준다."
-      command: "`Nmap done: 256 IP addresses (6 hosts up)`의 괄호 안 숫자다. 나도 한 대로 센다."
+      command: "`Nmap done: 256 IP addresses (6 hosts up)`의 괄호 안 숫자다. 내 컴퓨터도 한 대로 센다."
       answer: ["nmap -sn 10.10.0.0/24", "echo 6 > ~/count.txt"]
   - id: nameless
     text: "이름 없이 주소만 뜬 호스트의 주소를 ~/nameless.txt에 적기"

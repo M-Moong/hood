@@ -802,6 +802,20 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
         }
     }
 
+    /// 도움말·사용법의 예시 대역은 미션의 실제 대역이어야 한다(복사해 치면 그대로 된다).
+    #[test]
+    fn network_help_examples_use_the_mission_subnet() {
+        let tracks = bundled_tracks().unwrap();
+        for m in &tracks[2].missions {
+            let mut s = session(m);
+            for line in ["help", "nmap", "nmap --help", "ip --help"] {
+                let text = s.run(line).text;
+                assert!(!text.contains("10.20."), "{}: {line}", m.id);
+            }
+            assert!(s.run("nmap -sn 10.10.0.0/24").text.contains("hosts up"));
+        }
+    }
+
     #[test]
     fn nethood_can_be_solved_and_its_decoys_are_not_answers() {
         let tracks = bundled_tracks().unwrap();

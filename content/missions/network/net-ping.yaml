@@ -82,7 +82,7 @@ goals:
     check: { type: file_text, path: /home/rookie/replied.txt, equals: "3" }
     hint:
       direction: "끝에 나오는 통계 줄을 봐라. 보낸 수와 받은 수가 나란히 있다."
-      command: "`3 packets transmitted, 3 received` 에서 `received` 앞의 숫자다."
+      command: "`3 packets transmitted, 3 received`에서 `received` 앞의 숫자다."
       answer: ["ping -c 3 gateway", "echo 3 > ~/replied.txt"]
   - id: silent
     text: "files, web, db, old 중 응답이 없는 서버의 이름을 ~/silent.txt에 적기"
