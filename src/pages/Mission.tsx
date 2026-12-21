@@ -600,6 +600,7 @@ function MissionView({ missionId }: { missionId: string }) {
                     {[
                       ...(track?.id === "web" ? ko.mission.webCommandHelp : []),
                       ...(track?.id === "sqli" ? ko.mission.sqlCommandHelp : []),
+                      ...(track?.id === "network" ? ko.mission.netCommandHelp : []),
                       ...ko.mission.commandHelp,
                     ].map(([cmd, desc]) => (
                       <Fragment key={cmd}>

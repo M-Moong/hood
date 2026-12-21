@@ -191,6 +191,9 @@ const NETWORK: &[&str] = &[
     "ftp",
     "ping",
     "nmap",
+    "ip",
+    "ss",
+    "getent",
     "traceroute",
     "nslookup",
     "dig",
@@ -404,6 +407,7 @@ impl Session {
         COMMANDS.contains(&name)
             || (name == "curl" && !self.http.is_empty())
             || (name == "sqlite3" && self.sqlite.is_some())
+            || (crate::net::COMMANDS.contains(&name) && self.net.is_some())
     }
 
     pub(crate) fn exec(&mut self, name: &str, args: &[String], stdin: Option<&str>) -> CmdOut {
@@ -438,6 +442,9 @@ impl Session {
             "help" => self.cmd_help(args),
             "curl" if !self.http.is_empty() => self.cmd_curl(args),
             "sqlite3" if self.sqlite.is_some() => self.cmd_sqlite3(args),
+            "ip" | "ping" | "getent" | "nc" | "ss" | "nmap" if self.net.is_some() => {
+                self.cmd_net(name, args, stdin)
+            }
             "history" => self.cmd_history(args),
             "export" => self.cmd_export(args),
             ":" => CmdOut::default(),
@@ -524,7 +531,12 @@ impl Session {
         } else {
             ""
         };
-        CmdOut::ok(format!("{HELP}{curl}{sqlite}"))
+        let net = if self.net.is_some() {
+            crate::net::HELP
+        } else {
+            ""
+        };
+        CmdOut::ok(format!("{HELP}{curl}{sqlite}{net}"))
     }
 
     fn cmd_history(&mut self, args: &[String]) -> CmdOut {

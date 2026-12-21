@@ -3,7 +3,7 @@ const mod = /Mac/.test(navigator.userAgent) ? "Cmd" : "Ctrl";
 
 type Rows = [command: string, meaning: string][];
 /** 실습 터미널 명령: 챕터 id → 용도 → [명령, 뜻]. 미션 화면과 홈이 함께 쓴다. */
-const commands: Record<"terminal" | "logs" | "web" | "sqli", Record<string, Rows>> = {
+const commands: Record<"terminal" | "logs" | "web" | "sqli" | "network", Record<string, Rows>> = {
   terminal: {
     "길 찾기": [
       ["pwd", "지금 있는 폴더"],
@@ -105,6 +105,18 @@ const commands: Record<"terminal" | "logs" | "web" | "sqli", Record<string, Rows
       ["curl -i 주소", "상태 코드·응답 헤더 보기"],
       ["curl -d '이름=값'", "폼 값을 POST로 보내기"],
       ["curl -b '이름=값'", "쿠키 붙이기"],
+    ],
+  },
+  network: {
+    "내부망 살피기": [
+      ["ip addr [-br]", "내 주소와 대역 (ip a)"],
+      ["ping -c 3 호스트", "응답하는지, 얼마나 빠른지"],
+      ["getent hosts 이름", "이름이 어떤 주소인지 (/etc/hosts)"],
+      ["nc 호스트 포트", "접속해서 배너 읽기 (echo 글 | nc …로 한 줄 보내기)"],
+      ["nc -zv 호스트 포트", "포트가 열려 있는지만 확인"],
+      ["ss -tlnp", "내 컴퓨터가 듣고 있는 포트와 프로그램"],
+      ["nmap -sn 대역", "살아 있는 호스트 찾기"],
+      ["nmap [-p 포트] [-sV] 호스트", "열린 포트와 서비스 버전 찾기"],
     ],
   },
 };
@@ -213,6 +225,11 @@ export const ko = {
         rows: [...commands.web["응답 보기"]!, ...commands.web["요청 바꾸기"]!],
       },
       { title: "DB", only: "DB가 있는 미션에서", rows: commands.sqli["DB에 묻기"]! },
+      {
+        title: "내부망",
+        only: "내부망이 있는 미션에서",
+        rows: commands.network["내부망 살피기"]!,
+      },
     ],
     safety: "모든 실습은 앱 안의 시뮬레이션입니다. 외부 네트워크와 실제 파일에는 접근하지 않아요.",
     resume: "이어하기",
@@ -349,6 +366,8 @@ export const ko = {
     webCommandHelp: Object.values(commands.web).flat(),
     /** SQL 챕터 미션에만 있는 명령. 미션에 따라 sqlite3나 curl 중 하나를 쓴다. */
     sqlCommandHelp: Object.values(commands.sqli).flat(),
+    /** Network 챕터 미션에만 있는 명령. */
+    netCommandHelp: Object.values(commands.network).flat(),
     hintNote: "힌트를 쓰면 '훈수 받음'으로 남아요. 벌점은 없어요.",
     lostFile: "후훗, 원본을 날렸군. 다시하기를 눌러라, 애송이.",
     hintError: "힌트를 불러오지 못했습니다.",

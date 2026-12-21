@@ -131,6 +131,9 @@ pub struct LabDef {
     /// 있으면 터미널에서 `sqlite3`를 쓸 수 있다.
     #[serde(default)]
     pub sqlite: Option<crate::sqlite::SqliteDef>,
+    /// 흉내 낸 내부망. 있으면 터미널에서 `ip`, `ping`, `getent`, `nc`, `ss`, `nmap`을 쓸 수 있고, /etc/hosts도 여기서 만든다.
+    #[serde(default)]
+    pub net: Option<crate::net::NetDef>,
 }
 
 pub(crate) fn parse_mode(s: &str) -> Option<u16> {
@@ -286,6 +289,14 @@ impl LabDef {
             fs.seed(&path, node)
                 .map_err(|e| ctx(format!("{}: {}", f.path, e.en())))?;
         }
+        // 미션이 /etc/hosts를 직접 적었으면 그것을 쓴다.
+        if let Some(net) = &self.net {
+            let hosts = vec!["etc".to_string(), "hosts".to_string()];
+            if fs.get(&hosts, &Cred::root()).is_err() {
+                fs.seed(&hosts, vfs::Node::file(&net.hosts_file(), 0o644, 0, 0))
+                    .map_err(|e| ctx(format!("/etc/hosts: {}", e.en())))?;
+            }
+        }
         let cwd = vfs::normalize(&[], &self.cwd, limits.max_depth)
             .map_err(|e| ctx(format!("cwd: {}", e.en())))?;
         match fs.get(&cwd, &Cred::root()) {
@@ -334,6 +345,9 @@ impl LabDef {
         }
         abs(&self.cwd)?;
         crate::http::validate(&self.http)?;
+        if let Some(net) = &self.net {
+            net.validate()?;
+        }
         if let Some(db) = &self.sqlite {
             abs(&db.file)?;
         }

@@ -105,6 +105,7 @@ pub struct Session {
     hints_shown: usize,
     pub(crate) http: Vec<crate::http::RouteDef>,
     pub(crate) sqlite: Option<crate::sqlite::SqliteDef>,
+    pub(crate) net: Option<crate::net::NetDef>,
 }
 
 impl Session {
@@ -174,6 +175,7 @@ impl Session {
             hints_shown: 0,
             http: def.http.clone(),
             sqlite: def.sqlite.clone(),
+            net: def.net.clone(),
         })
     }
 

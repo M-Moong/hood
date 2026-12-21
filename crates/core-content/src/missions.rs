@@ -3,7 +3,8 @@
 //! 미션에는 실행할 코드가 없고, 채점은 `core-lab-engine`의 `Check`만 쓴다 (ADR 0004).
 use crate::{ContentError, FILES, check_id, check_text, err, load, yaml};
 use core_lab_engine::{
-    Check, FileDef, GoalDef, GroupDef, LabDef, LabSession, Limits, RouteDef, SqliteDef, UserDef,
+    Check, FileDef, GoalDef, GroupDef, LabDef, LabSession, Limits, NetDef, RouteDef, SqliteDef,
+    UserDef,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -52,6 +53,9 @@ pub struct Mission {
     /// 흉내 낸 `sqlite3`의 DB (SQL 트랙).
     #[serde(default)]
     sqlite: Option<SqliteDef>,
+    /// 흉내 낸 내부망과 `ip`·`ping`·`nc`·`ss`·`nmap` (Network 트랙).
+    #[serde(default)]
+    net: Option<NetDef>,
     pub goals: Vec<MissionGoal>,
     #[serde(default)]
     mistakes: Vec<Mistake>,
@@ -160,6 +164,7 @@ impl Mission {
             web: None,
             http: self.http.clone(),
             sqlite: self.sqlite.clone(),
+            net: self.net.clone(),
         }
     }
 
@@ -469,6 +474,64 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
                 .file,
             "missions/zz/m.yaml"
         );
+    }
+
+    const NET: &str = "net: { iface: { name: eth0, addr: 10.20.0.5/24 }, hosts: [{ name: files, addr: 10.20.0.12, ports: [{ port: 4444, service: files-agent, version: HoodFiles 1.2, banner: ready, talk: [{ on: HELLO, reply: HI }] }] }, { name: hidden, addr: 10.20.0.30, in_hosts: false, ports: [{ port: 8080, service: http }] }], listen: [{ port: 22, process: sshd, pid: 744 }] }\n";
+
+    /// `net:` 블록은 /etc/hosts를 만들고, 기존 `ran`·`file_text` 채점으로 풀이를 확인할 수 있다.
+    #[test]
+    fn net_block_builds_the_lab_and_is_gradable() {
+        let text = MISSION
+            .replace("goals:\n", &format!("{NET}goals:\n"))
+            .replace("type: ran, command: ls", "type: all, checks: [{ type: ran, command: echo, arg: HELLO }, { type: ran, command: nc, arg: \"files 4444\" }]")
+            .replace("type: ran, command: pwd", "type: ran, command: nmap, arg: -p-");
+        let tracks = mission(&text).unwrap();
+        let mut s = session(&tracks[0].missions[0]);
+        assert_eq!(
+            s.run("cat /etc/hosts").text,
+            "127.0.0.1\tlocalhost\n10.20.0.5\thoodlab\n10.20.0.12\tfiles\n"
+        );
+        assert!(
+            s.run("echo HELLO | nc files 4444")
+                .text
+                .contains("ready\nHI\n")
+        );
+        assert_eq!(s.goals(), [true, false]);
+        assert!(
+            s.run("nmap -p- -sV 10.20.0.30")
+                .text
+                .contains("8080/tcp open  http")
+        );
+        assert!(s.run("ss -tlnp").text.contains("sshd"));
+        assert_eq!(s.goals(), [true, true]);
+        // 결과를 파일로 남기는 풀이는 file_text로 채점한다.
+        let text = text.replace(
+            "type: ran, command: nmap, arg: -p-",
+            "type: file_text, path: /home/s/h.txt, equals: \"10.20.0.12 files\"",
+        );
+        let tracks = mission(&text).unwrap();
+        let mut s = session(&tracks[0].missions[0]);
+        s.run("getent hosts files > h.txt");
+        assert_eq!(s.goals(), [false, true]);
+    }
+
+    #[test]
+    fn net_block_is_validated() {
+        for (from, to) in [
+            ("addr: 10.20.0.5/24", "addr: 10.20.0.5"),
+            ("addr: 10.20.0.12", "addr: 10.20.0.5"),
+            ("name: files,", "name: files, color: red,"),
+            ("pid: 744", "pid: 744, fd: 3"),
+            ("port: 4444", "port: 0"),
+            ("service: http", "service: ''"),
+        ] {
+            let text = MISSION.replace("goals:\n", &format!("{}goals:\n", NET.replace(from, to)));
+            assert_eq!(
+                mission(&text).unwrap_err().file,
+                "missions/t/m.yaml",
+                "{from}"
+            );
+        }
     }
 
     fn session(m: &Mission) -> Session {

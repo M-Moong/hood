@@ -264,6 +264,12 @@ pub(crate) fn help_of(name: &str) -> Option<&'static str> {
         "sqlite3" => {
             "Usage: sqlite3 [-header | -noheader] [-column] 파일 [.tables | .schema [표] | \"SELECT …\"]\n  -header  열 이름 (이 실습은 늘 첫 줄에 보여 줘요)   -noheader  열 이름 빼기   -column  표처럼 줄 맞춤\nSELECT에는 WHERE, AND, OR, LIKE, IN, IS NULL, ORDER BY, LIMIT, GROUP BY, COUNT SUM AVG MIN MAX, DISTINCT, UNION을 쓸 수 있어요.\n"
         }
+        "ip" => "Usage: ip [-br] [-4] addr [show [dev 이름]]   (줄여서 ip a)\n내 컴퓨터의 네트워크 인터페이스와 주소를 보여 줘요. inet 줄의 10.20.0.5/24는 내 주소/대역이에요.\n  -br  한 줄씩 짧게   -4  IPv4만\n주소를 바꾸는 add·del과 route·link는 아직 없어요.\n",
+        "ping" => "Usage: ping [-c 횟수] [-W 초] [-i 초] [-q] 호스트\n호스트가 답하는지 확인해요. 이 실습은 기다리지 않고 바로 결과를 보여 줘요.\n  -c 횟수  그만큼만 보내기(기본 4, 최대 100)   -q  요약만\n호스트는 /etc/hosts의 이름이나 숫자 주소예요. 답이 없으면 100% packet loss.\n",
+        "getent" => "Usage: getent hosts [이름 또는 주소...]\n/etc/hosts에서 이름과 주소를 찾아요. 이름만 치면 주소가, 주소를 치면 이름이 나와요. 없으면 아무것도 안 나오고 종료 코드 2예요.\n인자 없이 getent hosts 만 치면 전체 목록이에요.\n",
+        "nc" => "Usage: nc [-vzn] [-w 초] 호스트 포트\n포트에 접속해서 서버가 보내는 글(배너)을 보여 줘요. 한 줄을 보내려면 파이프로: echo HELLO | nc 호스트 4444\n  -z  접속만 확인하고 끊기(포트 검사)  -v  결과 설명  -n  이름 말고 숫자 주소만  -w 초  기다릴 시간\n포트는 22 처럼 하나, 20-25 처럼 범위(-z와 함께)로 적어요. 닫힌 포트는 Connection refused.\n",
+        "ss" => "Usage: ss [-tulnpa46H]\n내 컴퓨터의 연결과 듣고 있는(LISTEN) 포트를 보여 줘요.\n  -t TCP  -u UDP  -l 듣고 있는 것만  -n 이름 말고 숫자  -p 어떤 프로그램인지(pid)  -a 모두  -4 -6 주소 종류  -H 머리말 빼기\n자주 쓰는 조합: ss -tlnp\n",
+        "nmap" => "Usage: nmap [-sn] [-sV] [-Pn] [-n] [-p 포트] 대상...\n대상: 호스트 이름, 주소, 10.20.0.0/24 같은 대역, 10.20.0.1-20 같은 범위.\n  -sn  포트는 안 보고 살아 있는 호스트만 찾기\n  -p 22,80  -p 1-1000  -p-  검사할 포트(기본은 흔한 1000개, -p- 는 65535개 전부)\n  -sV  열린 포트의 서비스 이름과 버전 알아내기   -Pn  살아 있는지 묻지 않고 바로 검사\n  -n  이름 찾기 건너뛰기\n이 실습의 가짜 내부망만 검사해요.\n",
         _ => return None,
     })
 }

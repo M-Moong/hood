@@ -187,10 +187,16 @@ impl Session {
             }
             let curl = (!self.http.is_empty()).then_some(&"curl");
             let sqlite = self.sqlite.is_some().then_some(&"sqlite3");
+            let net: &[&str] = if self.net.is_some() {
+                crate::net::COMMANDS
+            } else {
+                &[]
+            };
             COMMANDS
                 .iter()
                 .chain(curl)
                 .chain(sqlite)
+                .chain(net)
                 .map(|c| (c.to_string(), false))
                 .collect()
         } else {

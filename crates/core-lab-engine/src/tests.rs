@@ -30,6 +30,7 @@ pub(crate) fn lab() -> LabDef {
     LabDef {
         http: Vec::new(),
         sqlite: None,
+        net: None,
         id: "t".into(),
         title: "T".into(),
         summary: "s".into(),

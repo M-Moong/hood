@@ -156,6 +156,56 @@
           "rows": [["mina", "barista"]]
         }
       ]
+    },
+    "net": {
+      "iface": {
+        "name": "eth0",
+        "addr": "10.20.0.5/24"
+      },
+      "hosts": [
+        {
+          "name": "gateway",
+          "addr": "10.20.0.1",
+          "ports": [
+            {
+              "port": 80,
+              "service": "http",
+              "version": "nginx 1.18.0"
+            }
+          ]
+        },
+        {
+          "name": "files",
+          "addr": "10.20.0.12",
+          "ports": [
+            {
+              "port": 22,
+              "service": "ssh",
+              "version": "OpenSSH 8.9p1 Ubuntu 3ubuntu0.10 (Ubuntu Linux; protocol 2.0)",
+              "banner": "SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.10"
+            },
+            {
+              "port": 4444,
+              "service": "files-agent",
+              "version": "HoodFiles 1.2",
+              "banner": "HoodFiles ready",
+              "talk": [
+                {
+                  "on": "HELLO",
+                  "reply": "HI rookie"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "listen": [
+        {
+          "port": 22,
+          "process": "sshd",
+          "pid": 744
+        }
+      ]
     }
   },
   "examples": {
@@ -442,6 +492,38 @@
     "sqlite3 -column 파일 …": {
       "command": "sqlite3 -column shop.db \"SELECT * FROM menu\"",
       "output": "name      price\n--------  -----\nlatte     5000 \nmocha     5500 \nespresso  3500 \n"
+    },
+    "ip addr [-br]": {
+      "command": "ip -br addr",
+      "output": "lo               UNKNOWN        127.0.0.1/8 ::1/128\neth0             UP             10.20.0.5/24 fe80::42:aff:fe14:5/64\n"
+    },
+    "ping -c 3 호스트": {
+      "command": "ping -c 3 files",
+      "output": "PING files (10.20.0.12) 56(84) bytes of data.\n64 bytes from files (10.20.0.12): icmp_seq=1 ttl=64 time=0.510 ms\n64 bytes from files (10.20.0.12): icmp_seq=2 ttl=64 time=0.541 ms\n64 bytes from files (10.20.0.12): icmp_seq=3 ttl=64 time=0.522 ms\n\n--- files ping statistics ---\n3 packets transmitted, 3 received, 0% packet loss, time 2003ms\nrtt min/avg/max/mdev = 0.510/0.524/0.541/0.013 ms\n"
+    },
+    "getent hosts 이름": {
+      "command": "getent hosts files",
+      "output": "10.20.0.12      files\n"
+    },
+    "nc 호스트 포트": {
+      "command": "echo HELLO | nc files 4444",
+      "output": "HoodFiles ready\nHI rookie\n"
+    },
+    "nc -zv 호스트 포트": {
+      "command": "nc -zv files 22",
+      "output": "Connection to files (10.20.0.12) 22 port [tcp/ssh] succeeded!\n"
+    },
+    "ss -tlnp": {
+      "command": "ss -tlnp",
+      "output": "State    Recv-Q   Send-Q   Local Address:Port      Peer Address:Port  Process\nLISTEN   0        128              0.0.0.0:22              0.0.0.0:*  users:((\"sshd\",pid=744,fd=3))\n"
+    },
+    "nmap -sn 대역": {
+      "command": "nmap -sn 10.20.0.0/24",
+      "output": "Starting Nmap 7.94 ( https://nmap.org ) at 2026-12-09 09:00 KST\nNmap scan report for gateway (10.20.0.1)\nHost is up (0.00037s latency).\nNmap scan report for hoodlab (10.20.0.5)\nHost is up (0.00004s latency).\nNmap scan report for files (10.20.0.12)\nHost is up (0.00051s latency).\nNmap done: 256 IP addresses (3 hosts up) scanned in 2.58 seconds\n"
+    },
+    "nmap [-p 포트] [-sV] 호스트": {
+      "command": "nmap -sV files",
+      "output": "Starting Nmap 7.94 ( https://nmap.org ) at 2026-12-09 09:00 KST\nNmap scan report for files (10.20.0.12)\nHost is up (0.00051s latency).\nNot shown: 998 closed tcp ports (conn-refused)\nPORT     STATE SERVICE     VERSION\n22/tcp   open  ssh         OpenSSH 8.9p1 Ubuntu 3ubuntu0.10 (Ubuntu Linux; protocol 2.0)\n4444/tcp open  files-agent HoodFiles 1.2\n\nService detection performed. Please report any incorrect results at https://nmap.org/submit/ .\nNmap done: 1 IP address (1 host up) scanned in 5.08 seconds\n"
     }
   }
 }
