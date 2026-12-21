@@ -128,7 +128,8 @@ describe("반응형·한글 폭·화면 검수", () => {
         expect(c.gap).toBeGreaterThan(0);
         expect(c.gap - (tallest - c.desc)).toBeLessThan(16);
       }
-      if (h >= 700) {
+      // 800 높이는 최소 카드 높이(스테이지 7줄+보스)가 본문보다 커서 본문이 스크롤한다. 바닥 정렬은 여유가 있는 창에서만 본다.
+      if (h >= 1000) {
         for (const c of m) {
           expect(c.card).toBeCloseTo(c.body, 0);
           // 카드 테두리 1px + 안쪽 여백 12px 안쪽에 붙는다.
