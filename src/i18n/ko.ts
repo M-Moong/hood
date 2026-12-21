@@ -127,9 +127,10 @@ export const ko = {
     home: "홈",
     missions: "미션",
     codex: "개념 도감",
+    commands: "명령어",
     settings: "설정",
   },
-  navShort: { home: "홈", missions: "미션", codex: "도감", settings: "설정" },
+  navShort: { home: "홈", missions: "미션", codex: "도감", commands: "명령어", settings: "설정" },
   common: {
     loading: "불러오는 중…",
     loadError: "불러오지 못했습니다.",
@@ -178,6 +179,10 @@ export const ko = {
           source: "Deseret News, The Harvard Crimson",
         },
       },
+      network: {
+        title: "내부망에서 서버와 열린 문을 찾는다",
+        text: "살아 있는 서버를 찾고 열린 포트에 붙어 무슨 서비스인지 알아낸다.",
+      },
       web: {
         title: "웹이 주고받는 것을 읽고 바꾼다",
         text: "브라우저 뒤에서 오가는 요청을 직접 보낸다. 내가 들고 있는 쿠키를 고치면 서버의 대답이 달라진다.",
@@ -201,8 +206,12 @@ export const ko = {
         },
       },
     },
-    commands: "쓸 수 있는 명령",
-    commandsNote: "따로 표시가 없는 명령은 모든 미션에서 됩니다.",
+    safety: "모든 실습은 앱 안의 시뮬레이션입니다. 외부 네트워크와 실제 파일에는 접근하지 않아요.",
+    resume: "이어하기",
+    allDone: "열린 미션을 모두 마쳤어요.",
+  },
+  commandPage: {
+    note: "따로 표시가 없는 명령은 모든 미션에서 됩니다.",
     sheet: {
       search: "명령 검색",
       placeholder: "명령이나 뜻으로 찾기 (예: 삭제, grep)",
@@ -210,30 +219,35 @@ export const ko = {
       none: "맞는 명령이 없어요.",
       output: (n: number) => `출력 ${n}줄`,
     },
-    commandGroups: [
-      { title: "길 찾기", rows: commands.terminal["길 찾기"]! },
-      { title: "파일", rows: commands.terminal["파일 다루기"]! },
+    groups: [
+      { title: "길 찾기", chapter: "Terminal", rows: commands.terminal["길 찾기"]! },
+      { title: "파일", chapter: "Terminal", rows: commands.terminal["파일 다루기"]! },
       {
         title: "글자 찾고 정리하기",
+        chapter: "Log",
         rows: [...commands.logs["찾기"]!, ...commands.logs["세고 정리하기"]!],
       },
-      { title: "권한과 나", rows: commands.terminal["권한과 나"]! },
-      { title: "잇기와 도움", rows: commands.terminal["잇기와 도움"]! },
+      { title: "권한과 나", chapter: "Terminal", rows: commands.terminal["권한과 나"]! },
+      { title: "잇기와 도움", chapter: "Terminal", rows: commands.terminal["잇기와 도움"]! },
       {
         title: "웹",
+        chapter: "Web",
         only: "웹이 있는 미션에서",
         rows: [...commands.web["응답 보기"]!, ...commands.web["요청 바꾸기"]!],
       },
-      { title: "DB", only: "DB가 있는 미션에서", rows: commands.sqli["DB에 묻기"]! },
+      {
+        title: "DB",
+        chapter: "SQL",
+        only: "DB가 있는 미션에서",
+        rows: commands.sqli["DB에 묻기"]!,
+      },
       {
         title: "내부망",
+        chapter: "Network",
         only: "내부망이 있는 미션에서",
         rows: commands.network["내부망 살피기"]!,
       },
     ],
-    safety: "모든 실습은 앱 안의 시뮬레이션입니다. 외부 네트워크와 실제 파일에는 접근하지 않아요.",
-    resume: "이어하기",
-    allDone: "열린 미션을 모두 마쳤어요.",
   },
   intro: {
     lines: [

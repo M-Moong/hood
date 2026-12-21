@@ -55,7 +55,7 @@ describe("반응형·한글 폭·화면 검수", () => {
           (el) => center(el) - center(nav),
         );
       });
-      expect(offsets).toHaveLength(14);
+      expect(offsets).toHaveLength(17);
       for (const d of offsets) expect(Math.abs(d)).toBeLessThanOrEqual(1);
       console.log(name, "sidebar offsets", JSON.stringify(offsets));
       await shot(name);

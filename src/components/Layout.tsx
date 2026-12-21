@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, House, Settings, SquareTerminal } from "lucide-react";
+import { BookOpen, House, ListTree, Settings, SquareTerminal } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
@@ -17,6 +17,7 @@ const items: Item[] = [
   { to: "/home", label: ko.nav.home, short: ko.navShort.home, icon: House },
   { to: "/missions", label: ko.nav.missions, short: ko.navShort.missions, icon: SquareTerminal },
   { to: "/codex", label: ko.nav.codex, short: ko.navShort.codex, icon: BookOpen },
+  { to: "/commands", label: ko.nav.commands, short: ko.navShort.commands, icon: ListTree },
   { to: "/settings", label: ko.nav.settings, short: ko.navShort.settings, icon: Settings },
 ];
 
