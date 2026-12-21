@@ -5,6 +5,9 @@ import { getSettings, setSettings, type Settings } from "./api";
 export const useSettings = () => useQuery({ queryKey: ["settings"], queryFn: getSettings });
 
 const ZOOM = { min: 50, max: 200, step: 10, initial: 100 };
+/** 저장된 값이 애매해도(103 등) 가장 가까운 단계로 맞춘다. */
+const snap = (zoom: number) =>
+  Math.min(ZOOM.max, Math.max(ZOOM.min, Math.round(zoom / ZOOM.step) * ZOOM.step));
 const rootPx = (zoom: number) => (16 * zoom) / 100;
 
 /** 터미널 글꼴(px): 화면 배율을 따르되 15px 아래로는 내려가지 않는다. */
@@ -22,7 +25,7 @@ export function useApplySettings() {
 
   useEffect(() => {
     if (!data) return;
-    document.documentElement.style.fontSize = `${rootPx(data.zoom)}px`;
+    document.documentElement.style.fontSize = `${rootPx(snap(data.zoom))}px`;
   }, [data]);
 
   useEffect(() => {
@@ -40,7 +43,9 @@ export function useApplySettings() {
       const now = client.getQueryData<Settings>(["settings"]);
       if (step === null || !now) return;
       e.preventDefault();
-      const zoom = step ? Math.min(ZOOM.max, Math.max(ZOOM.min, now.zoom + step)) : ZOOM.initial;
+      const zoom = step
+        ? Math.min(ZOOM.max, Math.max(ZOOM.min, snap(now.zoom) + step))
+        : ZOOM.initial;
       setChanged((last) => ({ zoom, n: (last?.n ?? 0) + 1 }));
       if (zoom === now.zoom) return;
       client.setQueryData(["settings"], { ...now, zoom });

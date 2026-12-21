@@ -272,6 +272,7 @@ export function ChapterCards({ data }: { data: Overview }) {
   const [moreRight, setMoreRight] = useState(false);
   const measure = () => {
     const el = row.current!;
+    el.scrollTop = 0; // 세로는 움직이지 않는다(포커스 이동 등으로 밀리면 되돌린다)
     setMoreLeft(el.scrollLeft > 1);
     setMoreRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 1);
   };
@@ -284,6 +285,47 @@ export function ChapterCards({ data }: { data: Overview }) {
     observer.observe(el.querySelector("[data-cards]")!);
     return () => observer.disconnect();
   }, []);
+  // 세로 휠(트랙패드 세로 쓸기 포함)을 좌우 이동으로 바꾼다. 가로 쓸기·Shift+휠은 브라우저가 처리한다.
+  useEffect(() => {
+    const el = row.current!;
+    let goal: number | null = null;
+    let frame = 0;
+    // 목표로 매 프레임 25%씩 다가간다. 끝나면 snap을 되살려 가까운 카드에 붙인다.
+    const tick = () => {
+      const gap = goal! - el.scrollLeft;
+      if (Math.abs(gap) < 1) {
+        el.scrollLeft = goal!;
+        goal = null;
+        frame = 0;
+        el.style.scrollSnapType = "";
+        return;
+      }
+      el.scrollLeft += gap * 0.25;
+      frame = requestAnimationFrame(tick);
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+      // 스테이지 목록이 그 방향으로 스크롤할 수 있으면 목록이 먼저다.
+      const ol = (e.target as Element).closest("ol");
+      if (ol && ol.scrollHeight > ol.clientHeight) {
+        const room =
+          e.deltaY < 0 ? ol.scrollTop > 0 : ol.scrollTop + ol.clientHeight < ol.scrollHeight - 1;
+        if (room) return;
+      }
+      const max = el.scrollWidth - el.clientWidth;
+      const at = goal ?? el.scrollLeft;
+      if (e.deltaY < 0 ? at <= 0 : at >= max) return; // 줄 끝이면 페이지 스크롤은 그대로 둔다
+      e.preventDefault();
+      goal = Math.min(max, Math.max(0, at + e.deltaY * (e.deltaMode === 1 ? 16 : 1)));
+      el.style.scrollSnapType = "none"; // 움직이는 동안은 snap을 끈다(켜 두면 제자리로 끌려간다)
+      frame ||= requestAnimationFrame(tick);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener("wheel", onWheel);
+    };
+  }, []);
   // 열 때 진행 중인 챕터부터 보여 준다(화면 전체는 움직이지 않는다).
   useLayoutEffect(() => {
     const el = row.current!;
@@ -293,12 +335,13 @@ export function ChapterCards({ data }: { data: Overview }) {
   }, [main?.id]);
   return (
     // 챕터는 한 줄에 놓고 넘치면 이 안에서 가로로 스크롤한다.
+    // min-h: 카드는 24rem보다 낮아지지 않는다. 칸이 모자라면 이 줄이 아니라 본문이 세로로 스크롤한다.
     // -mb-3 pb-3: 카드 높이는 그대로 두고, 아래로 넘치는 CLEAR 도장과 막대 위 간격 자리를 만든다.
-    <div className="relative -mb-3 min-h-0 flex-1">
+    <div className="relative -mb-3 min-h-[calc(24rem+0.75rem)] flex-1">
       <div
         ref={row}
         onScroll={measure}
-        className="chapter-row relative h-full snap-x snap-mandatory scroll-px-10 overflow-auto pb-3"
+        className="chapter-row relative h-full snap-x snap-mandatory scroll-px-10 overflow-x-auto overflow-y-hidden pb-3"
       >
         {/* 카드 높이의 기준(cqh). 스크롤 요소에 두면 가로 막대 높이만큼 세로로 넘친다. */}
         <div className="h-full [container-type:size]">

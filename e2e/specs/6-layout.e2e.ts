@@ -373,4 +373,57 @@ describe("반응형·한글 폭·화면 검수", () => {
     await toast.waitForExist({ reverse: true, timeout: 3000 });
     await zoom("0");
   });
+
+  it("배율을 50~200%로 바꿔도 챕터 카드 줄은 세로로 넘치지 않는다", async () => {
+    for (const [w, h] of [
+      [900, 700],
+      [1280, 800],
+      [1920, 1080],
+    ] as const) {
+      await resize(w, h);
+      await go("미션");
+      for (let i = 0; i < 10; i++) await zoom("-"); // 50%
+      for (let z = 50; z <= 200; z += 10) {
+        await browser.pause(150);
+        const over = await browser.execute(() => {
+          const r = document.querySelector<HTMLElement>(".chapter-row")!;
+          r.scrollTop = 5; // 포커스 이동 같은 코드 스크롤도 되돌린다
+          // 카드 바닥이 줄의 안쪽 바닥(패딩 위)을 넘는 만큼. 패딩 자리에 걸치는 CLEAR 도장은 세지 않는다.
+          const room =
+            r.getBoundingClientRect().bottom - parseFloat(getComputedStyle(r).paddingBottom);
+          const cards = [...r.querySelectorAll("section")].map(
+            (c) => c.getBoundingClientRect().bottom,
+          );
+          return [Math.max(...cards) - room, getComputedStyle(r).overflowY] as const;
+        });
+        await browser.pause(100);
+        expect(over[1]).toBe("hidden");
+        expect(await browser.execute(() => document.querySelector(".chapter-row")!.scrollTop)).toBe(
+          0,
+        );
+        // 1px은 소수 px 반올림 오차다. 칸이 모자라면 카드 줄이 아니라 본문이 스크롤한다.
+        expect(over[0]).toBeLessThanOrEqual(1);
+        await zoom("+");
+      }
+      await zoom("0");
+    }
+  });
+
+  it("카드 줄 위에서 세로 휠은 가로 이동으로 바뀌고(페이지 스크롤을 막는다), 가로 쓸기·Shift+휠은 그대로 둔다", async () => {
+    await resize(1100, 700);
+    await go("미션");
+    // 포커스 없는 창은 애니메이션이 느려 위치·줄 끝은 vitest와 pnpm ui에서 본다. 여기서는 가로채는지만 본다.
+    const prevented = (init: WheelEventInit) =>
+      browser.execute(async (i) => {
+        const r = document.querySelector<HTMLElement>(".chapter-row")!;
+        await new Promise((ok) => setTimeout(ok, 1500)); // 앞 휠의 이동·snap 복귀가 끝나길 기다린다
+        r.scrollLeft = 0;
+        const e = new WheelEvent("wheel", { bubbles: true, cancelable: true, ...i });
+        r.dispatchEvent(e);
+        return e.defaultPrevented;
+      }, init);
+    expect(await prevented({ deltaY: 250 })).toBe(true);
+    expect(await prevented({ deltaX: 250 })).toBe(false);
+    expect(await prevented({ deltaY: 250, shiftKey: true })).toBe(false);
+  });
 });
