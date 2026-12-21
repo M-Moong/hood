@@ -25,7 +25,7 @@ export function Home() {
 
       <section aria-label={ko.home.steps.terminal.title}>
         <ol>
-          {[steps.terminal, steps.logs, steps.web, steps.sql].map((step, i) => (
+          {[steps.terminal, steps.logs, steps.network, steps.web, steps.sql].map((step, i) => (
             <Step key={step.title} n={i + 1} {...step} />
           ))}
         </ol>

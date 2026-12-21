@@ -179,6 +179,10 @@ export const ko = {
           source: "Deseret News, The Harvard Crimson",
         },
       },
+      network: {
+        title: "내부망에서 서버와 열린 문을 찾는다",
+        text: "살아 있는 서버를 찾고 열린 포트에 붙어 무슨 서비스인지 알아낸다.",
+      },
       web: {
         title: "웹이 주고받는 것을 읽고 바꾼다",
         text: "브라우저 뒤에서 오가는 요청을 직접 보낸다. 내가 들고 있는 쿠키를 고치면 서버의 대답이 달라진다.",
