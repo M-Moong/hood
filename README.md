@@ -30,7 +30,7 @@ macOS (Apple Silicon) · Windows (x64)
 - 배운 개념은 **개념 도감**에 카드로 모여 있어요.
 - **Chapter 6**은 업데이트 예정이에요.
 
-<img src="docs/images/missions.png" alt="미션 지도: Terminal, Log, Web, SQL 챕터와 각 챕터의 보스 문">
+<img src="docs/images/missions.png" alt="미션 화면: Terminal, Log, Network, Web, SQL 5개 챕터가 가로 카드로 놓이고, 카드마다 STAGE 목록과 보스 문이 보여요">
 
 ## 안전
 
