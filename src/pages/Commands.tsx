@@ -10,7 +10,7 @@ type Group = {
   title: string;
   chapter: string;
   only?: string;
-  rows: readonly (readonly [string, string])[];
+  rows: readonly (readonly [string, string, (readonly [string, string])[]?])[];
 };
 const groups: readonly Group[] = ko.commandPage.groups;
 const example = (key: string) => data.examples[key as keyof typeof data.examples];
@@ -23,8 +23,15 @@ export function Commands() {
   const found = groups
     .map((group) => ({
       group,
-      rows: group.rows.filter(([command, meaning]) =>
-        [group.title, group.chapter, command, meaning, example(command).command]
+      rows: group.rows.filter(([command, meaning, options]) =>
+        [
+          group.title,
+          group.chapter,
+          command,
+          meaning,
+          example(command).command,
+          ...(options ?? []).flat(),
+        ]
           .join("\n")
           .toLowerCase()
           .includes(needle),
@@ -67,16 +74,27 @@ export function Commands() {
                 <span className="text-[0.75rem] font-normal text-warning">{group.only}</span>
               )}
             </h2>
-            <ul className="grid gap-2">
-              {rows.map(([command, meaning]) => (
+            <ul className="grid gap-1.5">
+              {rows.map(([command, meaning, options]) => (
                 <li
                   key={command}
-                  className="grid items-start gap-x-4 gap-y-1 @2xl:grid-cols-[13rem_11rem_minmax(0,1fr)]"
+                  className="grid items-start gap-x-4 gap-y-1 @2xl:grid-cols-[14rem_15rem_minmax(0,1fr)]"
                 >
-                  <code className="font-mono text-[0.8125rem] break-words @2xl:py-2">
+                  <code className="w-fit rounded-md border border-border bg-panel px-2 py-1 font-mono text-[0.8125rem] break-words">
                     <Syntax text={command} />
                   </code>
-                  <span className="break-keep text-secondary @2xl:py-2">{meaning}</span>
+                  <div className="break-keep text-secondary @2xl:py-1">
+                    {meaning}
+                    {options && (
+                      <ul className="mt-0.5 flex flex-wrap gap-x-2.5 text-[0.75rem] leading-snug text-muted">
+                        {options.map(([flag, what]) => (
+                          <li key={flag}>
+                            <code className="font-mono text-primary">{flag}</code> {what}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
                   <Example {...example(command)} />
                 </li>
               ))}
@@ -115,7 +133,7 @@ function Example({ command, output }: { command: string; output: string }) {
   const lines = text.split("\n").length;
   const pre = <pre className={cn(mono, "text-secondary")}>{text}</pre>;
   return (
-    <div className="min-w-0 rounded-md bg-panel px-3 py-2">
+    <div className="min-w-0 rounded-md border border-border bg-panel px-3 py-1">
       <Command>{command}</Command>
       {lines === 1 ? (
         pre
