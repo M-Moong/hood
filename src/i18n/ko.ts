@@ -238,37 +238,14 @@ export const ko = {
       right: "정답",
       wrong: "틀렸다",
     },
-    story: (year: number) => `실제 사건 · ${year}`,
-    storySource: (names: string) => `출처: ${names}`,
     steps: {
       terminal: {
         title: "터미널을 다룬다",
         text: "마우스 없이 파일을 찾고, 만들고, 옮긴다. 권한 글자를 읽고 남이 못 열게 잠근다.",
-        figure: [
-          { text: "chmod", label: "권한 바꾸기", accent: false },
-          { text: "6", label: "나: 읽고 쓰기", accent: true },
-          { text: "0", label: "그룹: 없음", accent: false },
-          { text: "0", label: "그 외: 없음", accent: false },
-          { text: "diary.txt", label: "대상", accent: false },
-        ],
-        before: "전",
-        after: "후",
-        story: {
-          year: 2017,
-          text: "GitLab 엔지니어가 보조 DB 서버의 폴더를 지운다는 것이 주 서버에서 지워 버렸다. 실수를 알아채고 1~2초 만에 멈췄지만 약 300GB가 사라졌고 일부는 끝내 못 살렸다. rm에는 휴지통이 없다. 지우기 전에 지금 어느 서버, 어느 폴더인지부터 본다.",
-          source: "GitLab 사후 보고서, InfoQ",
-        },
       },
       logs: {
         title: "기록에서 흔적을 찾는다",
         text: "접속 기록에서 필요한 칸만 오려 세고 줄 세운다. 가장 많이 두드린 주소가 맨 위로 올라온다.",
-        raw: (shown: number, total: string) => `기록 ${total}줄 중 앞 ${shown}줄`,
-        ranked: "주소별 횟수",
-        story: {
-          year: 1986,
-          text: "미국 버클리의 한 연구소에서 컴퓨터 사용료 장부가 75센트 어긋났다. 까닭을 쫓던 담당자가 몰래 들어온 침입자를 찾아냈고, 1989년 서독에서 소련에 정보를 판 혐의의 해커들이 붙잡혔다. 기록의 작은 어긋남을 넘기지 않은 것이 시작이었다.",
-          source: "Deseret News, The Harvard Crimson",
-        },
       },
       network: {
         title: "내부망에서 서버와 열린 문을 찾는다",
@@ -277,24 +254,10 @@ export const ko = {
       web: {
         title: "웹이 주고받는 것을 읽고 바꾼다",
         text: "브라우저 뒤에서 오가는 요청을 직접 보낸다. 내가 들고 있는 쿠키를 고치면 서버의 대답이 달라진다.",
-        me: "나",
-        server: "서버",
-        story: {
-          year: 2019,
-          text: "미국 부동산 보험사 First American의 문서 링크는 번호만 바꿔도 남의 부동산 거래 서류가 로그인 없이 열렸다. 계좌 번호가 담긴 것까지 수억 건이 그렇게 드러나 있었다. 주소는 누구나 고치니, 누구의 문서인지는 서버가 확인해야 한다.",
-          source: "KrebsOnSecurity, BankInfoSecurity",
-        },
       },
       sql: {
         title: "입력이 명령이 되는 순간을 알고 막는다",
         text: "입력한 글이 DB 문장에 그대로 붙으면 따옴표 하나로 뜻이 바뀐다. 값을 따로 보내면 막힌다.",
-        cases: ["평소", "따옴표를 넣으면", "값을 따로 보내면"],
-        values: "따로 보낸 값",
-        story: {
-          year: 2015,
-          text: "영국 통신사 TalkTalk에서 SQL 삽입 공격으로 고객 약 15만 7천 명의 개인정보가 빠져나갔다. 감독기관은 기본 보안을 갖추지 않았다며 과징금 40만 파운드를 매겼다. 값을 따로 보내는 것이 이런 구멍을 막는 기본이다.",
-          source: "BBC, TechCrunch",
-        },
       },
     },
     safety: "모든 실습은 앱 안의 시뮬레이션입니다. 외부 네트워크와 실제 파일에는 접근하지 않아요.",

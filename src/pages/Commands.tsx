@@ -78,9 +78,9 @@ export function Commands() {
               {rows.map(([command, meaning, options]) => (
                 <li
                   key={command}
-                  className="grid items-start gap-x-4 gap-y-1 @2xl:grid-cols-[14rem_15rem_minmax(0,1fr)]"
+                  className="grid items-start gap-x-4 gap-y-1 @2xl:grid-cols-[15.5rem_14rem_minmax(0,1fr)]"
                 >
-                  <code className="w-fit rounded-md border border-border bg-panel px-2 py-1 font-mono text-[0.8125rem] break-words">
+                  <code className="w-fit rounded-md border border-border bg-panel px-2 py-1 font-mono text-[0.8125rem] whitespace-nowrap">
                     <Syntax text={command} />
                   </code>
                   <div className="break-keep text-secondary @2xl:py-1">
