@@ -6,39 +6,25 @@ import { cn } from "@/lib/utils";
 // 예시 명령과 출력. crates/core-content/tests/home_guide.rs가 실습 엔진과 대조한다.
 import data from "@/pages/commands.json";
 
-type Group = { title: string; only?: string; rows: readonly (readonly [string, string])[] };
-const groups: readonly Group[] = ko.home.commandGroups;
+type Group = {
+  title: string;
+  chapter: string;
+  only?: string;
+  rows: readonly (readonly [string, string])[];
+};
+const groups: readonly Group[] = ko.commandPage.groups;
 const example = (key: string) => data.examples[key as keyof typeof data.examples];
-const t = ko.home.sheet;
+const t = ko.commandPage.sheet;
 
-/** 홈 흐름의 번호 마디와 다음 칸으로 잇는 세로선. 부모는 `group relative pl-12`. */
-export function StepMark({ n }: { n: number }) {
-  return (
-    <>
-      <span
-        aria-hidden
-        className="absolute top-0 left-0 grid size-8 place-items-center rounded-full border-2 border-accent font-mono font-semibold"
-      >
-        {n}
-      </span>
-      <span
-        aria-hidden
-        className="absolute top-9 bottom-1 left-[0.9375rem] w-0.5 bg-border group-last:hidden"
-      />
-    </>
-  );
-}
-
-/** 치트시트: 검색창과 용도별 묶음. 한 줄은 명령, 뜻, 예시. */
-export function CommandSheet() {
+/** 명령어 탭: 검색창과 용도별 묶음. 한 줄은 명령, 뜻, 예시. */
+export function Commands() {
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
   const found = groups
-    .map((group, i) => ({
-      n: i + 1,
+    .map((group) => ({
       group,
       rows: group.rows.filter(([command, meaning]) =>
-        [group.title, command, meaning, example(command).command]
+        [group.title, group.chapter, command, meaning, example(command).command]
           .join("\n")
           .toLowerCase()
           .includes(needle),
@@ -46,7 +32,9 @@ export function CommandSheet() {
     }))
     .filter(({ rows }) => rows.length);
   return (
-    <div>
+    <div className="@container mx-auto w-full max-w-[68rem]">
+      <h1 className="text-[1.25rem] font-semibold">{ko.nav.commands}</h1>
+      <p className="mt-0.5 text-muted break-keep">{ko.commandPage.note}</p>
       {/* 음수 top: main의 안쪽 여백만큼 올려 화면 맨 위에 붙인다. */}
       <div className="sticky -top-4 z-10 bg-bg py-3 sm:-top-6">
         <label className="flex items-center gap-2 rounded-md border border-border bg-panel px-3 py-2 focus-within:border-accent">
@@ -68,15 +56,17 @@ export function CommandSheet() {
       </div>
       {!found.length && <p className="text-muted">{t.none}</p>}
       <ol className="mt-3">
-        {found.map(({ n, group, rows }) => (
-          <li key={group.title} className="group relative pb-10 pl-12 last:pb-0">
-            <StepMark n={n} />
-            <h3 className="mb-3 flex min-h-8 flex-wrap items-center gap-x-3 text-[1.0625rem] leading-snug font-semibold">
+        {found.map(({ group, rows }) => (
+          <li key={group.title} className="pb-8 last:pb-0">
+            <h2 className="mb-3 flex flex-wrap items-baseline gap-x-3 border-b border-border pb-2 text-[1.0625rem] leading-snug font-semibold">
               {group.title}
+              <span className="font-mono text-[0.75rem] font-normal text-muted">
+                {group.chapter}
+              </span>
               {group.only && (
                 <span className="text-[0.75rem] font-normal text-warning">{group.only}</span>
               )}
-            </h3>
+            </h2>
             <ul className="grid gap-2">
               {rows.map(([command, meaning]) => (
                 <li
@@ -119,7 +109,7 @@ function Syntax({ text }: { text: string }) {
   });
 }
 
-/** 홈 위쪽의 터미널 블록과 같은 모양. 여러 줄 출력은 접어 둔다. */
+/** 터미널 블록 모양. 여러 줄 출력은 접어 둔다. */
 function Example({ command, output }: { command: string; output: string }) {
   const text = output.trimEnd();
   const lines = text.split("\n").length;

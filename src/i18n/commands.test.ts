@@ -17,7 +17,7 @@ test("화면에 적는 명령 목록이 실습 엔진이 지원하는 명령과 
       ...[...netList.matchAll(/"(\w+)"/g)].map((m) => m[1]!),
     ]),
   ];
-  const shown = ko.home.commandGroups
+  const shown = ko.commandPage.groups
     .flatMap((group) => group.rows)
     .flatMap(([command]) => command.split(/, | \/ /))
     .map((c) => c.split(" ")[0]!)
@@ -26,7 +26,7 @@ test("화면에 적는 명령 목록이 실습 엔진이 지원하는 명령과 
   expect([...new Set(shown)].sort()).toEqual(supported.sort());
 });
 
-test("홈 명령 설명의 모든 줄에 예시가 있다", () => {
-  const rows = ko.home.commandGroups.flatMap((group) => group.rows).map(([command]) => command);
+test("명령어 페이지의 모든 줄에 예시가 있다", () => {
+  const rows = ko.commandPage.groups.flatMap((group) => group.rows).map(([command]) => command);
   expect(Object.keys(examples.examples).sort()).toEqual([...rows].sort());
 });

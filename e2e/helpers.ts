@@ -20,6 +20,7 @@ export const skipPluginWait = () =>
 const menu = {
   미션: "/missions",
   "개념 도감": "/codex",
+  명령어: "/commands",
   설정: "/settings",
 } as const;
 
