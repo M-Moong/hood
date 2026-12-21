@@ -1,0 +1,120 @@
+title: 게이트웨이, 거기 있나
+order: 2
+minutes: 5
+briefing: |
+  게이트웨이는 동네 밖으로 나가는 문이다. 살아 있는지 두드려 보는 게 `ping`이다.
+  `ping`은 끝없이 보내니 `-c 3`처럼 횟수를 정해라. 끝 통계에 `received`와 `packet loss`가 나온다.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+net:
+  iface: { name: eth0, addr: 10.10.0.5/24 }
+  hosts:
+    - name: gateway
+      addr: 10.10.0.1
+      ports:
+        - { port: 53, service: domain, version: "dnsmasq 2.86" }
+        - { port: 80, service: http, version: "nginx 1.18.0" }
+    - name: files
+      addr: 10.10.0.12
+      ports:
+        - port: 22
+          service: ssh
+          version: "OpenSSH 8.9p1 Ubuntu 3ubuntu0.10 (Ubuntu Linux; protocol 2.0)"
+          banner: "SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.10\r\n"
+        - { port: 23, filtered: true }
+        - port: 7331
+          service: files-agent
+          version: "HoodFiles 1.2"
+          banner: "HoodFiles ready\n"
+          talk:
+            - { on: HELLO, reply: "HI rookie\n" }
+            - { on: LIST, reply: "notes.txt\nkey.txt\n" }
+    - name: web
+      addr: 10.10.0.20
+      ports:
+        - { port: 80, service: http, version: "nginx 1.18.0" }
+        - { port: 443, service: https, version: "nginx 1.18.0" }
+    - name: db
+      addr: 10.10.0.30
+      ports:
+        - {
+            port: 22,
+            service: ssh,
+            version: "OpenSSH 8.9p1 Ubuntu 3ubuntu0.10 (Ubuntu Linux; protocol 2.0)",
+          }
+        - { port: 3306, service: mysql, version: "MySQL 8.0.32" }
+    - { name: old, addr: 10.10.0.40, up: false }
+    - name: shade
+      addr: 10.10.0.77
+      in_hosts: false
+      ports:
+        - { port: 22, filtered: true }
+        - { port: 80, service: http, version: "nginx 1.18.0" }
+        - port: 31337
+          service: shadevault
+          version: "ShadeVault 0.3"
+          banner: "ShadeVault 0.3 ready. type HELP\n"
+          talk:
+            - { on: HELP, reply: "commands: HELP, KEY <name>\n" }
+            - { on: KEY shade, reply: "NH-7f3a-9c21\n" }
+  listen:
+    - { port: 22, addr: 0.0.0.0, process: sshd, pid: 744 }
+    - { port: 53, addr: 127.0.0.53, process: systemd-resolve, pid: 612 }
+    - { port: 631, addr: 127.0.0.1, process: cupsd, pid: 801 }
+    - { port: 49200, addr: 0.0.0.0, process: sync-agent, pid: 2217 }
+    - { port: 68, proto: udp, addr: 0.0.0.0, process: dhclient, pid: 530 }
+goals:
+  - id: ping
+    text: "게이트웨이(gateway)에 ping을 횟수(`-c`)를 정해 보내기"
+    check: { type: ran, command: ping, arg: "-c" }
+    hint:
+      direction: "서버 문을 똑똑 두드려 답이 오는지 보는 명령이다. 게이트웨이의 이름은 `gateway`다."
+      command: "`ping -c 3 이름`. `-c`는 count, 보낼 횟수다. 안 쓰면 계속 보낸다(실제 리눅스에서는 Ctrl-C로 끊는다)."
+      answer: ["ping -c 3 gateway"]
+  - id: replied
+    text: "3번 보내 돌아온 응답 수를 ~/replied.txt에 적기"
+    check: { type: file_text, path: /home/rookie/replied.txt, equals: "3" }
+    hint:
+      direction: "끝에 나오는 통계 줄을 봐라. 보낸 수와 받은 수가 나란히 있다."
+      command: "`3 packets transmitted, 3 received` 에서 `received` 앞의 숫자다."
+      answer: ["ping -c 3 gateway", "echo 3 > ~/replied.txt"]
+  - id: silent
+    text: "files, web, db, old 중 응답이 없는 서버의 이름을 ~/silent.txt에 적기"
+    check: { type: file_text, path: /home/rookie/silent.txt, equals: "old" }
+    hint:
+      direction: "하나씩 두드려 보면 한 곳만 대답이 없다. 통계에 `100% packet loss`가 뜬다."
+      command: "`ping -c 1 이름`으로 하나씩 빠르게 두드려 본다."
+      answer:
+        [
+          "ping -c 1 files",
+          "ping -c 1 web",
+          "ping -c 1 db",
+          "ping -c 1 old",
+          "echo old > ~/silent.txt",
+        ]
+nudge: "두드려 보지도 않고 서버가 죽었는지 어떻게 아나? 힌트를 열어라."
+success:
+  line: "…크크. 두드려서 확인하는 법은 익혔군. 문이 닫혔는지 꺼졌는지는 아직 모르겠지만."
+  assisted: "두드리는 법은 알려 줬다. `-c`로 횟수를 정하고 `packet loss`를 읽어라."
+  explain:
+    - "`ping -c 3 gateway`는 3번 두드려 3번 답을 받았다. `0% packet loss`는 하나도 안 잃었다는 뜻이다."
+    - "`100% packet loss`는 아무도 대답하지 않았다는 뜻이다. 꺼졌거나, 선이 끊겼거나, 대답을 막아 둔 것이다."
+    - "`-c`가 없으면 `ping`은 끝없이 보낸다. 실제 리눅스에서는 `Ctrl-C`로 멈추니 `-c`를 습관으로 붙여라."
+cards:
+  - id: net-ping
+    title: ping으로 확인
+    command: "ping -c 3 gateway"
+    figure:
+      - { text: "ping", label: "문 두드리기" }
+      - { text: "-c 3", label: "딱 3번만" }
+      - { text: "gateway", label: "두드릴 상대" }
+      - { text: "3 received", label: "3번 다 대답함", accent: true }
+      - { text: "100% packet loss", label: "아무도 없음" }
+    body: |
+      `ping`은 "거기 있나?"를 보내고 대답이 오는지 본다. 답이 없다고 꼭 꺼진 건 아니다. 대답을 막아 둔 서버도 있다.

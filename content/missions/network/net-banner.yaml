@@ -1,0 +1,124 @@
+title: 서버가 건네는 첫마디
+order: 6
+minutes: 8
+briefing: |
+  문이 열렸다고 끝이 아니다. 서버는 접속하면 자기가 누구인지 먼저 말하는 경우가 많다. 그걸 배너라고 한다.
+  `nc 호스트 포트`로 접속하고, `nmap -sV`는 서비스 이름과 버전을 알아 온다. `nc -w 3`은 3초 뒤 끊는다.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+net:
+  iface: { name: eth0, addr: 10.10.0.5/24 }
+  hosts:
+    - name: gateway
+      addr: 10.10.0.1
+      ports:
+        - { port: 53, service: domain, version: "dnsmasq 2.86" }
+        - { port: 80, service: http, version: "nginx 1.18.0" }
+    - name: files
+      addr: 10.10.0.12
+      ports:
+        - port: 22
+          service: ssh
+          version: "OpenSSH 8.9p1 Ubuntu 3ubuntu0.10 (Ubuntu Linux; protocol 2.0)"
+          banner: "SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.10\r\n"
+        - { port: 23, filtered: true }
+        - port: 7331
+          service: files-agent
+          version: "HoodFiles 1.2"
+          banner: "HoodFiles ready\n"
+          talk:
+            - { on: HELLO, reply: "HI rookie\n" }
+            - { on: LIST, reply: "notes.txt\nkey.txt\n" }
+    - name: web
+      addr: 10.10.0.20
+      ports:
+        - { port: 80, service: http, version: "nginx 1.18.0" }
+        - { port: 443, service: https, version: "nginx 1.18.0" }
+    - name: db
+      addr: 10.10.0.30
+      ports:
+        - {
+            port: 22,
+            service: ssh,
+            version: "OpenSSH 8.9p1 Ubuntu 3ubuntu0.10 (Ubuntu Linux; protocol 2.0)",
+          }
+        - { port: 3306, service: mysql, version: "MySQL 8.0.32" }
+    - { name: old, addr: 10.10.0.40, up: false }
+    - name: shade
+      addr: 10.10.0.77
+      in_hosts: false
+      ports:
+        - { port: 22, filtered: true }
+        - { port: 80, service: http, version: "nginx 1.18.0" }
+        - port: 31337
+          service: shadevault
+          version: "ShadeVault 0.3"
+          banner: "ShadeVault 0.3 ready. type HELP\n"
+          talk:
+            - { on: HELP, reply: "commands: HELP, KEY <name>\n" }
+            - { on: KEY shade, reply: "NH-7f3a-9c21\n" }
+  listen:
+    - { port: 22, addr: 0.0.0.0, process: sshd, pid: 744 }
+    - { port: 53, addr: 127.0.0.53, process: systemd-resolve, pid: 612 }
+    - { port: 631, addr: 127.0.0.1, process: cupsd, pid: 801 }
+    - { port: 49200, addr: 0.0.0.0, process: sync-agent, pid: 2217 }
+    - { port: 68, proto: udp, addr: 0.0.0.0, process: dhclient, pid: 530 }
+goals:
+  - id: banner
+    text: "files의 22번 포트가 접속하자마자 보내는 첫 줄(배너)을 ~/ssh.txt에 저장하기"
+    check:
+      {
+        type: file_text,
+        path: /home/rookie/ssh.txt,
+        equals: "SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.10",
+      }
+    hint:
+      direction: "전화를 걸면 받는 쪽이 먼저 '여보세요'를 말하는 서버가 있다. 직접 접속해 들어 봐라."
+      command: "`nc -w 3 files 22`로 접속한다. `>`로 파일에 저장하면 배너가 들어간다."
+      answer: ["nc -w 3 files 22 > ~/ssh.txt"]
+  - id: version
+    text: "files의 7331번 포트가 쓰는 프로그램의 VERSION 칸을 ~/agent.txt에 적기"
+    check: { type: file_text, path: /home/rookie/agent.txt, equals: "HoodFiles 1.2" }
+    hint:
+      direction: "`nmap`에게 문 뒤의 프로그램 이름과 버전까지 물어보는 옵션이 있다. 대문자 V다."
+      command: "`nmap -sV -p 7331 files`의 `VERSION` 칸을 그대로 적는다."
+      answer: ["nmap -sV -p 7331 files", "echo HoodFiles 1.2 > ~/agent.txt"]
+  - id: talk
+    text: "7331 포트에 `HELLO` 한 줄을 보내고, 돌아온 말을 ~/reply.txt에 저장하기"
+    check:
+      type: file_text
+      path: /home/rookie/reply.txt
+      equals: |
+        HoodFiles ready
+        HI rookie
+    hint:
+      direction: "`nc`는 입력도 보낸다. 앞 명령의 출력을 `|`로 넘기면 한 줄을 보낼 수 있다."
+      command: "`echo HELLO | nc -w 3 files 7331` 결과를 `>`로 저장한다. 배너와 대답이 함께 들어간다."
+      answer: ["echo HELLO | nc -w 3 files 7331 > ~/reply.txt"]
+nudge: "서버가 말을 거는 걸 들어 본 적 있나? 힌트를 열어라."
+success:
+  line: "…크크. 서버의 첫마디를 읽을 줄 아는군. 그 한마디가 누설이 되기도 한다."
+  assisted: "말 거는 법은 보여 줬다. `nc`는 접속, `nmap -sV`는 이름과 버전이다."
+  explain:
+    - "`nc files 22`는 `files`의 22번 포트에 접속해, 서버가 먼저 건네는 배너(`SSH-2.0-OpenSSH_8.9p1 …`)를 받았다."
+    - "`nmap -sV`는 문 뒤의 프로그램 이름과 버전을 알아낸다. 버전을 알면 알려진 약점이 있는지 찾아볼 수 있다."
+    - "`echo HELLO | nc …`는 `|`로 한 줄을 서버에 보내고 대답을 받는다. 무슨 말을 해야 하는지는 서버의 배너나 설명서가 알려 준다."
+cards:
+  - id: net-banner
+    title: 배너 읽기
+    command: "nc files 22"
+    figure:
+      - { text: "nc", label: "접속해서 말 걸기" }
+      - { text: "files", label: "상대" }
+      - { text: "22", label: "문 번호" }
+      - { text: "SSH-2.0-OpenSSH_8.9p1", label: "서버가 먼저 건네는 말(배너)", accent: true }
+      - { text: "nmap -sV", label: "이름과 버전까지 묻기" }
+    body: |
+      배너에는 프로그램 이름과 버전이 적혀 있는 경우가 많다. 버전이 낡았으면 공격자도, 방어자도 알아챈다.
+      `echo 글 | nc 호스트 포트`로 한 줄을 보내 대화할 수 있다.

@@ -542,7 +542,7 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
     fn bundled_terminal_track_shape() {
         let tracks = bundled_tracks().unwrap();
         let ids: Vec<_> = tracks.iter().map(|t| t.id.as_str()).collect();
-        assert_eq!(ids, ["terminal", "logs", "web", "sqli"]);
+        assert_eq!(ids, ["terminal", "logs", "network", "web", "sqli"]);
         let terminal = &tracks[0].missions;
         assert_eq!(terminal.len(), 8);
         let (boss, stages) = terminal.split_last().unwrap();
@@ -569,7 +569,18 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
             .chain(log_boss.fail_lines.clone())
             .collect();
         assert_eq!(lines.len(), 60, "실패 멘트는 겹치지 않아야 한다");
-        let web = &tracks[2].missions;
+        let net = &tracks[2].missions;
+        assert_eq!(net.len(), 8);
+        let (net_boss, net_stages) = net.split_last().unwrap();
+        assert!(net_stages.iter().all(|m| !m.placement));
+        assert_eq!(net_boss.id, "net-nethood");
+        assert_eq!(net_boss.fail_lines.len(), 51);
+        let lines: HashSet<_> = lines
+            .into_iter()
+            .chain(net_boss.fail_lines.clone())
+            .collect();
+        assert_eq!(lines.len(), 111, "실패 멘트는 겹치지 않아야 한다");
+        let web = &tracks[3].missions;
         assert_eq!(web.len(), 8);
         let (web_boss, web_stages) = web.split_last().unwrap();
         assert!(web_stages.iter().all(|m| !m.placement));
@@ -579,8 +590,8 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
             .into_iter()
             .chain(web_boss.fail_lines.clone())
             .collect();
-        assert_eq!(lines.len(), 65, "실패 멘트는 겹치지 않아야 한다");
-        let sql = &tracks[3].missions;
+        assert_eq!(lines.len(), 116, "실패 멘트는 겹치지 않아야 한다");
+        let sql = &tracks[4].missions;
         assert_eq!(sql.len(), 8);
         let (sql_boss, sql_stages) = sql.split_last().unwrap();
         assert!(sql_stages.iter().all(|m| !m.placement));
@@ -590,7 +601,7 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
             .into_iter()
             .chain(sql_boss.fail_lines.clone())
             .collect();
-        assert_eq!(lines.len(), 70, "실패 멘트는 겹치지 않아야 한다");
+        assert_eq!(lines.len(), 121, "실패 멘트는 겹치지 않아야 한다");
         assert!(
             terminal
                 .iter()
@@ -606,7 +617,7 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
             .flat_map(|t| &t.missions)
             .flat_map(|m| &m.cards)
             .collect();
-        assert_eq!(cards.len(), 39);
+        assert_eq!(cards.len(), 47);
         assert!(cards.iter().all(|c| c.figure.len() >= 2));
     }
 
@@ -740,7 +751,7 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
     #[test]
     fn webhood_can_be_solved_and_the_admin_comment_is_a_decoy() {
         let tracks = bundled_tracks().unwrap();
-        let boss = tracks[2].missions.last().unwrap();
+        let boss = tracks[3].missions.last().unwrap();
         let mut s = session(boss);
         assert!(s.goals_now().iter().all(|g| !g));
         assert!(s.run("curl webhood.lab/admin").text.contains("후훗"));
@@ -792,9 +803,58 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
     }
 
     #[test]
+    fn nethood_can_be_solved_and_its_decoys_are_not_answers() {
+        let tracks = bundled_tracks().unwrap();
+        let boss = tracks[2].missions.last().unwrap();
+        let mut s = session(boss);
+        assert!(s.goals_now().iter().all(|g| !g));
+        // 이름표가 없어 이름으로는 못 부른다. 잘못된 열쇠에는 서버가 입을 닫는다.
+        assert!(s.run("ping -c 1 shade").failed);
+        assert!(
+            s.run("echo 'KEY old' | nc 10.10.0.77 31337")
+                .text
+                .lines()
+                .count()
+                == 1
+        );
+        // 실패한 복제(old)나 80번 포트(미끼)를 답으로 적으면 틀린다.
+        s.run("echo old > report/name.txt");
+        s.run("echo 80 > report/port.txt");
+        s.run("echo 8000 > report/backdoor.txt");
+        assert!(s.goals_now().iter().all(|g| !g));
+        for line in [
+            "cat case/memo.txt",
+            "nmap -sV db",
+            "nmap -p- -sV db",
+            "echo STATUS | nc db 5555",
+            "echo shade > report/name.txt",
+            "nmap -sn 10.10.0.0/24",
+            "echo 10.10.0.77 > report/addr.txt",
+            "nmap 10.10.0.77",
+            "nmap -p- 10.10.0.77",
+            "echo 31337 > report/port.txt",
+            "nmap -sV -p 31337 10.10.0.77 | grep 31337",
+            "echo ShadeVault 0.3 > report/service.txt",
+            "echo HELP | nc 10.10.0.77 31337 > report/help.txt",
+            "echo 'KEY shade' | nc 10.10.0.77 31337 | tail -n 1 > report/secret.txt",
+            "ss -tlnp",
+            "echo 48213 > report/backdoor.txt",
+        ] {
+            assert!(!s.run(line).failed, "{line}");
+            assert!(boss.kept_texts().all(|t| s.holds_text(t)), "{line}");
+        }
+        assert_eq!(s.goals_now(), [true; 7]);
+        for line in ["rm case/memo.txt", "echo x > case/memo.txt", "rm -r case"] {
+            let mut s = session(boss);
+            s.run(line);
+            assert!(!boss.kept_texts().all(|t| s.holds_text(t)), "{line}");
+        }
+    }
+
+    #[test]
     fn sqhood_can_be_solved_and_the_current_payout_is_a_decoy() {
         let tracks = bundled_tracks().unwrap();
-        let boss = tracks[3].missions.last().unwrap();
+        let boss = tracks[4].missions.last().unwrap();
         let mut s = session(boss);
         assert!(s.goals_now().iter().all(|g| !g));
         let item = |q: &str| format!("curl \"sqhood.lab/item?id={q}\"");
@@ -979,7 +1039,7 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
     #[test]
     fn xargs_cannot_brute_force_a_server() {
         let tracks = bundled_tracks().unwrap();
-        let mut s = session(tracks[3].missions.last().unwrap());
+        let mut s = session(tracks[4].missions.last().unwrap());
         let out = s.run("echo {600..660} | xargs -n1 curl sqhood.lab/vault/open -d");
         assert!(out.text.contains("20번까지만"), "{}", out.text);
     }
@@ -1057,8 +1117,8 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
         for (course, track) in [
             ("linux-terminal", 0),
             ("log-reading", 1),
-            ("web-basics", 2),
-            ("sql-injection", 3),
+            ("web-basics", 3),
+            ("sql-injection", 4),
         ] {
             let course = courses.iter().find(|c| c.id == course).unwrap();
             for lesson in &course.lessons {

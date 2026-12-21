@@ -1,0 +1,122 @@
+title: 불 켜진 서버 모두 찾기
+order: 4
+minutes: 7
+briefing: |
+  동네에 누가 사는지 한 집씩 두드릴 순 없다. `nmap -sn 10.10.0.0/24`가 동네 전체를 한 번에 훑는다.
+  `-sn`은 포트는 안 보고 살아 있는지만 본다. `report`가 든 줄이 한 대씩이다.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+net:
+  iface: { name: eth0, addr: 10.10.0.5/24 }
+  hosts:
+    - name: gateway
+      addr: 10.10.0.1
+      ports:
+        - { port: 53, service: domain, version: "dnsmasq 2.86" }
+        - { port: 80, service: http, version: "nginx 1.18.0" }
+    - name: files
+      addr: 10.10.0.12
+      ports:
+        - port: 22
+          service: ssh
+          version: "OpenSSH 8.9p1 Ubuntu 3ubuntu0.10 (Ubuntu Linux; protocol 2.0)"
+          banner: "SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.10\r\n"
+        - { port: 23, filtered: true }
+        - port: 7331
+          service: files-agent
+          version: "HoodFiles 1.2"
+          banner: "HoodFiles ready\n"
+          talk:
+            - { on: HELLO, reply: "HI rookie\n" }
+            - { on: LIST, reply: "notes.txt\nkey.txt\n" }
+    - name: web
+      addr: 10.10.0.20
+      ports:
+        - { port: 80, service: http, version: "nginx 1.18.0" }
+        - { port: 443, service: https, version: "nginx 1.18.0" }
+    - name: db
+      addr: 10.10.0.30
+      ports:
+        - {
+            port: 22,
+            service: ssh,
+            version: "OpenSSH 8.9p1 Ubuntu 3ubuntu0.10 (Ubuntu Linux; protocol 2.0)",
+          }
+        - { port: 3306, service: mysql, version: "MySQL 8.0.32" }
+    - { name: old, addr: 10.10.0.40, up: false }
+    - name: shade
+      addr: 10.10.0.77
+      in_hosts: false
+      ports:
+        - { port: 22, filtered: true }
+        - { port: 80, service: http, version: "nginx 1.18.0" }
+        - port: 31337
+          service: shadevault
+          version: "ShadeVault 0.3"
+          banner: "ShadeVault 0.3 ready. type HELP\n"
+          talk:
+            - { on: HELP, reply: "commands: HELP, KEY <name>\n" }
+            - { on: KEY shade, reply: "NH-7f3a-9c21\n" }
+  listen:
+    - { port: 22, addr: 0.0.0.0, process: sshd, pid: 744 }
+    - { port: 53, addr: 127.0.0.53, process: systemd-resolve, pid: 612 }
+    - { port: 631, addr: 127.0.0.1, process: cupsd, pid: 801 }
+    - { port: 49200, addr: 0.0.0.0, process: sync-agent, pid: 2217 }
+    - { port: 68, proto: udp, addr: 0.0.0.0, process: dhclient, pid: 530 }
+goals:
+  - id: alive
+    text: "살아 있는 호스트의 `report` 줄만 골라 ~/alive.txt에 저장하기"
+    check:
+      type: file_text
+      path: /home/rookie/alive.txt
+      equals: |
+        Nmap scan report for gateway (10.10.0.1)
+        Nmap scan report for hoodlab (10.10.0.5)
+        Nmap scan report for files (10.10.0.12)
+        Nmap scan report for web (10.10.0.20)
+        Nmap scan report for db (10.10.0.30)
+        Nmap scan report for 10.10.0.77
+    hint:
+      direction: "동네 전체를 한 번에 훑는 도구가 있다. 대역은 앞에서 읽은 `/24`다. 결과에서 한 대당 한 줄씩 나오는 말을 `grep`으로 골라라."
+      command: "`nmap -sn 10.10.0.0/24 | grep report > ~/alive.txt`"
+      answer: ["nmap -sn 10.10.0.0/24 | grep report > ~/alive.txt"]
+  - id: count
+    text: "살아 있는 호스트가 모두 몇 대인지 ~/count.txt에 적기"
+    check: { type: file_text, path: /home/rookie/count.txt, equals: "6" }
+    hint:
+      direction: "`nmap`이 마지막 줄에 직접 세어 준다."
+      command: "`Nmap done: 256 IP addresses (6 hosts up)`의 괄호 안 숫자다. 나도 한 대로 센다."
+      answer: ["nmap -sn 10.10.0.0/24", "echo 6 > ~/count.txt"]
+  - id: nameless
+    text: "이름 없이 주소만 뜬 호스트의 주소를 ~/nameless.txt에 적기"
+    check: { type: file_text, path: /home/rookie/nameless.txt, equals: "10.10.0.77" }
+    hint:
+      direction: "주소록에 있는 호스트는 이름이 같이 뜬다. 이름이 없는 줄을 찾아라."
+      command: "`alive.txt`나 방금 본 결과에서 `report for` 뒤에 주소만 있는 줄이다."
+      answer: ["cat ~/alive.txt", "echo 10.10.0.77 > ~/nameless.txt"]
+nudge: "한 집씩 두드리지 마라. 힌트를 열어라."
+success:
+  line: "…크크. 동네를 한 번에 훑었군. 이름 없는 손님까지 찾아낸 건 칭찬해 주지."
+  assisted: "동네 훑는 법은 보여 줬다. `-sn`은 포트 없이 살아 있는지만 본다."
+  explain:
+    - "`nmap -sn 10.10.0.0/24`는 동네의 256개 주소를 모두 두드려 대답한 호스트만 보여 준다."
+    - "`old`는 주소록에 이름이 있어도 꺼져 있어 목록에 없다. 이름이 있다고 살아 있는 건 아니다."
+    - "`10.10.0.77`은 이름 없이 주소만 떴다. 주소록에 없어도 살아 있는 서버가 있다."
+cards:
+  - id: net-sweep
+    title: 동네 훑기
+    command: "nmap -sn 10.10.0.0/24"
+    figure:
+      - { text: "nmap", label: "지도 그리는 도구" }
+      - { text: "-sn", label: "포트는 건너뛰고 살아 있는지만" }
+      - { text: "10.10.0.0/24", label: "동네 전체(0~255)", accent: true }
+      - { text: "report for 10.10.0.77", label: "이름 없이 주소만 뜬 호스트" }
+      - { text: "6 hosts up", label: "살아 있는 호스트 수" }
+    body: |
+      `nmap`은 남의 동네를 훑는 도구다. **허락받은 네트워크에서만** 써라. 남의 동네를 허락 없이 훑는 건 문을 한 집씩 흔들어 보는 일이다.

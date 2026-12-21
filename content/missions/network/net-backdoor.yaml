@@ -1,0 +1,113 @@
+title: 내 컴퓨터의 뒷문
+order: 7
+minutes: 7
+briefing: |
+  이번엔 반대로 내 컴퓨터를 점검한다. 밖에서 들어올 수 있는 문은 `ss -tlnp`로 본다.
+  듣고 있는(`LISTEN`) 포트와, 그걸 연 프로그램 이름이 나온다. `0.0.0.0`은 밖에서도 열렸다는 뜻이다.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+net:
+  iface: { name: eth0, addr: 10.10.0.5/24 }
+  hosts:
+    - name: gateway
+      addr: 10.10.0.1
+      ports:
+        - { port: 53, service: domain, version: "dnsmasq 2.86" }
+        - { port: 80, service: http, version: "nginx 1.18.0" }
+    - name: files
+      addr: 10.10.0.12
+      ports:
+        - port: 22
+          service: ssh
+          version: "OpenSSH 8.9p1 Ubuntu 3ubuntu0.10 (Ubuntu Linux; protocol 2.0)"
+          banner: "SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.10\r\n"
+        - { port: 23, filtered: true }
+        - port: 7331
+          service: files-agent
+          version: "HoodFiles 1.2"
+          banner: "HoodFiles ready\n"
+          talk:
+            - { on: HELLO, reply: "HI rookie\n" }
+            - { on: LIST, reply: "notes.txt\nkey.txt\n" }
+    - name: web
+      addr: 10.10.0.20
+      ports:
+        - { port: 80, service: http, version: "nginx 1.18.0" }
+        - { port: 443, service: https, version: "nginx 1.18.0" }
+    - name: db
+      addr: 10.10.0.30
+      ports:
+        - {
+            port: 22,
+            service: ssh,
+            version: "OpenSSH 8.9p1 Ubuntu 3ubuntu0.10 (Ubuntu Linux; protocol 2.0)",
+          }
+        - { port: 3306, service: mysql, version: "MySQL 8.0.32" }
+    - { name: old, addr: 10.10.0.40, up: false }
+    - name: shade
+      addr: 10.10.0.77
+      in_hosts: false
+      ports:
+        - { port: 22, filtered: true }
+        - { port: 80, service: http, version: "nginx 1.18.0" }
+        - port: 31337
+          service: shadevault
+          version: "ShadeVault 0.3"
+          banner: "ShadeVault 0.3 ready. type HELP\n"
+          talk:
+            - { on: HELP, reply: "commands: HELP, KEY <name>\n" }
+            - { on: KEY shade, reply: "NH-7f3a-9c21\n" }
+  listen:
+    - { port: 22, addr: 0.0.0.0, process: sshd, pid: 744 }
+    - { port: 53, addr: 127.0.0.53, process: systemd-resolve, pid: 612 }
+    - { port: 631, addr: 127.0.0.1, process: cupsd, pid: 801 }
+    - { port: 49200, addr: 0.0.0.0, process: sync-agent, pid: 2217 }
+    - { port: 68, proto: udp, addr: 0.0.0.0, process: dhclient, pid: 530 }
+goals:
+  - id: look
+    text: "`ss`로 내 컴퓨터가 듣고 있는 포트 목록 보기"
+    check: { type: ran, command: ss }
+    hint:
+      direction: "내 컴퓨터의 문 목록을 보는 명령이다. 소켓(socket) 상태의 줄임말이다."
+      command: "`ss -tlnp`. t는 TCP, l은 듣는 중, n은 숫자로, p는 프로그램 이름이다."
+      answer: ["ss -tlnp"]
+  - id: port
+    text: "밖(0.0.0.0)에 열렸는데 정체를 모를 프로그램이 연 포트 번호를 ~/port.txt에 적기"
+    check: { type: file_text, path: /home/rookie/port.txt, equals: "49200" }
+    hint:
+      direction: "`sshd`처럼 이름을 아는 프로그램은 정상이다. 밖에 열려 있고 처음 보는 이름을 찾아라."
+      command: "`ss -tlnp`에서 `0.0.0.0:번호`로 열려 있고 프로그램 이름이 수상한 줄. `127.0.0.1`은 내 컴퓨터 안에서만 열려 있다."
+      answer: ["ss -tlnp", "echo 49200 > ~/port.txt"]
+  - id: prog
+    text: "그 포트를 연 프로그램의 이름을 ~/prog.txt에 적기"
+    check: { type: file_text, path: /home/rookie/prog.txt, equals: "sync-agent" }
+    hint:
+      direction: "`-p`를 붙이면 맨 끝 칸에 연 프로그램이 나온다."
+      command: '`users:(("이름",pid=...))`의 이름이다.'
+      answer: ["ss -tlnp", "echo sync-agent > ~/prog.txt"]
+nudge: "내 컴퓨터는 안 보나? 힌트를 열어라."
+success:
+  line: "…흥. 제 뒷문은 제가 잠글 줄 아는 모양이군. 남을 훑는 눈이 내 집도 볼 줄 알아야지."
+  assisted: "뒷문 보는 법은 알려 줬다. `ss -tlnp`에서 밖에 열린 낯선 이름이 의심 대상이다."
+  explain:
+    - "`ss -tlnp`는 내 컴퓨터에서 듣고 있는(`LISTEN`) TCP 포트와 그걸 연 프로그램을 보여 준다."
+    - "`0.0.0.0:49200`은 모든 네트워크 카드에서 받는다는 뜻이다. `127.0.0.1`은 내 컴퓨터 안에서만 열려 있어 밖에서는 못 닿는다."
+    - "정상 서비스(`sshd`, `cupsd`)와 달리 `sync-agent`는 정체를 모른다. 그런 것은 프로그램이 어디서 왔는지 따져 보고 끈다."
+cards:
+  - id: net-backdoor
+    title: 내 컴퓨터의 열린 문
+    command: "ss -tlnp"
+    figure:
+      - { text: "ss", label: "소켓 보기" }
+      - { text: "-t", label: "TCP만" }
+      - { text: "-l", label: "듣는 중인 것만" }
+      - { text: "-n", label: "이름 대신 숫자로" }
+      - { text: "-p", label: "연 프로그램까지", accent: true }
+    body: |
+      방어자는 남을 훑기 전에 내 문부터 센다. `0.0.0.0`으로 열린 낯선 프로그램은 뒷문일 수 있다.

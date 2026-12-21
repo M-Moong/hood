@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+- Network 챕터를 넣었다. 가짜 내부망에서 `ip`, `ping`, `getent`, `nmap`, `nc`, `ss`로 스테이지 7개를 풀고, 보스 NETHOOD가 숨긴 서버를 찾는다. 챕터 순서는 Terminal, Log, Network, Web, SQL이다.
+
+### Changed
+- 업데이트 예정 카드를 Chapter 6으로 옮겼다.
+
 ## [1.0.1] — 2026-12-21
 
 ### Changed

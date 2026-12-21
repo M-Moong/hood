@@ -22,12 +22,13 @@ macOS (Apple Silicon) · Windows (x64)
 | --- | --- | --- |
 | 1. Terminal | 길을 찾고, 파일을 다루고, 권한을 잠가요. | HOODINAL |
 | 2. Log | 남은 기록에서 누가 무엇을 했는지 찾아내요. | HOODLOG |
-| 3. Web | 브라우저와 서버가 무엇을 주고받는지 봐요. | WEBHOOD |
-| 4. SQL | 입력이 명령으로 바뀌는 순간을 잡아 막아요. | SQHOOD |
+| 3. Network | HoodMan 연구실 내부망을 뒤져 숨은 서버와 열린 포트를 찾아내요. | NETHOOD |
+| 4. Web | 브라우저와 서버가 무엇을 주고받는지 봐요. | WEBHOOD |
+| 5. SQL | 입력이 명령으로 바뀌는 순간을 잡아 막아요. | SQHOOD |
 
 - 챕터마다 STAGE를 차례로 깨면 **보스**가 열려요. 보스전에는 힌트가 없어요.
 - 배운 개념은 **개념 도감**에 카드로 모여 있어요.
-- **Chapter 5**는 업데이트 예정이에요.
+- **Chapter 6**은 업데이트 예정이에요.
 
 <img src="docs/images/missions.png" alt="미션 지도: Terminal, Log, Web, SQL 챕터와 각 챕터의 보스 문">
 
