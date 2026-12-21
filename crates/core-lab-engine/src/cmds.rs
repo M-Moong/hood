@@ -442,7 +442,8 @@ impl Session {
             "help" => self.cmd_help(args),
             "curl" if !self.http.is_empty() => self.cmd_curl(args),
             "sqlite3" if self.sqlite.is_some() => self.cmd_sqlite3(args),
-            "ip" | "ping" | "getent" | "nc" | "ss" | "nmap" if self.net.is_some() => {
+            "nmap" if self.net.is_some() => self.cmd_nmap_writing(args),
+            "ip" | "ping" | "getent" | "nc" | "ss" if self.net.is_some() => {
                 self.cmd_net(name, args, stdin)
             }
             "history" => self.cmd_history(args),

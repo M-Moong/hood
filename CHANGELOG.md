@@ -3,10 +3,12 @@
 ## [Unreleased]
 
 ### Added
+- 실습 터미널 `nmap`에 `--open`, `-F`, `-oN 파일`, `-oG 파일`을 넣었다(`-oG -`는 화면에 grep용 형식을 낸다).
 - Network 챕터를 넣었다. 가짜 내부망에서 `ip`, `ping`, `getent`, `nmap`, `nc`, `ss`로 스테이지 7개를 풀고, 보스 NETHOOD가 숨긴 서버를 찾는다. 챕터 순서는 Terminal, Log, Network, Web, SQL이다.
 
 ### Changed
 - 업데이트 예정 카드를 Chapter 6으로 옮겼다.
+- Network의 `ping -c`·`nmap -p` 목표가 정해 준 호스트에 쳤을 때만 달성된다(`ran` 검사에 `with` 추가).
 - Network 실습 터미널의 도움말·사용법 예시 대역을 미션의 실제 대역(10.10.0.0/24)으로 맞추고, 문구 몇 곳과 보스 실패 멘트 중 겹치는 두 줄을 고쳤다.
 
 ## [1.0.1] — 2026-12-21

@@ -816,6 +816,49 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
         }
     }
 
+    /// ping·nmap -p 목표는 정해 준 호스트에 쳤을 때만 달성된다(다른 호스트나 부분 일치는 오답).
+    #[test]
+    fn ping_and_port_goals_name_their_host() {
+        let tracks = bundled_tracks().unwrap();
+        let find = |id: &str| tracks[2].missions.iter().find(|m| m.id == id).unwrap();
+        let reached = |id: &str, goal: usize, line: &str| {
+            let mut s = session(find(id));
+            s.run(line);
+            s.goals()[goal]
+        };
+        for line in [
+            "ping -c 3 gateway",
+            "ping -c3 GATEWAY",
+            "ping -c 1 10.10.0.1",
+        ] {
+            assert!(reached("net-ping", 0, line), "{line}");
+        }
+        for line in [
+            "ping -c 3 files",
+            "ping -c 1 10.10.0.12",
+            "ping gateway",
+            "ping -c 1 old",
+        ] {
+            assert!(!reached("net-ping", 0, line), "{line}");
+        }
+        for line in [
+            "nmap -p 22,80 files",
+            "nmap -p22,80 files",
+            "nmap -p 80,22 10.10.0.12",
+        ] {
+            assert!(reached("net-ports", 1, line), "{line}");
+        }
+        for line in [
+            "nmap -p 22,80 web",
+            "nmap -p 22,80 10.10.0.1",
+            "nmap -p 7331 files",
+            "nmap -p 22 files",
+            "nmap files",
+        ] {
+            assert!(!reached("net-ports", 1, line), "{line}");
+        }
+    }
+
     #[test]
     fn nethood_can_be_solved_and_its_decoys_are_not_answers() {
         let tracks = bundled_tracks().unwrap();

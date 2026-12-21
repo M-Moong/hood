@@ -76,9 +76,12 @@ pub enum Check {
         equals: String,
     },
     /// 성공한 명령 중에 이름이 `command`이고 인자에 `arg`(대소문자 무시)가 들어 있는 것이 있다.
+    /// `with`는 같은 명령 줄에 있어야 하는 낱말들이다. 묶음마다 그중 하나가 낱말 그대로(부분 일치 아님) 있으면 된다.
     Ran {
         command: Option<String>,
         arg: Option<String>,
+        #[serde(default)]
+        with: Vec<Vec<String>>,
     },
     /// 모두 만족.
     All {
@@ -172,9 +175,11 @@ impl Check {
                     .map(|_| ())
                     .ok_or_else(|| LabError(format!("mode는 8진수 3~4자리여야 합니다: {mode:?}")))
             }
-            Self::Ran { command, arg } => {
+            Self::Ran { command, arg, with } => {
                 if command.is_none() && arg.is_none() {
                     bad("ran에는 command나 arg가 필요합니다")
+                } else if with.iter().any(Vec::is_empty) {
+                    bad("ran의 with 묶음이 비어 있습니다")
                 } else {
                     Ok(())
                 }

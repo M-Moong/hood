@@ -79,7 +79,11 @@ goals:
       answer: ["nmap files", "echo 23 > ~/blocked.txt"]
   - id: pick
     text: "files의 22번과 80번 포트만 골라 검사하기"
-    check: { type: ran, command: nmap, arg: "-p" }
+    check:
+      type: ran
+      command: nmap
+      arg: "-p"
+      with: [[files, 10.10.0.12], ["22,80", "80,22", "-p22,80", "-p80,22"]]
     hint:
       direction: "전부 말고 고른 문만 두드리고 싶다. 옵션 이름은 port의 p다."
       command: "`nmap -p 22,80 files`. 쉼표로 이으면 여러 개다."

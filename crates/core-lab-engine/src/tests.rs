@@ -111,6 +111,7 @@ pub(crate) fn lab() -> LabDef {
                 Check::Ran {
                     command: Some("grep".into()),
                     arg: Some("HELLO".into()),
+                    with: vec![],
                 },
             ),
         ],
@@ -636,6 +637,45 @@ fn goals_are_sticky_and_hints_reveal_in_order() {
 }
 
 #[test]
+fn ran_check_with_needs_whole_words_in_the_same_line() {
+    let with = |groups: &[&[&str]]| {
+        let mut d = lab();
+        d.goals[2].check = Check::Ran {
+            command: Some("echo".into()),
+            arg: None,
+            with: groups
+                .iter()
+                .map(|g| g.iter().map(|w| w.to_string()).collect())
+                .collect(),
+        };
+        Session::new(&d, Limits::default()).unwrap()
+    };
+    // 낱말 전체가 같아야 한다(부분 일치 안 됨). 묶음 안에서는 하나면 되고, 묶음끼리는 모두 한 줄에 있어야 한다.
+    let mut s = with(&[&["hello", "hi"], &["world"]]);
+    run(&mut s, "echo hellox world");
+    run(&mut s, "echo hello");
+    run(&mut s, "echo world");
+    assert!(!s.goals()[2]);
+    run(&mut s, "echo HI world");
+    assert!(s.goals()[2]);
+    assert!(
+        Session::new(
+            &{
+                let mut d = lab();
+                d.goals[2].check = Check::Ran {
+                    command: Some("echo".into()),
+                    arg: None,
+                    with: vec![vec![]],
+                };
+                d
+            },
+            Limits::default()
+        )
+        .is_err()
+    );
+}
+
+#[test]
 fn ran_check_ignores_failed_commands() {
     let mut s = session();
     run(&mut s, "grep -i hello nofile");
@@ -676,7 +716,8 @@ fn bad_definitions_are_rejected() {
     assert!(
         check(|d| d.goals[2].check = Check::Ran {
             command: None,
-            arg: None
+            arg: None,
+            with: vec![]
         })
         .contains("ran")
     );
@@ -974,6 +1015,7 @@ fn goals_are_graded_after_each_command_on_a_line() {
                     Check::Ran {
                         command: Some("cat".into()),
                         arg: None,
+                        with: vec![],
                     },
                 ],
             },

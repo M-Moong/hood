@@ -72,7 +72,7 @@ net:
 goals:
   - id: ping
     text: "게이트웨이(gateway)에 ping을 횟수(-c)를 정해 보내기"
-    check: { type: ran, command: ping, arg: "-c" }
+    check: { type: ran, command: ping, arg: "-c", with: [[gateway, 10.10.0.1]] }
     hint:
       direction: "서버 문을 똑똑 두드려 답이 오는지 보는 명령이다. 게이트웨이의 이름은 `gateway`다."
       command: "`ping -c 3 이름`. `-c`는 count, 보낼 횟수다. 안 쓰면 계속 보낸다(실제 리눅스에서는 Ctrl-C로 끊는다)."

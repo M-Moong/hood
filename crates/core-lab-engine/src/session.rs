@@ -792,12 +792,19 @@ impl Session {
                 .is_some_and(|n| (n.is_dir() || n.is_file()) && Some(n.mode) == parse_mode(mode)),
             Check::FileText { path, equals } => node(path)
                 .is_some_and(|n| matches!(&n.data, Data::File(t) if same_text(body_of(t), equals))),
-            Check::Ran { command, arg } => self.ran[self.ran_from..].iter().any(|(name, args)| {
-                command.as_ref().is_none_or(|c| c == name)
-                    && arg
-                        .as_ref()
-                        .is_none_or(|a| args.contains(&a.to_lowercase()))
-            }),
+            Check::Ran { command, arg, with } => {
+                self.ran[self.ran_from..].iter().any(|(name, args)| {
+                    command.as_ref().is_none_or(|c| c == name)
+                        && arg
+                            .as_ref()
+                            .is_none_or(|a| args.contains(&a.to_lowercase()))
+                        && with.iter().all(|group| {
+                            group
+                                .iter()
+                                .any(|w| args.split_whitespace().any(|t| t == w.to_lowercase()))
+                        })
+                })
+            }
             Check::All { checks } => checks.iter().all(|c| self.eval(c)),
             Check::Event { .. } => false,
         }

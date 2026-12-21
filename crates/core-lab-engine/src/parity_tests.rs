@@ -746,6 +746,7 @@ fn ran_goals_follow_what_really_ran() {
             check: Check::Ran {
                 command: Some("cat".into()),
                 arg: Some("a.txt".into()),
+                with: vec![],
             },
         }];
         let mut s = Session::new(&def, Limits::default()).unwrap();

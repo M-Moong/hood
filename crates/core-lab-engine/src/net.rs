@@ -388,9 +388,30 @@ impl Session {
             "ping" => self.cmd_ping(net, args),
             "getent" => self.cmd_getent(args),
             "nc" => self.cmd_nc(net, args, stdin),
-            "ss" => cmd_ss(net, args),
-            _ => self.cmd_nmap(net, args),
+            _ => cmd_ss(net, args),
         }
+    }
+
+    /// `nmap`. `-oN`·`-oG` 파일은 검사가 끝난 뒤에 쓴다.
+    pub(crate) fn cmd_nmap_writing(&mut self, args: &[String]) -> CmdOut {
+        let Some(net) = self.net.clone() else {
+            return CmdOut::default();
+        };
+        let (mut out, files) = self.cmd_nmap(&net, args);
+        let (cred, gid) = (self.cred(), self.gid());
+        for (kind, name, text) in files {
+            let written = self
+                .path(&name)
+                .and_then(|p| self.fs.write(&p, &text, false, &cred, gid));
+            if written.is_err() {
+                return CmdOut::fail(
+                    format!("Failed to open {kind} output file {name} for writing\nQUITTING!\n"),
+                    1,
+                );
+            }
+        }
+        out.clear = false;
+        out
     }
 
     /// /etc/hosts의 (주소, 이름들). 읽을 수 없으면 비어 있다.
@@ -826,12 +847,21 @@ impl Session {
         }
     }
 
-    fn cmd_nmap(&self, net: &NetDef, args: &[String]) -> CmdOut {
+    fn cmd_nmap(
+        &self,
+        net: &NetDef,
+        args: &[String],
+    ) -> (CmdOut, Vec<(&'static str, String, String)>) {
+        let fail = |e: String| (CmdOut::fail(e, 1), Vec::new());
         let mut scan = Scan {
             ranges: Vec::new(),
             default: true,
+            fast: false,
         };
-        let (mut sn, mut sv, mut pn, mut no_dns) = (false, false, false, false);
+        let (mut sn, mut sv, mut pn, mut no_dns, mut open_only) =
+            (false, false, false, false, false);
+        // `-oN`, `-oG`: (파일 이름 또는 `-`)
+        let (mut normal_to, mut grep_to) = (None::<String>, None::<String>);
         let mut targets = Vec::new();
         let mut it = args.iter();
         while let Some(a) = it.next() {
@@ -840,36 +870,54 @@ impl Session {
                 "-sV" => sv = true,
                 "-Pn" => pn = true,
                 "-n" => no_dns = true,
+                "--open" => open_only = true,
+                "-F" => scan.fast = true,
+                "-oN" | "-oG" => {
+                    let Some(file) = it.next() else {
+                        return fail(format!(
+                            "nmap: option requires an argument -- '{}'\n  → 예: nmap {a} 결과.txt 호스트\n",
+                            &a[1..]
+                        ));
+                    };
+                    if a == "-oN" {
+                        normal_to = Some(file.clone())
+                    } else {
+                        grep_to = Some(file.clone())
+                    }
+                }
+                o if let Some(file) = o.strip_prefix("-oN") => normal_to = Some(file.to_string()),
+                o if let Some(file) = o.strip_prefix("-oG") => grep_to = Some(file.to_string()),
                 "-sT" | "-sS" | "-v" | "-vv" => {}
                 t if t.len() == 3 && t.starts_with("-T") && t.as_bytes()[2] <= b'5' => {}
                 "-p" | "--ports" => {
                     let Some(v) = it.next() else {
-                        return CmdOut::fail("nmap: option requires an argument -- 'p'\n  → 예: nmap -p 22,80 호스트\n".into(), 1);
+                        return fail("nmap: option requires an argument -- 'p'\n  → 예: nmap -p 22,80 호스트\n".into());
                     };
                     match parse_ports(v) {
                         Ok(r) => (scan.ranges, scan.default) = (r, false),
-                        Err(e) => return CmdOut::fail(e, 1),
+                        Err(e) => return fail(e),
                     }
                 }
                 p if p.starts_with("-p") => match parse_ports(&p[2..]) {
                     Ok(r) => (scan.ranges, scan.default) = (r, false),
-                    Err(e) => return CmdOut::fail(e, 1),
+                    Err(e) => return fail(e),
                 },
                 o if o.starts_with('-') => {
-                    return CmdOut::fail(unsupported_opt("nmap", o, ""), 1);
+                    return fail(unsupported_opt("nmap", o, ""));
                 }
                 t => targets.push(t),
             }
         }
         if targets.is_empty() {
-            return CmdOut::fail(
+            return fail(
                 "Nmap 7.94 ( https://nmap.org )\nUsage: nmap [Scan Type(s)] [Options] {target specification}\nTARGET SPECIFICATION:\n  Can pass hostnames, IP addresses, networks, etc.\n  Ex: nmap 10.10.0.12, 10.10.0.0/24, 10.10.0.1-20\n  → 예: nmap -sn 10.10.0.0/24   또는   nmap -p- -sV 호스트\n".into(),
-                1,
             );
         }
+        // -p가 -F보다 앞선다.
+        scan.fast &= scan.default;
         let root = self.uid == 0;
-        let mut out =
-            String::from("Starting Nmap 7.94 ( https://nmap.org ) at 2026-12-09 09:00 KST\n");
+        // `body`는 화면과 일반 파일(-oN)이 같이 쓰는 본문, `grep`은 -oG 본문이다.
+        let (mut body, mut grep) = (String::new(), String::new());
         let (mut err, mut addresses, mut up, mut versions) = (String::new(), 0u64, 0u64, false);
         let mut single_down = false;
         let live = net.live();
@@ -896,51 +944,59 @@ impl Session {
                     continue;
                 }
                 up += 1;
+                let ports = if alive {
+                    peer.as_ref().map(|p| p.ports.clone()).unwrap_or_default()
+                } else {
+                    Vec::new()
+                };
+                // --open은 열린 포트가 없는 호스트를 보고서에서 뺀다.
+                if open_only && !sn && !ports.iter().any(|p| !p.filtered && scan.has(p.port)) {
+                    continue;
+                }
                 let name = (!no_dns).then(|| self.name_of(ip)).flatten();
                 let who = name
                     .as_ref()
                     .map_or(ip.to_string(), |n| format!("{n} ({ip})"));
-                out.push_str(&format!("Nmap scan report for {who}\n"));
+                let grep_who = format!("Host: {ip} ({})", name.as_deref().unwrap_or(""));
+                body.push_str(&format!("Nmap scan report for {who}\n"));
+                grep.push_str(&format!("{grep_who}\tStatus: Up\n"));
                 if alive {
                     let lat = format!(
                         "{:.5}",
                         f64::from(latency_us(ip, peer.as_ref().is_some_and(|p| p.me))) / 1e6
                     );
-                    out.push_str(&format!(
+                    body.push_str(&format!(
                         "Host is up ({}s latency).\n",
                         lat.trim_end_matches('0')
                     ));
                 } else {
-                    out.push_str("Host is up.\n");
+                    body.push_str("Host is up.\n");
                 }
                 let lan_mac =
                     root && alive && net.on_subnet(ip) && peer.as_ref().is_some_and(|p| !p.me);
                 if sn {
                     if lan_mac {
-                        out.push_str(&format!("MAC Address: {} (Unknown)\n", mac_text(ip, true)));
+                        body.push_str(&format!("MAC Address: {} (Unknown)\n", mac_text(ip, true)));
                     }
                     continue;
                 }
-                let ports = if alive {
-                    peer.map(|p| p.ports).unwrap_or_default()
-                } else {
-                    Vec::new()
-                };
                 versions |= sv && ports.iter().any(|p| !p.filtered);
-                out.push_str(&port_table(&scan, &ports, sv, !alive, root, &who));
+                let table = port_table(&scan, &ports, sv, open_only, !alive, root, &who);
+                body.push_str(&table.text);
+                grep.push_str(&format!("{grep_who}\t{}\n", table.grep));
                 if lan_mac {
-                    out.push_str(&format!("MAC Address: {} (Unknown)\n", mac_text(ip, true)));
+                    body.push_str(&format!("MAC Address: {} (Unknown)\n", mac_text(ip, true)));
                 }
-                out.push('\n');
+                body.push('\n');
             }
         }
         if addresses == 0 {
-            out.push_str("WARNING: No targets were specified, so 0 hosts scanned.\n");
+            body.push_str("WARNING: No targets were specified, so 0 hosts scanned.\n");
         } else if single_down && up == 0 {
-            out.push_str("Note: Host seems down. If it is really up, but blocking our ping probes, try -Pn\n");
+            body.push_str("Note: Host seems down. If it is really up, but blocking our ping probes, try -Pn\n");
         }
         if versions {
-            out.push_str("Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .\n");
+            body.push_str("Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .\n");
         }
         let secs = 0.02
             + addresses as f64 * 0.01
@@ -951,17 +1007,41 @@ impl Session {
             }
             + if versions { 5.0 } else { 0.0 }
             + if single_down { 3.0 } else { 0.0 };
-        out.push_str(&format!(
-            "Nmap done: {} ({} up) scanned in {secs:.2} seconds\n",
+        let summary = format!(
+            "{} ({} up) scanned in {secs:.2} seconds",
             plural(addresses, "IP address", "IP addresses"),
             plural(up, "host", "hosts"),
-        ));
-        CmdOut {
-            out,
-            code: 0,
-            err,
-            clear: false,
+        );
+        let (start, end) = (clock(0), clock(secs.round() as u32));
+        let line = format!("nmap {}", args.join(" "));
+        let head = format!("# Nmap 7.94 scan initiated {start} as: {line}\n");
+        let tail = format!("# Nmap done at {end} -- {summary}\n");
+        let normal_file = format!("{head}{body}{tail}");
+        let grep_file = format!("{head}{grep}{tail}");
+        let mut files = Vec::new();
+        let mut screen = format!(
+            "Starting Nmap 7.94 ( https://nmap.org ) at 2026-12-09 09:00 KST\n{body}Nmap done: {summary}\n"
+        );
+        // `-`는 화면이다. 화면에 다른 형식이 가면 평소 출력은 나오지 않는다.
+        for (kind, to, text) in [
+            ("normal", normal_to, normal_file),
+            ("grepable", grep_to, grep_file),
+        ] {
+            match to.as_deref() {
+                Some("-") => screen = text,
+                Some(name) => files.push((kind, name.to_string(), text)),
+                None => {}
+            }
         }
+        (
+            CmdOut {
+                out: screen,
+                code: 0,
+                err,
+                clear: false,
+            },
+            files,
+        )
     }
 
     /// 대상(이름, 주소, `10.20.0.0/24`, `10.20.0.1-20`)의 주소 범위.
@@ -984,16 +1064,41 @@ impl Session {
     }
 }
 
+/// nmap `-F`가 검사하는 가장 흔한 TCP 포트 100개.
+const TOP_100: [u16; 100] = [
+    7, 9, 13, 21, 22, 23, 25, 26, 37, 53, 79, 80, 81, 88, 106, 110, 111, 113, 119, 135, 139, 143,
+    144, 179, 199, 389, 427, 443, 444, 445, 465, 513, 514, 515, 543, 544, 548, 554, 587, 631, 646,
+    873, 990, 993, 995, 1025, 1026, 1027, 1028, 1029, 1110, 1433, 1720, 1723, 1755, 1900, 2000,
+    2001, 2049, 2121, 2717, 3000, 3128, 3306, 3389, 3986, 4899, 5000, 5009, 5051, 5060, 5101, 5190,
+    5357, 5432, 5631, 5666, 5800, 5900, 6000, 6001, 6646, 7070, 8000, 8008, 8009, 8080, 8081, 8443,
+    8888, 9100, 9999, 10000, 32768, 49152, 49153, 49154, 49155, 49156, 49157,
+];
+
+/// 가짜 시계: 검사는 늘 2026-12-09 09:00:00에 시작한다. `secs`초 뒤의 시각.
+fn clock(secs: u32) -> String {
+    let t = 9 * 3600 + secs;
+    format!(
+        "Wed Dec  9 {:02}:{:02}:{:02} 2026",
+        t / 3600,
+        t / 60 % 60,
+        t % 60
+    )
+}
+
 /// 검사할 포트들.
 struct Scan {
     ranges: Vec<(u32, u32)>,
     /// 참이면 기본(상위 1000개): 1~1023번과 흔한 서비스 포트.
     default: bool,
+    /// `-F`: 가장 흔한 100개만.
+    fast: bool,
 }
 
 impl Scan {
     fn count(&self) -> u64 {
-        if self.default {
+        if self.fast {
+            TOP_100.len() as u64
+        } else if self.default {
             1000
         } else {
             self.ranges.iter().map(|r| u64::from(r.1 - r.0) + 1).sum()
@@ -1001,7 +1106,9 @@ impl Scan {
     }
 
     fn has(&self, port: u16) -> bool {
-        if self.default {
+        if self.fast {
+            TOP_100.contains(&port)
+        } else if self.default {
             port <= 1023 || service_name(port).is_some()
         } else {
             self.ranges
@@ -1046,15 +1153,22 @@ fn parse_ports(spec: &str) -> Result<Vec<(u32, u32)>, String> {
     Ok(ranges)
 }
 
-/// 호스트 하나의 포트 표(Not shown 줄 포함). `silent`면 응답이 없는 호스트(-Pn).
+/// 호스트 하나의 포트 표. `text`는 화면용(Not shown 줄 포함), `grep`은 -oG의 `Ports:` 칸.
+struct PortTable {
+    text: String,
+    grep: String,
+}
+
+/// `silent`면 응답이 없는 호스트(-Pn). `open_only`는 `--open`.
 fn port_table(
     scan: &Scan,
     ports: &[PortDef],
     sv: bool,
+    open_only: bool,
     silent: bool,
     root: bool,
     who: &str,
-) -> String {
+) -> PortTable {
     let total = scan.count();
     let mut shown: Vec<&PortDef> = ports.iter().filter(|p| scan.has(p.port)).collect();
     shown.sort_by_key(|p| p.port);
@@ -1071,13 +1185,16 @@ fn port_table(
     let closed = total - open - filtered;
     let reset = if root { "reset" } else { "conn-refused" };
     // 25개를 넘는 상태는 줄이 아니라 "Not shown"으로 묶는다.
-    let collapse = |n: u64| n > 25;
+    // --open이면 열리지 않은 포트는 하나여도 줄로 보이지 않고 "Not shown"에만 센다.
+    let collapse = |n: u64| n > 25 || (open_only && n > 0);
     let mut hidden = Vec::new();
+    let mut ignored = Vec::new();
     for (n, state, why) in [
         (closed, "closed", reset),
         (filtered, "filtered", "no-response"),
     ] {
         if collapse(n) {
+            ignored.push(format!("{state} ({n})"));
             hidden.push(format!(
                 "{} {state} tcp {} ({why})",
                 n,
@@ -1134,6 +1251,19 @@ fn port_table(
         );
         rows.sort_by_key(|r| r.0);
     }
+    // -oG 한 줄: `포트/상태/프로토콜//서비스//버전/`을 쉼표로 잇고 뒤에 무시한 상태를 적는다.
+    let mut grep: Vec<String> = Vec::new();
+    if !rows.is_empty() {
+        let cells: Vec<String> = rows
+            .iter()
+            .map(|r| format!("{}/{}/tcp//{}//{}/", r.0, r.1, r.2, r.3))
+            .collect();
+        grep.push(format!("Ports: {}", cells.join(", ")));
+    }
+    if !ignored.is_empty() {
+        grep.push(format!("Ignored State: {}", ignored.join(", ")));
+    }
+    let grep = grep.join("\t");
     let mut out = String::new();
     if rows.is_empty() {
         out.push_str(&format!(
@@ -1144,7 +1274,7 @@ fn port_table(
         out.push_str(&format!("Not shown: {}\n", hidden.join(", ")));
     }
     if rows.is_empty() {
-        return out;
+        return PortTable { text: out, grep };
     }
     let lines: Vec<(String, &str, &str, &str)> = rows
         .iter()
@@ -1171,7 +1301,7 @@ fn port_table(
         out.push_str(line.trim_end());
         out.push('\n');
     }
-    out
+    PortTable { text: out, grep }
 }
 
 fn cmd_ss(net: &NetDef, args: &[String]) -> CmdOut {
@@ -1813,6 +1943,79 @@ mod tests {
                 ),
             ],
         );
+    }
+
+    #[test]
+    fn nmap_open_fast_and_output_files() {
+        let mut s = session();
+        assert_eq!(
+            TOP_100
+                .iter()
+                .collect::<std::collections::HashSet<_>>()
+                .len(),
+            100
+        );
+        // --open: 열린 포트만 줄로 보이고, 나머지는 Not shown에 센다. 열린 포트가 없는 호스트는 빠진다.
+        let o = out(&mut s, "nmap --open files");
+        assert!(
+            o.contains(
+                "Not shown: 997 closed tcp ports (conn-refused), 1 filtered tcp port (no-response)"
+            ),
+            "{o}"
+        );
+        assert!(
+            o.contains("22/tcp   open  ssh") && !o.contains("filtered telnet"),
+            "{o}"
+        );
+        assert!(!out(&mut s, "nmap --open old").contains("scan report"));
+        assert!(!out(&mut s, "nmap --open -Pn old").contains("scan report"));
+        // -F: 흔한 100개만. 4444는 100개에 없어 안 보인다. -p가 -F보다 앞선다.
+        let o = out(&mut s, "nmap -F files");
+        assert!(
+            o.contains("Not shown: 98 closed tcp ports (conn-refused)"),
+            "{o}"
+        );
+        assert!(
+            o.contains("23/tcp filtered telnet") && !o.contains("4444"),
+            "{o}"
+        );
+        assert!(out(&mut s, "nmap -F -p 4444 files").contains("4444/tcp open"));
+        // -oG -: 화면에 grep용 한 줄 형식이 나온다.
+        let o = out(&mut s, "nmap -sn -oG - 10.20.0.1-12");
+        assert_eq!(
+            o,
+            "# Nmap 7.94 scan initiated Wed Dec  9 09:00:00 2026 as: nmap -sn -oG - 10.20.0.1-12\n\
+Host: 10.20.0.1 (gateway)\tStatus: Up\n\
+Host: 10.20.0.5 (hoodlab)\tStatus: Up\n\
+Host: 10.20.0.12 (files)\tStatus: Up\n\
+# Nmap done at Wed Dec  9 09:00:00 2026 -- 12 IP addresses (3 hosts up) scanned in 0.14 seconds\n"
+        );
+        let o = out(&mut s, "nmap -sV -p 22,23 -oG - files");
+        assert!(
+            o.contains("Host: 10.20.0.12 (files)\tPorts: 22/open/tcp//ssh//OpenSSH 8.9p1 Ubuntu 3ubuntu0.10 (Ubuntu Linux; protocol 2.0)/, 23/filtered/tcp//telnet///\n"),
+            "{o}"
+        );
+        assert!(out(&mut s, "nmap files -oG -").contains("\tIgnored State: closed (997)"));
+        // -oN 파일: 화면은 그대로이고 파일에는 # 머리말·꼬리말이 붙은 일반 형식이 든다.
+        let screen = out(&mut s, "nmap -oN scan.txt -p 22 files");
+        assert!(screen.starts_with("Starting Nmap 7.94"), "{screen}");
+        assert_eq!(
+            out(&mut s, "cat scan.txt"),
+            "# Nmap 7.94 scan initiated Wed Dec  9 09:00:00 2026 as: nmap -oN scan.txt -p 22 files\n\
+Nmap scan report for files (10.20.0.12)\n\
+Host is up (0.00051s latency).\n\
+PORT   STATE SERVICE\n\
+22/tcp open  ssh\n\
+\n\
+# Nmap done at Wed Dec  9 09:00:00 2026 -- 1 IP address (1 host up) scanned in 0.03 seconds\n"
+        );
+        out(&mut s, "nmap -sn -oGgrep.txt gateway");
+        assert!(out(&mut s, "cat grep.txt").contains("Host: 10.20.0.1 (gateway)\tStatus: Up"));
+        assert!(
+            out(&mut s, "nmap -oN /nope/x files")
+                .contains("Failed to open normal output file /nope/x for writing")
+        );
+        assert!(out(&mut s, "nmap -oG").contains("option requires an argument"));
     }
 
     #[test]
