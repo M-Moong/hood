@@ -107,7 +107,7 @@ goals:
     text: "그 포트의 서비스 이름과 버전을 ~/report/service.txt에 적기 (VERSION 칸 그대로)"
     check: { type: file_text, path: /home/rookie/report/service.txt, equals: "ShadeVault 0.3" }
   - id: help
-    text: "그 서버에 `HELP` 한 줄을 보내 돌아온 말(첫 배너 포함)을 ~/report/help.txt에 저장하기"
+    text: "그 서버에 HELP 한 줄을 보내 돌아온 말(첫 배너 포함)을 ~/report/help.txt에 저장하기"
     check:
       type: file_text
       path: /home/rookie/report/help.txt

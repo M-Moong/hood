@@ -90,7 +90,7 @@ goals:
       command: "`nmap -sV -p 7331 files`의 `VERSION` 칸을 그대로 적는다."
       answer: ["nmap -sV -p 7331 files", "echo HoodFiles 1.2 > ~/agent.txt"]
   - id: talk
-    text: "7331 포트에 `HELLO` 한 줄을 보내고, 돌아온 말을 ~/reply.txt에 저장하기"
+    text: "7331 포트에 HELLO 한 줄을 보내고, 돌아온 말을 ~/reply.txt에 저장하기"
     check:
       type: file_text
       path: /home/rookie/reply.txt

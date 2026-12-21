@@ -71,7 +71,7 @@ net:
     - { port: 68, proto: udp, addr: 0.0.0.0, process: dhclient, pid: 530 }
 goals:
   - id: blocked
-    text: "files에서 방화벽이 막은(`filtered`) 포트 번호를 ~/blocked.txt에 적기"
+    text: "files에서 방화벽이 막은(filtered) 포트 번호를 ~/blocked.txt에 적기"
     check: { type: file_text, path: /home/rookie/blocked.txt, equals: "23" }
     hint:
       direction: "서버 한 대의 문들을 한 번에 훑어라. 열림·닫힘 말고 세 번째 상태가 하나 있다."

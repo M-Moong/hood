@@ -71,7 +71,7 @@ net:
     - { port: 68, proto: udp, addr: 0.0.0.0, process: dhclient, pid: 530 }
 goals:
   - id: look
-    text: "`ss`로 내 컴퓨터가 듣고 있는 포트 목록 보기"
+    text: "ss로 내 컴퓨터가 듣고 있는 포트 목록 보기"
     check: { type: ran, command: ss }
     hint:
       direction: "내 컴퓨터의 문 목록을 보는 명령이다. 소켓(socket) 상태의 줄임말이다."

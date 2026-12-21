@@ -71,7 +71,7 @@ net:
     - { port: 68, proto: udp, addr: 0.0.0.0, process: dhclient, pid: 530 }
 goals:
   - id: ping
-    text: "게이트웨이(gateway)에 ping을 횟수(`-c`)를 정해 보내기"
+    text: "게이트웨이(gateway)에 ping을 횟수(-c)를 정해 보내기"
     check: { type: ran, command: ping, arg: "-c" }
     hint:
       direction: "서버 문을 똑똑 두드려 답이 오는지 보는 명령이다. 게이트웨이의 이름은 `gateway`다."
@@ -109,7 +109,7 @@ success:
 cards:
   - id: net-ping
     title: ping으로 확인
-    command: "ping -c 3 gateway"
+    command: "ping -c 3"
     figure:
       - { text: "ping", label: "문 두드리기" }
       - { text: "-c 3", label: "딱 3번만" }

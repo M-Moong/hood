@@ -71,7 +71,7 @@ net:
     - { port: 68, proto: udp, addr: 0.0.0.0, process: dhclient, pid: 530 }
 goals:
   - id: alive
-    text: "살아 있는 호스트의 `report` 줄만 골라 ~/alive.txt에 저장하기"
+    text: "살아 있는 호스트의 report 줄만 골라 ~/alive.txt에 저장하기"
     check:
       type: file_text
       path: /home/rookie/alive.txt
@@ -111,7 +111,7 @@ success:
 cards:
   - id: net-sweep
     title: 동네 훑기
-    command: "nmap -sn 10.10.0.0/24"
+    command: "nmap -sn"
     figure:
       - { text: "nmap", label: "지도 그리는 도구" }
       - { text: "-sn", label: "포트는 건너뛰고 살아 있는지만" }

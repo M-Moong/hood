@@ -112,13 +112,21 @@ describe("반응형·한글 폭·화면 검수", () => {
             const gap =
               c.querySelector("progress")!.getBoundingClientRect().top -
               desc.getBoundingClientRect().bottom;
-            return { gap, card: card.bottom, body: body.bottom, boss: boss.bottom, h: card.height };
+            return {
+              gap,
+              desc: desc.getBoundingClientRect().height,
+              card: card.bottom,
+              body: body.bottom,
+              boss: boss.bottom,
+              h: card.height,
+            };
           }),
       );
-      // 진행 막대는 설명 바로 아래(겹치지도, 벌어지지도 않는다).
+      // 진행 막대는 설명 바로 아래(겹치지도, 벌어지지도 않는다). 같은 줄 카드끼리 막대 높이를 맞추므로 설명이 더 짧은 카드는 그 줄 수 차이만큼 더 벌어진다.
+      const tallest = Math.max(...m.map((c) => c.desc));
       for (const c of m) {
         expect(c.gap).toBeGreaterThan(0);
-        expect(c.gap).toBeLessThan(16);
+        expect(c.gap - (tallest - c.desc)).toBeLessThan(16);
       }
       if (h >= 700) {
         for (const c of m) {

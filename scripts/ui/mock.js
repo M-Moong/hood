@@ -9,12 +9,18 @@
     const s = get("scn", "mid");
     const a = D.tracks[0].missions;
     const n = { new: 0, half: 3, mid: 7 }[s];
-    const done = [...a, ...D.tracks[1].missions];
-    const web = D.tracks[2].missions.filter((m) => s !== "web" || !m.placement);
-    const sql = D.tracks[3].missions.filter((m) => s !== "sql" || !m.placement);
+    const t = (id, boss) =>
+      D.tracks.find((x) => x.id === id).missions.filter((m) => boss || !m.placement);
+    const done = [...a, ...t("logs", true)];
     const l =
-      { web: [...done, ...web], sql: [...done, ...D.tracks[2].missions, ...sql] }[s] ??
-      (s === "all" ? [...done, ...web, ...sql] : a.slice(0, n));
+      {
+        net: [...done, ...t("network")],
+        web: [...done, ...t("network", true), ...t("web")],
+        sql: [...done, ...t("network", true), ...t("web", true), ...t("sqli")],
+      }[s] ??
+      (s === "all"
+        ? [...done, ...t("network", true), ...t("web", true), ...t("sqli", true)]
+        : a.slice(0, n));
     return l.map((m, i) => ({
       missionId: m.id,
       at: Date.now() - 864e5 * (9 - i),
