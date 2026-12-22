@@ -14,9 +14,11 @@ macOS (Apple Silicon) · Windows (x64)
 
 </div>
 
-<img src="docs/images/mission.png" alt="미션 화면: 왼쪽에 HoodMan의 설명과 목표, 오른쪽에 터미널">
+<a href="docs/media/hood-intro.mp4"><img src="docs/media/hood-intro.gif" alt="Hood 소개 영상: 미션 지도에서 스테이지를 열고, 터미널에 chmod 명령을 쳐서 클리어해요 (눌러서 45초 영상 보기)"></a>
 
 ## 무엇을 배우나
+
+챕터 5개, 챕터마다 STAGE 7개와 보스 1명이에요. 보스는 STAGE를 모두 깨야 열려요.
 
 | 챕터 | 배우는 것 | 보스 |
 | --- | --- | --- |
@@ -26,11 +28,26 @@ macOS (Apple Silicon) · Windows (x64)
 | 4. Web | 브라우저와 서버가 무엇을 주고받는지 봐요. | WEBHOOD |
 | 5. SQL | 입력이 명령으로 바뀌는 순간을 잡아 막아요. | SQHOOD |
 
-- 챕터마다 STAGE를 차례로 깨면 **보스**가 열려요. 보스전에는 힌트가 없어요.
-- 배운 개념은 **개념 도감**에 카드로 모여 있어요.
-- **Chapter 6**은 업데이트 예정이에요.
+**Chapter 6**은 업데이트 예정이에요.
 
-<img src="docs/images/missions.png" alt="미션 화면: Terminal, Log, Network, Web, SQL 5개 챕터가 가로 카드로 놓이고, 카드마다 STAGE 목록과 보스 문이 보여요">
+<img src="docs/images/missions.png" alt="미션 화면: Terminal, Log, Network, Web, SQL 챕터 카드가 가로로 놓이고, 카드마다 STAGE 목록과 보스 문이 보여요">
+
+## 이렇게 풀어요
+
+- STAGE를 열면 HoodMan이 목표를 내줘요. 오른쪽 터미널에 직접 명령을 쳐서 목표를 채우면 클리어예요.
+- 막히면 **힌트**를 단계별로 볼 수 있어요. 쓰면 '훈수 받음'으로 남을 뿐 벌점은 없어요.
+- 클리어하면 내가 친 명령과 모범 답안을 나란히 보여 줘요.
+- 보스전에는 힌트가 없어요. 목표를 다 채웠다 싶으면 **확인**을 눌러 채점받아요.
+
+<img src="docs/images/mission.png" alt="미션 화면: 왼쪽에 HoodMan의 설명과 목표, 오른쪽에 터미널">
+
+## 배움을 도와주는 화면
+
+- **도감**: 배운 개념이 카드로 모여요. STAGE를 깰 때마다 한 장씩 늘어요.
+- **명령어**: 용도별로 모은 명령 목록이에요. 검색할 수 있고, 옵션 뜻과 실행 예시·출력을 함께 보여 줘요.
+- **홈**: 오늘의 한 문제를 풀고, 지금까지 배운 흐름을 볼 수 있어요.
+
+<img src="docs/images/commands.png" alt="명령어 화면: 검색창 아래에 명령, 뜻, 실행 예시가 줄지어 있어요">
 
 ## 안전
 
@@ -101,6 +118,7 @@ xattr -dr com.apple.quarantine /Applications/Hood.app
 ```sh
 pnpm install
 pnpm tauri dev   # 앱 실행
+pnpm ui          # 앱 빌드 없이 브라우저에서 화면만 확인
 pnpm check       # 포맷·린트·타입·테스트
 ```
 
