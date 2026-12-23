@@ -471,7 +471,7 @@ dependencies = [
 
 [[package]]
 name = "core-content"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "core-lab-engine",
  "serde",
@@ -531,7 +531,7 @@ dependencies = [
 
 [[package]]
 name = "core-lab-engine"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "regex",
  "serde",
@@ -540,7 +540,7 @@ dependencies = [
 
 [[package]]
 name = "core-lab-env"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "core-content",
  "core-lab-engine",
@@ -549,11 +549,11 @@ dependencies = [
 
 [[package]]
 name = "core-policy"
-version = "1.1.0"
+version = "1.2.0"
 
 [[package]]
 name = "core-progress"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "rusqlite",
  "serde",
@@ -563,7 +563,7 @@ dependencies = [
 
 [[package]]
 name = "core-telemetry"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "tracing",
  "tracing-subscriber",
@@ -1450,7 +1450,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "hood"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "core-content",
  "core-lab-env",
