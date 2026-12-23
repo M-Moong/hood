@@ -83,6 +83,8 @@ jobs:
       # app: 업데이트 파일(.app.tar.gz, .sig)은 app 번들에서 나온다.
       - run: pnpm tauri build --bundles app,dmg -- --locked
         env:
+          # CI=true면 Tauri가 Finder 꾸미기(dmg 배경·아이콘 위치)를 건너뛴다.
+          TAURI_BUNDLER_DMG_IGNORE_CI: "true"
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       # 번들 서명이 깨지면 내려받은 맥에서 "손상되었기 때문에 열 수 없습니다"가 뜬다.
@@ -178,7 +180,11 @@ jobs:
       - name: Publish the release
         run: |
           awk -v h="## [${TAG#v}]" 'index($0, h) == 1 {f = 1; next} /^## \[/ {f = 0} f' CHANGELOG.md > notes.md
-          printf '\n**설치 방법(처음 열 때 경고 넘기기):** https://github.com/%s/blob/%s/docs/install.md\n' "$GITHUB_REPOSITORY" "$TAG" >> notes.md
+          printf '%s\n' '' '### macOS에서 처음 열 때 막히면' '' \
+            '1. 경고 창에서 **휴지통으로 이동** 말고 **완료**를 누른다.' \
+            '2. **시스템 설정 → 개인정보 보호 및 보안**을 연다.' \
+            '3. 아래 **보안** 항목의 **그래도 열기**를 누른다.' '' >> notes.md
+          printf '**설치 방법(Windows·macOS 14 이하 포함):** https://github.com/%s/blob/%s/docs/install.md\n' "$GITHUB_REPOSITORY" "$TAG" >> notes.md
           draft="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || true)"
           [ "$draft" != false ] || { echo "$TAG is already published"; exit 1; }
           if [ "$draft" = true ]; then

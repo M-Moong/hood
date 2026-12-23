@@ -28,7 +28,15 @@
       "icons/icon.ico"
     ],
     "createUpdaterArtifacts": true,
-    "macOS": { "signingIdentity": "-" }
+    "macOS": {
+      "signingIdentity": "-",
+      "dmg": {
+        "background": "dmg/background.tiff",
+        "windowSize": { "width": 660, "height": 460 },
+        "appPosition": { "x": 180, "y": 170 },
+        "applicationFolderPosition": { "x": 480, "y": 170 }
+      }
+    }
   },
   "plugins": {
     "updater": {

@@ -12,6 +12,8 @@
 
 macOS (Apple Silicon) · Windows (x64)
 
+처음 열 때 막히면 (macOS는 **휴지통으로 이동** 말고 **완료**): [macOS 여는 방법](#macos-경고-넘기기) · [Windows 여는 방법](#windows-smartscreen-경고-넘기기)
+
 </div>
 
 <a href="docs/media/hood-intro.mp4"><img src="docs/media/hood-intro.gif" alt="Hood 소개 영상: 미션 지도에서 스테이지를 열고, 터미널에 chmod 명령을 쳐서 클리어해요 (눌러서 45초 영상 보기)"></a>
