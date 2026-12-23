@@ -18,7 +18,7 @@ macOS (Apple Silicon) · Windows (x64)
 
 ## 무엇을 배우나
 
-챕터 5개, 챕터마다 STAGE 7개와 보스 1명이에요. 보스는 STAGE를 모두 깨야 열려요.
+챕터 5개, 챕터마다 STAGE 7개와 보스 1명이에요. 보스는 STAGE를 모두 깨야 열려요. 처음이라면 Terminal부터 시작하세요. 다른 챕터의 STAGE 01도 바로 열 수 있어요.
 
 | 챕터 | 배우는 것 | 보스 |
 | --- | --- | --- |
@@ -39,13 +39,13 @@ macOS (Apple Silicon) · Windows (x64)
 - 클리어하면 내가 친 명령과 모범 답안을 나란히 보여 줘요.
 - 보스전에는 힌트가 없어요. 목표를 다 채웠다 싶으면 **확인**을 눌러 채점받아요.
 
-<img src="docs/images/mission.png" alt="미션 화면: 왼쪽에 HoodMan의 설명과 목표, 오른쪽에 터미널">
+<img src="docs/images/mission.png" alt="풀이 화면: 왼쪽에 HoodMan의 설명과 목표, 오른쪽에 터미널">
 
 ## 배움을 도와주는 화면
 
-- **도감**: 배운 개념이 카드로 모여요. STAGE를 깰 때마다 한 장씩 늘어요.
+- **홈**: 오늘의 한 문제를 풀고, 챕터가 어떤 순서로 이어지는지 볼 수 있어요.
+- **도감**: 배운 개념이 카드로 모여요. STAGE를 깰 때마다 새 카드가 열려요.
 - **명령어**: 용도별로 모은 명령 목록이에요. 검색할 수 있고, 옵션 뜻과 실행 예시·출력을 함께 보여 줘요.
-- **홈**: 오늘의 한 문제를 풀고, 지금까지 배운 흐름을 볼 수 있어요.
 
 <img src="docs/images/commands.png" alt="명령어 화면: 검색창 아래에 명령, 뜻, 실행 예시가 줄지어 있어요">
 
@@ -57,17 +57,15 @@ macOS (Apple Silicon) · Windows (x64)
 
 ## 설치
 
-위의 링크나 [최신 릴리스](https://github.com/M-Moong/hood/releases/latest)에서 내려받아요. 패키지 관리자로도 설치할 수 있어요.
+위의 링크나 [최신 릴리스](https://github.com/M-Moong/hood/releases/latest)에서 내려받아요. macOS는 Homebrew로도 설치할 수 있어요.
 
 ```sh
-# macOS (Homebrew)
 brew install --cask m-moong/hood/hood
 ```
 
-```sh
-# Windows (winget): 첫 등록 승인 대기 중이라 아직 설치되지 않아요
-winget install M-Moong.Hood
-```
+Windows의 winget 설치는 등록 승인을 기다리고 있어요. 그 전에는 설치 파일을 써 주세요.
+
+어느 방법이든 처음 열 때 경고가 뜰 수 있어요. 아래 순서대로 넘기면 돼요.
 
 **왜 경고가 뜨나요?** 개인 개발자라 유료 인증서 서명이 없어서예요. 소스는 이 저장소에 모두 공개돼 있어요. **이 저장소에서 받은 파일일 때만** 계속해 주세요.
 
@@ -105,9 +103,16 @@ xattr -dr com.apple.quarantine /Applications/Hood.app
 
 ## 자동 업데이트
 
-새 버전이 나오면 앱이 알려 주고, 누르면 받아서 설치한 뒤 다시 시작해요. 설정에서 직접 확인할 수도 있어요.
+앱을 켤 때와 6시간마다 새 버전을 확인해요. 새 버전이 나오면 알려 주고, 누르면 받아서 설치한 뒤 다시 시작해요. 설정에서 직접 확인할 수도 있어요.
 
 업데이트를 확인할 때 GitHub(Releases·Pages)에 접속하므로 GitHub에 IP 주소가 전달돼요. 사용 기록은 보내지 않아요.
+
+## 진행 기록과 삭제
+
+진행 기록은 내 컴퓨터에만 저장돼요. 완전히 지우려면 앱을 삭제한 뒤 아래 폴더도 지워요. 지운 기록은 되돌릴 수 없어요.
+
+- macOS: `~/Library/Application Support/app.hood.desktop`
+- Windows: `%APPDATA%\app.hood.desktop`
 
 ## 버그 신고
 
