@@ -8,7 +8,8 @@
 
 초보자용 데스크톱 앱이에요. 후드를 쓴 악마 선생님 HoodMan이 가르쳐요.
 
-**[macOS용 내려받기](https://github.com/M-Moong/hood/releases/latest/download/Hood_macOS.dmg)** · **[Windows용 내려받기](https://github.com/M-Moong/hood/releases/latest/download/Hood_Windows_setup.exe)**
+<a href="https://github.com/M-Moong/hood/releases/latest/download/Hood_macOS.dmg"><img src="docs/images/download-macos-ko.png" width="250" alt="macOS용 내려받기"></a>
+<a href="https://github.com/M-Moong/hood/releases/latest/download/Hood_Windows_setup.exe"><img src="docs/images/download-windows-ko.png" width="250" alt="Windows용 내려받기"></a>
 
 macOS (Apple Silicon) · Windows (x64)
 
