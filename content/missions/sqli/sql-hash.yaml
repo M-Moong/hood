@@ -1,0 +1,137 @@
+title: 털린 표의 비밀번호
+order: 8
+minutes: 9
+briefing: |
+  점검에서 빠져나온 회원 표 사본 ~/dump.db다. 비밀번호 대신 긴 글자(해시)만 있지? 안심하긴 이르다.
+  old_members에서 minji와 해시가 똑같은 계정은 ~/twin.txt, minji의 비밀번호는 ~/minji.txt에 적어라.
+  members 표는 소금을 쳤다. ~/auth.py를 읽고 hoodman의 비밀번호를 ~/boss.txt에 적어라. 후보는 ~/words.txt다.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+  - path: /home/rookie/dump.db
+    content: |
+      SQLite format 3
+      (cat으로 읽는 파일이 아니다. sqlite3 dump.db "SELECT ..." 로 물어봐라.)
+  - path: /home/rookie/auth.py
+    content: |
+      # 가입할 때: salt는 계정마다 새로 뽑은 임의의 글자
+      stored = sha256(salt + password).hexdigest()
+  - path: /home/rookie/words.txt
+    content: |
+      123456
+      password
+      123456789
+      12345678
+      qwerty
+      abc123
+      111111
+      iloveyou
+      admin
+      welcome
+      monkey
+      dragon
+      football
+      baseball
+      letmein
+      sunshine
+      princess
+      shadow
+      master
+      superman
+      trustno1
+      whatever
+      starwars
+      computer
+      freedom
+      summer
+      blackcat
+      coffee
+      chocolate
+      secret
+sqlite:
+  file: /home/rookie/dump.db
+  tables:
+    - name: old_members
+      columns: [nick, role, pw_hash]
+      rows:
+        - [hoodman, owner, 9eab72002d42798880db97acd69b42f73eb2bbb9832e2cb695b626e10367260b]
+        - [minji, staff, a941a4c4fd0c01cddef61b8be963bf4c1e2b0811c037ce3f1835fddf6ef6c223]
+        - [sora, member, 1c8bfe8f801d79745c4631d09fff36c82aa37fc4cce4fc946683d7b336b63032]
+        - [jun, member, a941a4c4fd0c01cddef61b8be963bf4c1e2b0811c037ce3f1835fddf6ef6c223]
+        - [doha, member, 8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92]
+    - name: members
+      columns: [nick, role, salt, pw_hash]
+      rows:
+        - [hoodman, owner, c8a1, 8fd0a1b9e9fdc71ac5b54b001820c40e9bdfe29c643f1cc4a19be18bd743f20e]
+        - [minji, staff, a1f9, 74d17825d44a2f32759f252d65c13752a124d66295e65560865963f345c4c3ff]
+        - [sora, member, 9b04, 3fe1993dcd4ef69305a3663390a2f63e783090abcfa38be1cca325b1799f4b78]
+        - [jun, member, 7c2e, 99913834a530ea9596570f51263409986b2f7ce1746260e035a50e55d05802e8]
+        - [doha, member, e35d, d88a355e482c9b532657cb590c9277c7fef08274272aef5c3530401ad4280b2c]
+goals:
+  - id: twin
+    text: "old_members에서 minji와 해시가 똑같은 계정 이름을 ~/twin.txt에 적기"
+    check: { type: file_text, path: /home/rookie/twin.txt, equals: "jun" }
+    hint:
+      direction: "표 이름부터 보고, old_members를 통째로 읽어라. 긴 글자를 눈으로 견줘라."
+      command: '`sqlite3 dump.db .tables`, 그다음 `sqlite3 dump.db "SELECT * FROM old_members"`.'
+      answer:
+        - "sqlite3 ~/dump.db .tables"
+        - 'sqlite3 ~/dump.db "SELECT * FROM old_members"'
+        - "echo jun > ~/twin.txt"
+  - id: minji
+    text: "minji의 비밀번호를 ~/minji.txt에 적기"
+    check: { type: file_text, path: /home/rookie/minji.txt, equals: "sunshine" }
+    hint:
+      direction: "해시는 거꾸로 못 푼다. 후보를 하나씩 해시로 만들어 **같은 것**을 찾아라. 줄바꿈이 섞이면 다른 해시가 되니 `echo -n`이다."
+      command: '`for w in $(cat words.txt); do echo "$w $(echo -n $w | sha256sum)"; done`을 파일에 담고 `grep`.'
+      answer:
+        - 'for w in $(cat ~/words.txt); do echo "$w $(echo -n $w | sha256sum)"; done > ~/table.txt'
+        - "grep a941a4c4 ~/table.txt"
+        - "echo sunshine > ~/minji.txt"
+  - id: boss
+    text: "members 표의 hoodman 비밀번호를 ~/boss.txt에 적기 (salt를 앞에 붙여 해시)"
+    check: { type: file_text, path: /home/rookie/boss.txt, equals: "blackcat" }
+    hint:
+      direction: "hoodman의 salt를 먼저 읽어라. 후보마다 **salt 뒤에 후보**를 붙인 글자의 해시를 만든다. 아까 만든 표는 못 쓴다."
+      command: "`echo -n SALT$w | sha256sum`처럼 반복문 안을 고치고, 끝에 `| grep 해시앞부분`."
+      answer:
+        - 'sqlite3 ~/dump.db "SELECT salt, pw_hash FROM members WHERE nick = ''hoodman''"'
+        - 'for w in $(cat ~/words.txt); do echo "$w $(echo -n c8a1$w | sha256sum)"; done | grep 8fd0a1b9'
+        - "echo blackcat > ~/boss.txt"
+mistakes:
+  - {
+      command: "sha256sum",
+      arg: "words.txt",
+      line: "그건 파일 전체의 지문 하나다. 낱말 **하나씩** 해시해야 견줄 수 있다.",
+    }
+  - {
+      command: "cat",
+      arg: "dump.db",
+      line: 'DB 파일은 `cat`으로 읽는 게 아니다. `sqlite3 dump.db "SELECT ..."`로 물어라.',
+    }
+nudge: "긴 글자를 노려본다고 풀리나. 후보를 해시로 만들어 견줘라."
+success:
+  line: "…후훗. 해시라고 안심하던 사장의 얼굴이 볼만하겠군."
+  assisted: "해시는 푸는 게 아니라 **맞혀 보는** 것이다. 흔한 낱말은 금방 맞는다."
+  explain:
+    - "소금이 없으면 같은 비밀번호는 같은 해시가 된다. 하나를 맞히면 둘 다 뚫린다."
+    - "후보를 해시해 견주는 것이 **사전 대입**이다. salt를 치면 계정마다 처음부터 다시 해야 한다."
+    - "salt가 있어도 흔한 비밀번호는 뚫렸다. 빠른 `sha256` 대신 느린 `Argon2id`·`bcrypt`를 써야 한다."
+cards:
+  - id: sql-hash-crack
+    title: "해시와 salt"
+    command: "echo -n 비밀번호 | sha256sum"
+    figure:
+      - { text: "c8a1", label: "salt (계정마다 다름)" }
+      - { text: "blackcat", label: "비밀번호" }
+      - { text: "| sha256sum", label: "한 방향 계산" }
+      - { text: "8fd0a1b9…", label: "저장되는 해시", accent: true }
+    body: |
+      **원리** 해시는 되돌릴 수 없지만 후보를 해시해 견줄 수 있다. **탐지** 표 밖에서 하니 서버는 모른다. 유출을 알면 비밀번호를 바꾸게 한다.
+      **방어** 계정별 salt, 느린 전용 해시(Argon2id, bcrypt), 흔한 비밀번호 거절, MFA.
+    more: sql-password-hash

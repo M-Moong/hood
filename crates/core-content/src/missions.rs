@@ -559,7 +559,7 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
             .collect();
         assert_eq!(lines.len(), 55, "실패 멘트는 겹치지 않아야 한다");
         let logs = &tracks[1].missions;
-        assert_eq!(logs.len(), 8);
+        assert_eq!(logs.len(), 9);
         let (log_boss, log_stages) = logs.split_last().unwrap();
         assert!(log_stages.iter().all(|m| !m.placement));
         assert_eq!(log_boss.id, "log-hoodlog");
@@ -581,7 +581,7 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
             .collect();
         assert_eq!(lines.len(), 111, "실패 멘트는 겹치지 않아야 한다");
         let web = &tracks[3].missions;
-        assert_eq!(web.len(), 8);
+        assert_eq!(web.len(), 9);
         let (web_boss, web_stages) = web.split_last().unwrap();
         assert!(web_stages.iter().all(|m| !m.placement));
         assert_eq!(web_boss.id, "web-webhood");
@@ -592,7 +592,7 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
             .collect();
         assert_eq!(lines.len(), 116, "실패 멘트는 겹치지 않아야 한다");
         let sql = &tracks[4].missions;
-        assert_eq!(sql.len(), 8);
+        assert_eq!(sql.len(), 9);
         let (sql_boss, sql_stages) = sql.split_last().unwrap();
         assert!(sql_stages.iter().all(|m| !m.placement));
         assert_eq!(sql_boss.id, "sql-sqhood");
@@ -617,7 +617,7 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
             .flat_map(|t| &t.missions)
             .flat_map(|m| &m.cards)
             .collect();
-        assert_eq!(cards.len(), 47);
+        assert_eq!(cards.len(), 50);
         assert!(cards.iter().all(|c| c.figure.len() >= 2));
     }
 
@@ -1141,6 +1141,62 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
         assert_eq!(
             goals("sql-defense", &["curl hood.lab/v2/search?q=tea > v2.txt"]),
             [false; 3]
+        );
+    }
+
+    /// 힌트와 다른 흔한 풀이도 받는다.
+    #[test]
+    fn spray_idor_and_hash_accept_other_common_solutions() {
+        let tracks = bundled_tracks().unwrap();
+        let solve = |id: &str, lines: &[&str]| {
+            let m = tracks
+                .iter()
+                .flat_map(|t| &t.missions)
+                .find(|m| m.id == id)
+                .unwrap();
+            let mut s = session(m);
+            for line in lines {
+                let out = s.run(line);
+                assert!(!out.failed, "{id}: {line}\n{}", out.text);
+            }
+            assert!(s.is_complete(), "{id}: {:?}", s.goals());
+        };
+        solve(
+            "log-spray",
+            &[
+                "cd /var/log",
+                "awk '/Failed/{print $(NF-3)}' auth.log | sort | uniq -c | sort -nr | head -n 1 | awk '{print $2}' > ~/loud.txt",
+                r#"awk '/Failed/{k=$(NF-3)" "$(NF-5); if(!(k in s)){s[k]=1; n[$(NF-3)]++}} END{for(i in n) print n[i], i}' auth.log | sort -rn | head -n 1 | cut -d' ' -f2 > ~/spray.txt"#,
+                "grep 'Failed password' auth.log | grep -F 198.51.100.77 | awk '{print $(NF-5)}' | sort -u | wc -l > ~/count.txt",
+                "grep 'Accepted password' auth.log | grep 198.51.100.77 | awk '{print $9}' > ~/victim.txt",
+            ],
+        );
+        solve(
+            "web-idor",
+            &[
+                "curl -c jar -d 'id=rookie&pw=hood1234' hood.lab/login",
+                "curl -s -b jar -o mine.txt hood.lab/receipts/1042",
+                "curl -s -H 'Cookie: session=m4q8zt' http://hood.lab/receipts/1040 | grep -o 'VAULT-[0-9]*' > memo.txt",
+                "curl -s -o /dev/null -w '%{http_code}' hood.lab/receipts/1040 > anon.txt",
+                "curl -s -b jar -o /dev/null -w '%{http_code}\\n' hood.lab/v2/receipts/1040 > v2.txt",
+            ],
+        );
+        solve(
+            "web-idor",
+            &[
+                "curl -i -b 'session=m4q8zt' hood.lab/receipts/1042 > mine.txt",
+                "echo 'VAULT-4417' > memo.txt",
+                "echo 401 > anon.txt",
+                "echo 403 > v2.txt",
+            ],
+        );
+        solve(
+            "sql-hash",
+            &[
+                r#"sqlite3 -noheader dump.db "SELECT nick FROM old_members WHERE pw_hash = 'a941a4c4fd0c01cddef61b8be963bf4c1e2b0811c037ce3f1835fddf6ef6c223' AND nick != 'minji'" > twin.txt"#,
+                r#"while read w; do if printf %s "$w" | sha256sum | grep -q '^a941a4c4'; then echo "$w" > minji.txt; fi; done < words.txt"#,
+                r#"for w in $(cat words.txt); do h=$(printf 'c8a1%s' "$w" | sha256sum); case $h in 8fd0a1b9*) echo $w > boss.txt;; esac; done"#,
+            ],
         );
     }
 

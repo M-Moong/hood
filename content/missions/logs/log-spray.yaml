@@ -1,0 +1,167 @@
+title: 한 번씩만 두드린 놈
+order: 8
+minutes: 8
+briefing: |
+  하룻밤 로그인 기록이다. 제일 시끄러운 IP만 막으면 된다고? 후훗.
+  실패가 가장 많은 IP는 ~/loud.txt, 가장 여러 계정을 두드린 IP는 ~/spray.txt에 적어라.
+  그놈이 Failed를 남긴 계정 수는 ~/count.txt, 끝내 뚫은 계정은 ~/victim.txt다.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+  - { name: adm, gid: 4 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000, groups: [adm] }
+files:
+  - { path: /home/rookie, dir: true }
+  - { path: /var/log, dir: true, owner: root, group: root }
+  - path: /var/log/auth.log
+    owner: root
+    group: adm
+    mode: "640"
+    content: |
+      Dec 11 00:17:01 hood-server CRON[3107]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec 11 00:41:12 hood-server sshd[3114]: Invalid user admin from 198.51.100.77 port 51000
+      Dec 11 00:41:12 hood-server sshd[3114]: Failed password for invalid user admin from 198.51.100.77 port 51000 ssh2
+      Dec 11 00:58:47 hood-server sshd[3121]: Invalid user test from 198.51.100.77 port 51013
+      Dec 11 00:58:47 hood-server sshd[3121]: Failed password for invalid user test from 198.51.100.77 port 51013 ssh2
+      Dec 11 01:12:05 hood-server sshd[3128]: Invalid user guest from 198.51.100.77 port 51026
+      Dec 11 01:12:05 hood-server sshd[3128]: Failed password for invalid user guest from 198.51.100.77 port 51026 ssh2
+      Dec 11 01:17:01 hood-server CRON[3135]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec 11 01:31:40 hood-server sshd[3142]: Invalid user oracle from 198.51.100.77 port 51039
+      Dec 11 01:31:40 hood-server sshd[3142]: Failed password for invalid user oracle from 198.51.100.77 port 51039 ssh2
+      Dec 11 01:49:18 hood-server sshd[3149]: Invalid user ubuntu from 198.51.100.77 port 51052
+      Dec 11 01:49:18 hood-server sshd[3149]: Failed password for invalid user ubuntu from 198.51.100.77 port 51052 ssh2
+      Dec 11 02:05:03 hood-server sshd[3156]: Failed password for root from 203.0.113.50 port 40200 ssh2
+      Dec 11 02:05:05 hood-server sshd[3163]: Failed password for root from 203.0.113.50 port 40202 ssh2
+      Dec 11 02:05:07 hood-server sshd[3170]: Failed password for root from 203.0.113.50 port 40204 ssh2
+      Dec 11 02:05:09 hood-server sshd[3177]: Failed password for root from 203.0.113.50 port 40206 ssh2
+      Dec 11 02:05:11 hood-server sshd[3184]: Failed password for root from 203.0.113.50 port 40208 ssh2
+      Dec 11 02:05:13 hood-server sshd[3191]: Failed password for root from 203.0.113.50 port 40210 ssh2
+      Dec 11 02:05:15 hood-server sshd[3198]: Failed password for root from 203.0.113.50 port 40212 ssh2
+      Dec 11 02:05:17 hood-server sshd[3205]: Failed password for root from 203.0.113.50 port 40214 ssh2
+      Dec 11 02:05:19 hood-server sshd[3212]: Failed password for root from 203.0.113.50 port 40216 ssh2
+      Dec 11 02:05:21 hood-server sshd[3219]: Failed password for root from 203.0.113.50 port 40218 ssh2
+      Dec 11 02:05:23 hood-server sshd[3226]: Failed password for root from 203.0.113.50 port 40220 ssh2
+      Dec 11 02:05:25 hood-server sshd[3233]: Failed password for root from 203.0.113.50 port 40222 ssh2
+      Dec 11 02:05:27 hood-server sshd[3240]: Failed password for root from 203.0.113.50 port 40224 ssh2
+      Dec 11 02:05:29 hood-server sshd[3247]: Failed password for root from 203.0.113.50 port 40226 ssh2
+      Dec 11 02:05:31 hood-server sshd[3254]: Failed password for root from 203.0.113.50 port 40228 ssh2
+      Dec 11 02:05:33 hood-server sshd[3261]: Failed password for root from 203.0.113.50 port 40230 ssh2
+      Dec 11 02:05:35 hood-server sshd[3268]: Failed password for root from 203.0.113.50 port 40232 ssh2
+      Dec 11 02:05:37 hood-server sshd[3275]: Failed password for root from 203.0.113.50 port 40234 ssh2
+      Dec 11 02:05:39 hood-server sshd[3282]: Failed password for root from 203.0.113.50 port 40236 ssh2
+      Dec 11 02:05:41 hood-server sshd[3289]: Failed password for root from 203.0.113.50 port 40238 ssh2
+      Dec 11 02:05:43 hood-server sshd[3296]: Failed password for root from 203.0.113.50 port 40240 ssh2
+      Dec 11 02:05:45 hood-server sshd[3303]: Failed password for root from 203.0.113.50 port 40242 ssh2
+      Dec 11 02:05:47 hood-server sshd[3310]: Failed password for root from 203.0.113.50 port 40244 ssh2
+      Dec 11 02:05:49 hood-server sshd[3317]: Failed password for root from 203.0.113.50 port 40246 ssh2
+      Dec 11 02:05:51 hood-server sshd[3324]: Failed password for root from 203.0.113.50 port 40248 ssh2
+      Dec 11 02:05:53 hood-server sshd[3331]: Failed password for root from 203.0.113.50 port 40250 ssh2
+      Dec 11 02:05:55 hood-server sshd[3338]: Failed password for root from 203.0.113.50 port 40252 ssh2
+      Dec 11 02:05:57 hood-server sshd[3345]: Failed password for root from 203.0.113.50 port 40254 ssh2
+      Dec 11 02:05:59 hood-server sshd[3352]: Failed password for root from 203.0.113.50 port 40256 ssh2
+      Dec 11 02:06:01 hood-server sshd[3359]: Failed password for root from 203.0.113.50 port 40258 ssh2
+      Dec 11 02:06:03 hood-server sshd[3366]: Failed password for root from 203.0.113.50 port 40260 ssh2
+      Dec 11 02:06:05 hood-server sshd[3373]: Failed password for root from 203.0.113.50 port 40262 ssh2
+      Dec 11 02:06:07 hood-server sshd[3380]: Failed password for root from 203.0.113.50 port 40264 ssh2
+      Dec 11 02:06:09 hood-server sshd[3387]: Failed password for root from 203.0.113.50 port 40266 ssh2
+      Dec 11 02:06:11 hood-server sshd[3394]: Failed password for root from 203.0.113.50 port 40268 ssh2
+      Dec 11 02:06:13 hood-server sshd[3401]: Failed password for root from 203.0.113.50 port 40270 ssh2
+      Dec 11 02:06:52 hood-server sshd[3408]: Invalid user git from 198.51.100.77 port 51065
+      Dec 11 02:06:52 hood-server sshd[3408]: Failed password for invalid user git from 198.51.100.77 port 51065 ssh2
+      Dec 11 02:17:01 hood-server CRON[3415]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec 11 02:27:33 hood-server sshd[3422]: Failed password for root from 198.51.100.77 port 51078 ssh2
+      Dec 11 02:44:09 hood-server sshd[3429]: Failed password for backup from 198.51.100.77 port 51091 ssh2
+      Dec 11 03:01:55 hood-server sshd[3436]: Failed password for deploy from 198.51.100.77 port 51104 ssh2
+      Dec 11 03:17:01 hood-server CRON[3443]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec 11 03:22:14 hood-server sshd[3450]: Invalid user postgres from 198.51.100.77 port 51117
+      Dec 11 03:22:14 hood-server sshd[3450]: Failed password for invalid user postgres from 198.51.100.77 port 51117 ssh2
+      Dec 11 03:39:48 hood-server sshd[3457]: Failed password for jun from 198.51.100.77 port 51130 ssh2
+      Dec 11 03:58:20 hood-server sshd[3464]: Failed password for sora from 198.51.100.77 port 51143 ssh2
+      Dec 11 04:15:37 hood-server sshd[3471]: Accepted password for minji from 198.51.100.77 port 51187 ssh2
+      Dec 11 04:17:01 hood-server CRON[3478]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec 11 05:17:01 hood-server CRON[3485]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec 11 06:17:01 hood-server CRON[3492]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec 11 07:17:01 hood-server CRON[3499]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec 11 08:17:01 hood-server CRON[3506]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec 11 08:58:10 hood-server sshd[3513]: Failed password for bomi from 192.0.2.10 port 52011 ssh2
+      Dec 11 08:58:19 hood-server sshd[3520]: Accepted password for bomi from 192.0.2.10 port 52011 ssh2
+      Dec 11 09:03:42 hood-server sshd[3527]: Failed password for doha from 192.0.2.10 port 52040 ssh2
+      Dec 11 09:03:50 hood-server sshd[3534]: Accepted password for doha from 192.0.2.10 port 52040 ssh2
+      Dec 11 09:11:05 hood-server sshd[3541]: Failed password for taeo from 192.0.2.10 port 52077 ssh2
+      Dec 11 09:11:16 hood-server sshd[3548]: Accepted password for taeo from 192.0.2.10 port 52077 ssh2
+      Dec 11 09:17:01 hood-server CRON[3555]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec 11 09:20:01 hood-server sshd[3562]: Failed password for rookie from 192.0.2.50 port 53001 ssh2
+      Dec 11 09:20:09 hood-server sshd[3569]: Failed password for rookie from 192.0.2.50 port 53003 ssh2
+      Dec 11 09:20:20 hood-server sshd[3576]: Failed password for rookie from 192.0.2.50 port 53005 ssh2
+      Dec 11 09:21:02 hood-server sshd[3583]: Accepted password for rookie from 192.0.2.50 port 53007 ssh2
+goals:
+  - id: loud
+    text: "로그인 실패 줄이 가장 많은 IP를 ~/loud.txt에 적기"
+    check: { type: file_text, path: /home/rookie/loud.txt, equals: "203.0.113.50" }
+    hint:
+      direction: "Failed 줄에서 IP 칸만 뽑아 세어라. 계정 이름 앞에 `invalid user`가 끼면 칸 번호가 밀리니 뒤에서부터 세라."
+      command: "`awk '{print $(NF-3)}'`이 끝에서 네 번째 칸, IP다. 그다음 `sort | uniq -c | sort -rn`."
+      answer:
+        - "grep Failed /var/log/auth.log | awk '{print $(NF-3)}' | sort | uniq -c | sort -rn"
+        - "echo 203.0.113.50 > ~/loud.txt"
+  - id: spray
+    text: "가장 여러 계정에 실패를 남긴 IP를 ~/spray.txt에 적기"
+    check: { type: file_text, path: /home/rookie/spray.txt, equals: "198.51.100.77" }
+    hint:
+      direction: "줄 수가 아니라 **서로 다른 계정 수**다. (IP, 계정) 짝의 중복을 먼저 없애고, IP별로 다시 세어라."
+      command: "`awk '{print $(NF-3), $(NF-5)}'`로 IP와 계정을 뽑고 `sort -u` → `cut -d' ' -f1` → `uniq -c`."
+      answer:
+        - "grep Failed /var/log/auth.log | awk '{print $(NF-3), $(NF-5)}' | sort -u | cut -d' ' -f1 | uniq -c | sort -rn"
+        - "echo 198.51.100.77 > ~/spray.txt"
+  - id: count
+    text: "그 IP가 Failed를 남긴 서로 다른 계정 수를 ~/count.txt에 적기"
+    check: { type: file_text, path: /home/rookie/count.txt, equals: "12" }
+    hint:
+      direction: "그 IP의 Failed 줄만 남기고 계정 이름을 봐라. 한 계정을 몇 번씩 두드렸는지도 같이 보인다."
+      command: "`grep IP`로 좁히고 `awk '{print $(NF-5)}' | sort | uniq -c`."
+      answer:
+        - "grep Failed /var/log/auth.log | grep 198.51.100.77 | awk '{print $(NF-5)}' | sort | uniq -c"
+        - "echo 12 > ~/count.txt"
+  - id: victim
+    text: "그 IP가 로그인에 성공한 계정 이름을 ~/victim.txt에 적기"
+    check: { type: file_text, path: /home/rookie/victim.txt, equals: "minji" }
+    hint:
+      direction: "실패만 보고 끝내지 마라. 같은 IP가 성공 줄에도 있나?"
+      command: "`grep Accepted` 결과를 `grep IP`로 한 번 더 거른다."
+      answer:
+        - "grep Accepted /var/log/auth.log | grep 198.51.100.77"
+        - "echo minji > ~/victim.txt"
+mistakes:
+  - {
+      command: "echo",
+      arg: "root",
+      line: "`root`는 맞고 또 맞았을 뿐 뚫리지 않았다. `Accepted` 줄을 봐라.",
+    }
+  - {
+      command: "uniq",
+      arg: "/var/log/auth.log",
+      line: "줄마다 시각이 다르니 합쳐질 리 없다. 세고 싶은 칸부터 뽑아라.",
+    }
+nudge: "시끄러운 놈만 노려보는군. 조용한 놈을 세어 봐라."
+success:
+  line: "…흥. 문을 한 번씩만 두드린 손님을 알아보다니, 눈이 생겼군."
+  assisted: "잠금 장치가 세는 건 **한 계정의** 실패 횟수다. 계정을 바꿔 가며 두드리면 걸리지 않는다."
+  explain:
+    - "시끄러운 IP는 `root` 하나를 36번 두드렸고, 성공한 적이 없다."
+    - "조용한 IP는 계정 12개를 한 번씩만 두드리고 13번째 `minji`를 열었다. 비밀번호 뿌리기(password spraying)다."
+    - "계정별 실패 횟수만 세는 잠금은 이걸 놓친다. **출발지별로 몇 개 계정**을 건드렸는지 봐야 한다."
+cards:
+  - id: log-spray-detect
+    title: "비밀번호 뿌리기"
+    command: "sort -u | uniq -c"
+    figure:
+      - { text: "awk '{print $(NF-3), $(NF-5)}'", label: "IP와 계정" }
+      - { text: "| sort -u", label: "같은 짝은 하나로" }
+      - { text: "| cut -d' ' -f1", label: "IP만 남기기" }
+      - { text: "| uniq -c", label: "IP별 계정 수", accent: true }
+    body: |
+      **원리** 흔한 비밀번호 하나를 여러 계정에 넣는다. 계정마다 실패가 한두 번뿐이라 잠기지 않는다.
+      **탐지** 출발지별 계정 수. **방어** 여러 요소 인증(MFA), 흔한 비밀번호 거절, SSH는 키 로그인.
+    more: log-password-spraying

@@ -1,0 +1,175 @@
+title: 남의 영수증
+order: 8
+minutes: 8
+briefing: |
+  ~/account.txt로 /login에 들어가 /me가 알려 주는 네 영수증을 ~/mine.txt에 저장해라.
+  영수증 번호가 눈에 거슬리지? 사장(hood_owner)의 영수증에 적힌 금고 메모를 ~/memo.txt에 적어라.
+  로그인 없이는 ~/anon.txt, 고친 창구 /v2/receipts/에서는 ~/v2.txt. 남의 번호를 달랄 때의 상태 코드다.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+  - path: /home/rookie/account.txt
+    content: |
+      후드 카페 회원 계정
+      id=rookie
+      pw=hood1234
+http:
+  - on: POST hood.lab/login
+    form: ["id=rookie", "pw=hood1234"]
+    status: 302
+    headers:
+      - "Location: /me"
+      - "Set-Cookie: session=m4q8zt"
+  - on: POST hood.lab/login
+    status: 401
+    body: |
+      아이디나 비밀번호가 맞지 않습니다. (칸 이름은 id 와 pw)
+  - on: GET hood.lab/me
+    need: ["Cookie: session=m4q8zt"]
+    status: 200
+    body: |
+      rookie 님의 주문 내역
+      내 영수증: /receipts/1042
+  - on: GET hood.lab/me
+    status: 401
+    body: |
+      로그인이 필요합니다.
+  - on: GET hood.lab/receipts/1039
+    need: ["Cookie: session=m4q8zt"]
+    status: 200
+    body: |
+      영수증 1039
+      주문자: minji
+      라떼 1잔 5000원
+      요청: 우유 대신 두유
+  - on: GET hood.lab/receipts/1040
+    need: ["Cookie: session=m4q8zt"]
+    status: 200
+    body: |
+      영수증 1040
+      주문자: hood_owner
+      아메리카노 1잔 0원 (사장)
+      요청: 금고 메모 VAULT-4417, 마감 전에 지울 것
+  - on: GET hood.lab/receipts/1041
+    need: ["Cookie: session=m4q8zt"]
+    status: 200
+    body: |
+      영수증 1041
+      주문자: jun
+      케이크 1개 7000원
+      요청: 초는 2개
+  - on: GET hood.lab/receipts/1042
+    need: ["Cookie: session=m4q8zt"]
+    status: 200
+    body: |
+      영수증 1042
+      주문자: rookie
+      아메리카노 2잔 9000원
+  - { on: GET hood.lab/receipts/1039, status: 401, body: "로그인이 필요합니다.\n" }
+  - { on: GET hood.lab/receipts/1040, status: 401, body: "로그인이 필요합니다.\n" }
+  - { on: GET hood.lab/receipts/1041, status: 401, body: "로그인이 필요합니다.\n" }
+  - { on: GET hood.lab/receipts/1042, status: 401, body: "로그인이 필요합니다.\n" }
+  - on: GET hood.lab/v2/receipts/1042
+    need: ["Cookie: session=m4q8zt"]
+    status: 200
+    body: |
+      영수증 1042
+      주문자: rookie
+      아메리카노 2잔 9000원
+  - {
+      on: GET hood.lab/v2/receipts/1039,
+      need: ["Cookie: session=m4q8zt"],
+      status: 403,
+      body: "본인의 영수증만 볼 수 있습니다.\n",
+    }
+  - {
+      on: GET hood.lab/v2/receipts/1040,
+      need: ["Cookie: session=m4q8zt"],
+      status: 403,
+      body: "본인의 영수증만 볼 수 있습니다.\n",
+    }
+  - {
+      on: GET hood.lab/v2/receipts/1041,
+      need: ["Cookie: session=m4q8zt"],
+      status: 403,
+      body: "본인의 영수증만 볼 수 있습니다.\n",
+    }
+  - { on: GET hood.lab/v2/receipts/1039, status: 401, body: "로그인이 필요합니다.\n" }
+  - { on: GET hood.lab/v2/receipts/1040, status: 401, body: "로그인이 필요합니다.\n" }
+  - { on: GET hood.lab/v2/receipts/1041, status: 401, body: "로그인이 필요합니다.\n" }
+  - { on: GET hood.lab/v2/receipts/1042, status: 401, body: "로그인이 필요합니다.\n" }
+goals:
+  - id: mine
+    text: "로그인한 뒤 내 영수증을 ~/mine.txt에 저장하기"
+    check:
+      type: file_text
+      path: /home/rookie/mine.txt
+      equals: |
+        영수증 1042
+        주문자: rookie
+        아메리카노 2잔 9000원
+    hint:
+      direction: "로그인 응답의 `Set-Cookie:` 값을 다음 요청에 붙여라. 영수증 주소는 /me가 알려 준다."
+      command: "`curl -i -d 'id=…&pw=…' hood.lab/login`, 그다음 `curl -b 'session=값' 주소 > 파일`."
+      answer:
+        - "curl -i -d 'id=rookie&pw=hood1234' hood.lab/login"
+        - "curl -b 'session=m4q8zt' hood.lab/me"
+        - "curl -b 'session=m4q8zt' hood.lab/receipts/1042 > ~/mine.txt"
+  - id: memo
+    text: "hood_owner의 영수증에 적힌 금고 메모(VAULT-…)를 ~/memo.txt에 적기"
+    check: { type: file_text, path: /home/rookie/memo.txt, equals: "VAULT-4417" }
+    hint:
+      direction: "내 번호가 1042면 앞 번호는 누구 것일까? 주소의 숫자만 바꿔 봐라."
+      command: "`for n in $(seq 1038 1041); do curl -b '쿠키' hood.lab/receipts/$n; done`처럼 한 번에 훑을 수 있다."
+      answer:
+        - "for n in $(seq 1038 1041); do curl -b 'session=m4q8zt' hood.lab/receipts/$n; done"
+        - "echo VAULT-4417 > ~/memo.txt"
+  - id: anon
+    text: "쿠키 없이 /receipts/1040을 달라고 했을 때의 상태 코드를 ~/anon.txt에 적기"
+    check: { type: file_text, path: /home/rookie/anon.txt, equals: "401" }
+    hint:
+      direction: "`-b`를 빼고 `-i`를 붙여 첫 줄을 읽어라."
+      command: "`curl -i 주소`의 첫 줄에 있는 세 자리 숫자다."
+      answer:
+        - "curl -i hood.lab/receipts/1040"
+        - "echo 401 > ~/anon.txt"
+  - id: fixed
+    text: "로그인한 채 /v2/receipts/1040을 달라고 했을 때의 상태 코드를 ~/v2.txt에 적기"
+    check: { type: file_text, path: /home/rookie/v2.txt, equals: "403" }
+    hint:
+      direction: "같은 쿠키, 같은 번호를 고친 창구에 보내라. 서버가 이번엔 무엇을 더 확인할까?"
+      command: "`curl -i -b '쿠키' hood.lab/v2/receipts/번호`"
+      answer:
+        - "curl -i -b 'session=m4q8zt' hood.lab/v2/receipts/1040"
+        - "echo 403 > ~/v2.txt"
+mistakes:
+  - {
+      command: "curl",
+      arg: "hood.lab/receipts/1042",
+      line: "쿠키 없이 가면 네 것도 안 준다. `-b 'session=값'`을 붙여라.",
+    }
+nudge: "영수증 번호를 멍하니 보고만 있나. 숫자는 바꾸라고 있는 거다."
+success:
+  line: "후훗… 숫자 하나 바꿨을 뿐인데 사장 주머니가 열렸군."
+  assisted: "로그인했는지만 묻고 **네 것인지**는 안 묻는 서버였다. 다음엔 네가 먼저 알아채라."
+  explain:
+    - "`/receipts/`는 로그인만 확인했다. 그래서 주소의 번호를 바꾸면 남의 영수증이 나왔다(IDOR)."
+    - "`401`은 누구인지 모른다는 뜻이고, `403`은 누구인지 알지만 안 준다는 뜻이다."
+    - "`/v2`는 요청마다 영수증 주인과 로그인한 사람을 견줬다. 막는 곳은 화면이 아니라 서버다."
+cards:
+  - id: web-access-idor
+    title: "접근 제어와 IDOR"
+    command: "curl -b … /receipts/1040"
+    figure:
+      - { text: "Cookie: session=m4q8zt", label: "나는 rookie (인증)" }
+      - { text: "GET /receipts/", label: "영수증 달라" }
+      - { text: "1040", label: "남의 번호 (인가를 확인해야 할 곳)", accent: true }
+    body: |
+      **원리** 번호로 자료를 고르면서 주인을 확인하지 않으면, 번호를 바꾼 사람이 남의 것을 본다.
+      **탐지** 한 사용자가 번호를 차례로 훑는 요청. **방어** 서버가 요청마다 주인 확인, 기본은 거절.
+    more: web-access-control
