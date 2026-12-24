@@ -955,6 +955,22 @@ mod tests {
         assert!(!start(&app, &ms, FIRST).unwrap().resumed);
     }
 
+    #[test]
+    fn nano_saves_are_graded_and_replayed_on_resume() {
+        let (app, ms) = state();
+        let s = start(&app, &ms, FIRST).unwrap();
+        input(&app, &ms, &s.session, "whoami").unwrap();
+        let saved = input(&app, &ms, &s.session, "\0note.txt\0student\n").unwrap();
+        assert!(!saved.failed && saved.mistake.is_none());
+
+        let again = start(&app, &ms, FIRST).unwrap();
+        assert!(again.resumed);
+        // 저장은 파일만 되살리고 화면에는 그리지 않는다.
+        assert_eq!(again.log.len(), 1);
+        let shown = input(&app, &ms, &again.session, "cat note.txt").unwrap();
+        assert_eq!(shown.output, "student\n");
+    }
+
     const BOSS: &str = "terminal-hoodinal";
     const SOLUTION: &[&str] = &[
         "mkdir evidence",
