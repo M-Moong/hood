@@ -7,7 +7,16 @@ import { missionComplete, saveLine, type LogEntry, type Screen } from "@/lib/api
 import { openScreen, type FullScreen } from "@/lib/fullscreen";
 import { columns } from "@/lib/screenText";
 import { clearSteps, introSteps, type Step } from "@/lib/intro";
-import { emptyEditor, erase, feed, inputKeys, paintPrompt, repaint, toEnd } from "@/lib/lineEditor";
+import {
+  emptyEditor,
+  erase,
+  feed,
+  paintPrompt,
+  PASTE,
+  remember,
+  repaint,
+  toEnd,
+} from "@/lib/lineEditor";
 
 export interface TerminalReply {
   output: string;
@@ -19,6 +28,8 @@ export interface TerminalReply {
   prompt?: string;
   /** 스테이지를 클리어했다: 연출을 보여 주고(그동안 입력 잠금) 끝나면 `done`을 부른다. */
   cleared?: { quip: string; done: () => void };
+  /** 보스에서 되돌릴 수 없는 실수를 했다: 남은 줄을 실행하지 않는다. */
+  gameOver?: boolean;
 }
 
 /** 클리어 연출이 끝나고 `done`까지의 여유. */
@@ -122,6 +133,8 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
     term.loadAddon(fit);
     term.open(el);
     fit.fit();
+    // 붙여넣은 글을 친 글과 구별한다. 그래야 여러 줄을 Enter 전에 실행하지 않는다.
+    term.write("\x1b[?2004h");
     term.focus();
     // Tab은 완성에 쓰고, 키보드 사용자가 터미널 밖으로 나가는 길은 Esc(다음)와 Shift+Tab(이전)이다.
     term.attachCustomKeyEventHandler((e) => {
@@ -141,14 +154,10 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
 
     let disposed = false;
     let busy = false;
-    // 붙여넣은 줄을 차례로 실행하는 중. 그동안 친 것은 섞지 않는다.
-    let pasting = false;
     // 떠 있는 전체 화면 프로그램. 있으면 키는 모두 여기로 간다.
     let app: FullScreen | null = null;
     let current = paintPrompt(prompt);
-    const past = log
-      .map((e) => e.line.trim())
-      .filter((line, i, all) => line && line !== all[i - 1]);
+    const past = log.reduce<string[]>((all, e) => remember(all, e.line, e.prompt === "> "), []);
     let editor = { ...emptyEditor, past, at: past.length };
 
     // 입력 중인 줄은 xterm이 다시 접어 주지 않는다. 지우고 크기를 바꾼 뒤 새로 그린다.
@@ -245,7 +254,7 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
     el.addEventListener("compositionupdate", hangul, true);
 
     const complete = async () => {
-      if (busy || pasting || steps.length || ended) return;
+      if (busy || steps.length || ended) return;
       // 검색 중의 Tab은 찾은 줄을 받아들인 뒤 완성한다.
       if (editor.search) {
         const r = feed(editor, "\x1b", current, term.cols);
@@ -255,7 +264,8 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
       const asked = editor;
       let c;
       try {
-        c = await missionComplete(asked.line.slice(0, asked.cursor));
+        // 여러 줄이면 커서가 있는 줄만 완성한다.
+        c = await missionComplete(asked.line.slice(0, asked.cursor).split("\n").pop()!);
       } catch {
         return;
       }
@@ -293,9 +303,43 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
       return cleared;
     };
 
-    /** 키 하나(또는 붙여넣은 한 줄)를 처리한다. 입력이 잠겨 버렸으면 false. */
-    const press = async (input: string) => {
-      if (busy || steps.length || ended) return false;
+    /** Enter로 받은 버퍼를 위에서부터 한 줄씩 실행한다. 사이에는 bash처럼 프롬프트 없이 출력만 낸다. */
+    const execute = async (lines: string[], record: boolean) => {
+      let cleared: TerminalReply["cleared"];
+      for (const [i, line] of lines.entries()) {
+        // 앞 줄의 결과가 화면(React 상태)에 반영된 뒤에 다음 줄을 실행한다.
+        if (i) await new Promise((next) => setTimeout(next));
+        if (disposed) return;
+        if (record) {
+          const past = remember(editor.past, line, current === "> ");
+          editor = { ...editor, past, at: past.length };
+        }
+        let out: TerminalReply;
+        try {
+          out = await latest.current(line);
+        } catch {
+          out = { output: "", clear: false };
+        }
+        if (out.screens?.length) {
+          const saved = await showScreens(out.screens);
+          cleared ??= saved;
+        }
+        cleared ??= out.cleared;
+        if (disposed) return;
+        if (out.clear) term.write(CLEAR);
+        if (out.output) term.write(toTerminal(columns(out.output, term.cols)));
+        current = out.prompt ? paintPrompt(out.prompt) : current;
+        if (out.gameOver) break;
+      }
+      if (cleared) play(clearSteps(stage, title, cleared.quip, current), cleared.done);
+      else term.write(current);
+    };
+
+    const data = term.onData(async (input) => {
+      // 조합 완료·붙여넣기가 여기로 온다.
+      if (HANGUL.test(input)) return warnHangul();
+      if (app) return app.key(input.replace(PASTE, ""));
+      if (busy || steps.length || ended) return;
       const r = feed(editor, input, current, term.cols);
       editor = r.editor;
       term.write(r.output);
@@ -306,42 +350,14 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
       } else if (r.action === "clear") {
         term.write(CLEAR + repaint(editor, current, term.cols));
       } else if (r.action === "submit" || cancel) {
+        const lines = cancel ? ["\x03"] : r.line.split("\n");
+        const pasted = lines.length > 1;
+        // 끝의 줄바꿈은 빈 줄이 아니다.
+        if (pasted && !lines[lines.length - 1]) lines.pop();
         busy = true;
-        let out: TerminalReply;
-        try {
-          out = await latest.current(cancel ? "\x03" : r.line);
-        } catch {
-          out = { output: "", clear: false };
-        }
-        if (out.screens?.length) {
-          const cleared = await showScreens(out.screens);
-          out = { ...out, cleared: out.cleared ?? cleared };
-        }
+        await execute(lines, pasted);
         busy = false;
-        if (disposed) return false;
-        if (out.clear) term.write(CLEAR);
-        if (out.output) term.write(toTerminal(columns(out.output, term.cols)));
-        current = out.prompt ? paintPrompt(out.prompt) : current;
-        if (out.cleared)
-          play(clearSteps(stage, title, out.cleared.quip, current), out.cleared.done);
-        else term.write(current);
       }
-      return true;
-    };
-
-    const data = term.onData(async (input) => {
-      // 조합 완료·붙여넣기가 여기로 온다.
-      if (HANGUL.test(input)) return warnHangul();
-      if (app) return app.key(input);
-      if (pasting) return;
-      const keys = inputKeys(input);
-      pasting = keys.length > 1;
-      for (const [i, k] of keys.entries()) {
-        // 앞 줄의 결과가 화면(React 상태)에 반영된 뒤에 다음 줄을 실행한다.
-        if (i) await new Promise((next) => setTimeout(next));
-        if (disposed || !(await press(k))) break;
-      }
-      pasting = false;
     });
 
     const resize = new ResizeObserver(refit);

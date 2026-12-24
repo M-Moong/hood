@@ -18,7 +18,7 @@ beforeAll(() => {
   };
 });
 
-test("붙여넣은 줄은 차례로 실행하고, less가 열리면 닫은 뒤에 이어 간다", async () => {
+test("붙여넣은 줄은 Enter 전에는 실행하지 않고, less가 열리면 닫은 뒤에 이어 간다", async () => {
   const sent: string[] = [];
   const run = vi.fn(async (line: string): Promise<TerminalReply> => {
     sent.push(line);
@@ -32,21 +32,25 @@ test("붙여넣은 줄은 차례로 실행하고, less가 열리면 닫은 뒤�
     <Terminal label="t" stage={1} title="t" resumed log={[]} prompt="$ " fontSize={14} run={run} />,
   );
   const input = container.querySelector("textarea")!;
+  // xterm이 bracketed paste 모드를 켜고 화면이 준비될 때까지 기다린다.
+  const settle = () => new Promise((done) => setTimeout(done, 50));
   const paste = (text: string) => {
     const event = new Event("paste", { bubbles: true, cancelable: true });
     Object.assign(event, { clipboardData: { getData: () => text } });
     input.dispatchEvent(event);
   };
-  const settle = () => new Promise((done) => setTimeout(done, 50));
+  const press = (key: string, keyCode: number) =>
+    input.dispatchEvent(new KeyboardEvent("keydown", { key, keyCode, bubbles: true }));
+  await settle();
 
-  paste("pwd\nless a\nwhoami\nls");
+  paste("pwd\nless a\nwhoami\n");
+  await settle();
+  expect(sent).toEqual([]);
+  press("Enter", 13);
   await settle();
   expect(sent).toEqual(["pwd", "less a"]);
-  // 떠 있는 less에 q를 보내면 남은 줄이 이어지고, 마지막 줄은 실행하지 않는다.
+  // 떠 있는 less에 q를 보내면 남은 줄이 이어진다. 끝의 줄바꿈은 빈 줄로 실행하지 않는다.
   paste("q");
   await settle();
   expect(sent).toEqual(["pwd", "less a", "whoami"]);
-  paste("\n");
-  await settle();
-  expect(sent).toEqual(["pwd", "less a", "whoami", "ls"]);
 });

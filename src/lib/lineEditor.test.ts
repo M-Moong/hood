@@ -4,7 +4,7 @@ import {
   emptyEditor,
   erase,
   feed,
-  inputKeys,
+  remember,
   paintPrompt,
   repaint,
   type Editor,
@@ -87,10 +87,9 @@ test("Ctrl+C는 줄을 버리고, Ctrl+L은 화면 지우기를 요청한다", (
   expect(type(["a", "\x0c"]).actions).toEqual(["clear"]);
 });
 
-test("글 속 줄바꿈과 탭은 공백이 되고 제어 문자는 버린다. 방향키 외 이스케이프는 무시한다", () => {
-  const r = type(["echo a\nrm b\u0000\u001b[31m"]);
-  expect(r.submitted).toEqual([]);
-  expect(r.editor.line).toBe("echo a rm b");
+test("붙여넣은 글의 탭은 공백이 되고 제어 문자는 버린다. 방향키 외 이스케이프는 무시한다", () => {
+  const r = type(["\x1b[200~echo\ta\u0000\u001b[31m\x1b[201~"]);
+  expect(r.editor.line).toBe("echo a");
   expect(type(["\x1b[5~", "\x1bOP"]).editor.line).toBe("");
 });
 
@@ -216,13 +215,85 @@ test.each([6, 20])(
   },
 );
 
-test("붙여넣은 여러 줄은 줄마다 실행하고, 마지막 줄바꿈이 없는 글은 남긴다", () => {
-  const paste = "for x in a\r\ndo\n\techo $x\ndone\r\rls -l";
-  const r = type(inputKeys(paste));
-  expect(r.submitted).toEqual(["for x in a", "do", " echo $x", "done", ""]);
-  expect(r.editor.line).toBe("ls -l");
-  expect(type(inputKeys("pwd\r")).submitted).toEqual(["pwd"]);
-  expect(inputKeys("\r")).toEqual(["\r"]);
-  expect(inputKeys("a b")).toEqual(["a b"]);
-  expect(inputKeys("\x1b\r")).toEqual(["\x1b\r"]);
+const paste = (text: string) => `\x1b[200~${text}\x1b[201~`;
+
+test("붙여넣은 여러 줄은 실행하지 않고 버퍼에 그대로 둔다. Enter에 한 번에 넘긴다", () => {
+  const r = type([paste("for x in a\r\ndo\r\techo $x\rdone\r")]);
+  expect(r.submitted).toEqual([]);
+  expect(r.editor.line).toBe("for x in a\ndo\n echo $x\ndone\n");
+  const entered = type(["\r"], r.editor);
+  expect(entered.submitted).toEqual(["for x in a\ndo\n echo $x\ndone\n"]);
+  // 여러 줄은 실행하는 쪽이 명령마다 기록한다.
+  expect(entered.editor.past).toEqual([]);
+  // 줄바꿈 하나만 붙여넣어도 실행하지 않는다.
+  expect(type(["l", "s", paste("\r")]).submitted).toEqual([]);
+  expect(type([paste("a\rb"), "\x03"]).editor.line).toBe("");
+});
+
+test.each([
+  ["Ctrl+A는 버퍼 맨 앞", ["\x01"], "|echo one\necho two"],
+  ["Ctrl+E는 버퍼 맨 끝", ["\x01", "\x05"], "echo one\necho two|"],
+  ["Ctrl+U는 버퍼 앞까지", ["\x15"], "|"],
+  ["Ctrl+K는 버퍼 끝까지", ["\x01", "\x06", "\x0b"], "e|"],
+  ["Ctrl+W는 줄바꿈을 낱말에 넣는다", ["\x17", "\x17"], "echo |"],
+  [
+    "Backspace로 줄을 합친다",
+    ["\x1b[D", "\x1b[D", "\x1b[D", "\x1b[D", "\x1b[D", "\x1b[D", "\x1b[D", "\x1b[D", "\x7f"],
+    "echo one|echo two",
+  ],
+])("여러 줄: %s", (_, keys, want) => {
+  expect(line([paste("echo one\recho two"), ...keys])).toBe(want);
+});
+
+test("길이 상한은 줄마다 센다", () => {
+  const e = feed(emptyEditor, paste(`${"a".repeat(12)}\r${"b".repeat(12)}`), P, 80, 10).editor;
+  expect(e.line).toBe(`${"a".repeat(10)}\n${"b".repeat(10)}`);
+});
+
+test.each([
+  ["붙여넣은 직후", [paste("ab\rcd\r")], ["$ ab", "cd"], [2, 0]],
+  ["꽉 찬 줄 뒤의 줄바꿈", [paste("abcdefgh\rx")], ["$ abcdefgh", "", "x"], [2, 1]],
+  ["꽉 찬 줄 끝에 줄바꿈 더하기", ["abcdefgh", paste("\r"), "z"], ["$ abcdefgh", "", "z"], [2, 1]],
+  ["윗줄 고치기", [paste("ab\rcd"), "\x01", "Z"], ["$ Zab", "cd"], [0, 3]],
+  [
+    "윗줄 끝에서 Delete로 합치기",
+    [paste("ab\rcd"), "\x01", "\x06", "\x06", "\x04"],
+    ["$ abcd"],
+    [0, 4],
+  ],
+  [
+    "긴 줄과 한글",
+    [paste("abcdefghij\r가나다라마바")],
+    ["$ abcdefgh", "ij", "가나다라마", "바"],
+    [3, 2],
+  ],
+  ["왼쪽으로 줄을 넘어", [paste("ab\rcd"), "\x1b[D", "\x1b[D", "\x1b[D"], ["$ ab", "cd"], [0, 4]],
+  ["버리기", [paste("ab\rcd"), "\x01", "\x03"], ["$ ab", "cd^C"], [2, 0]],
+  ["실행: 끝 줄바꿈이면 빈 줄이 더 생기지 않는다", [paste("ab\r"), "\r"], ["$ ab"], [1, 0]],
+])("줄바꿈: 여러 줄 %s", async (_, keys, rows, cursor) => {
+  expect(await screen(keys)).toMatchObject({ rows, cursor });
+});
+
+test("기록을 불러왔다 돌아오면 여러 줄이 그대로이고, 윗줄이 남지 않는다", async () => {
+  const past = { ...emptyEditor, past: ["ls"], at: 1 };
+  const draft = paste("ab\rcd");
+  expect(await screen([draft, "\x10"], 10, past)).toMatchObject({ rows: ["$ ls"], cursor: [0, 4] });
+  expect(await screen([draft, "\x10", "\x0e"], 10, past)).toMatchObject({
+    rows: ["$ ab", "cd"],
+    cursor: [1, 2],
+  });
+});
+
+test("이어 친 줄은 기록에서 한 명령이 된다", () => {
+  let past: string[] = [];
+  for (const [text, continued] of [
+    ["for x in a", false],
+    ["do echo $x", true],
+    ["done", true],
+    ["  ", false],
+    ["ls", false],
+    ["ls", false],
+  ] as const)
+    past = remember(past, text, continued);
+  expect(past).toEqual(["for x in a\ndo echo $x\ndone", "ls"]);
 });

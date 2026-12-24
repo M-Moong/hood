@@ -58,6 +58,12 @@ function place(text: string, cols: number) {
   let row = 0;
   let col = 0;
   for (const ch of text.replace(ESCAPES, "")) {
+    if (ch === "\n") {
+      // 마지막 칸까지 찬 줄 뒤에는 커서가 설 빈 줄이 하나 더 있다.
+      row += col === cols ? 2 : 1;
+      col = 0;
+      continue;
+    }
     const w = cells(ch);
     if (col + w > cols) {
       row++;
@@ -86,7 +92,18 @@ const move = (from: Spot, to: Spot) => {
 /** `line.slice(from)`을 쓰고 커서를 `cursor`로 옮긴다. */
 function writeFrom(head: string, line: string, from: number, cursor: number, cols: number) {
   let end = place(head + line, cols);
-  let out = line.slice(from);
+  let out = "";
+  let col = spot(head, line, from, cols).col;
+  for (const ch of line.slice(from)) {
+    if (ch === "\n") {
+      out += `${col === cols ? " " : ""}\r\n`;
+      col = 0;
+      continue;
+    }
+    if (col + cells(ch) > cols) col = 0;
+    col += cells(ch);
+    out += ch;
+  }
   // 마지막 칸까지 채우면 커서가 그 칸에 머문다. 공백 하나로 다음 줄을 만든다.
   if (end.col === cols) {
     out += " \r";
@@ -163,7 +180,8 @@ const nextPos = (line: string, cursor: number) => {
 };
 
 const WORD = /[\p{L}\p{N}]/u;
-const NONSPACE = /\S/;
+// bash의 Ctrl+W는 빈칸과 탭만 낱말 사이로 본다. 줄바꿈은 낱말의 일부다.
+const NONSPACE = /[^ \t]/;
 /** `cursor` 앞 단어의 시작. */
 const wordStart = (line: string, cursor: number, word = WORD) => {
   const c = chars(line.slice(0, cursor));
@@ -209,13 +227,16 @@ export interface Result {
   line: string;
 }
 
-/** 붙여넣은 여러 줄은 줄마다 글과 Enter로 나눈다. 마지막 줄바꿈 뒤의 글은 입력 줄에 남는다. */
-export function inputKeys(data: string): string[] {
-  if (data.startsWith("\x1b") || !/[\r\n]/.test(data)) return [data];
-  return data
-    .split(/\r\n|\r|\n/)
-    .flatMap((line, i) => (i ? ["\r", line] : [line]))
-    .filter(Boolean);
+/** 터미널이 붙여넣은 글의 앞뒤에 두르는 표시(bracketed paste). */
+// eslint-disable-next-line no-control-regex
+export const PASTE = /\x1b\[20[01]~/g;
+
+/** 기록에 한 명령을 더한다. 이어 치는 줄(`> `)은 앞 항목과 한 명령이다. */
+export function remember(past: string[], line: string, continued: boolean): string[] {
+  const last = past[past.length - 1];
+  if (continued && last !== undefined) return [...past.slice(0, -1), `${last}\n${line}`];
+  const text = line.trim();
+  return text && text !== last ? [...past, text] : past;
 }
 
 /** `cols`는 화면 너비(칸), `maxBytes`는 명령 길이 상한(UTF-8 바이트). */
@@ -270,11 +291,13 @@ export function feed(
   };
   /** 줄 끝으로 가서 `tail`을 쓰고 새 줄을 시작한다. */
   const close = (tail: string, action: Action) => {
-    const output = draw(shown, view({ ...e, cursor: line.length }, prompt), cols) + tail;
-    const trimmed = line.trim();
+    let output = draw(shown, view({ ...e, cursor: line.length }, prompt), cols);
+    // 줄바꿈으로 끝난 버퍼를 실행할 때는 커서가 이미 다음 줄에 있다.
+    if (action !== "submit" || !line.endsWith("\n")) output += tail;
+    // 여러 줄 버퍼는 실행하는 쪽이 명령마다 `remember`한다.
     const past =
-      action === "submit" && trimmed && e.past[e.past.length - 1] !== trimmed
-        ? [...e.past, trimmed]
+      action === "submit" && !line.includes("\n")
+        ? remember(e.past, line, prompt === "> ")
         : e.past;
     const fresh = { ...emptyEditor, past, at: past.length, killed: e.killed };
     return done(fresh, output, action, action === "submit" ? line : "");
@@ -287,10 +310,13 @@ export function feed(
   };
   const insert = (text: string) => {
     const size = (v: string) => new TextEncoder().encode(v).length;
-    let room = maxBytes - size(line);
+    // 상한은 명령 한 줄의 것이라 줄바꿈마다 새로 센다.
+    const tail = line.slice(cursor).split("\n")[0]!;
+    let room = maxBytes - size(line.slice(0, cursor).split("\n").pop()! + tail);
     let add = "";
     for (const ch of chars(text)) {
-      if ((room -= size(ch)) < 0) break;
+      if (ch === "\n") room = maxBytes - size(tail);
+      else if ((room -= size(ch)) < 0) continue;
       add += ch;
     }
     return edit(line.slice(0, cursor) + add + line.slice(cursor), cursor + add.length);
@@ -359,14 +385,20 @@ export function feed(
     }
   }
 
-  // 그 밖의 이스케이프 시퀀스와 제어 문자는 무시한다. 줄바꿈과 탭은 공백으로 바꾼다.
+  // 붙여넣은 줄바꿈은 실행하지 않고 버퍼에 둔다. 탭은 칸 계산이 맞게 공백으로 바꾼다.
+  if (data.startsWith("\x1b[200~"))
+    return insert(
+      data
+        .replace(PASTE, "")
+        .replace(ESCAPES, "")
+        .replace(/\r\n?/g, "\n")
+        .replace(/\t/g, " ")
+        // eslint-disable-next-line no-control-regex
+        .replace(/[\x00-\x09\x0b-\x1f\x7f]/g, ""),
+    );
+  // 그 밖의 이스케이프 시퀀스와 제어 문자는 무시한다.
   if (data.startsWith("\x1b")) return to(e);
-  return insert(
-    data
-      .replace(ESCAPES, "")
-      .replace(/[\r\n]+|\t/g, " ")
-      .replace(CONTROLS, ""),
-  );
+  return insert(data.replace(CONTROLS, ""));
 }
 
 /** 프롬프트 `user@host:path$ `를 색으로 구분한다. 모르는 모양이면 그대로 둔다. */
