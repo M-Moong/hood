@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ko } from "@/i18n/ko";
 import { missionComplete, type LogEntry } from "@/lib/api";
 import { clearSteps, introSteps, type Step } from "@/lib/intro";
-import { cells, emptyEditor, feed, paintPrompt } from "@/lib/lineEditor";
+import { emptyEditor, erase, feed, paintPrompt, repaint, toEnd } from "@/lib/lineEditor";
 
 export interface TerminalReply {
   output: string;
@@ -59,7 +59,7 @@ function focusAfter(inside: HTMLElement) {
 /** xterm.js 가상 터미널. 장식 틀 없이 부모를 꽉 채운다. 입력 편집은 `lineEditor`, 명령 해석은 Rust 시뮬레이터. */
 export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, run }: Props) {
   const host = useRef<HTMLDivElement>(null);
-  const view = useRef<{ term: XTerm; fit: FitAddon }>(null);
+  const view = useRef<{ term: XTerm; refit: () => void }>(null);
   const latest = useRef(run);
   // 한글을 칠 때마다 새 객체를 넣어 타이머를 갱신한다. 토스트가 떠 있는 동안은 문구를 바꾸지 않는다.
   const [toast, setToast] = useState<{ text: string } | null>(null);
@@ -81,7 +81,7 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
   useEffect(() => {
     if (!view.current) return;
     view.current.term.options.fontSize = fontSize;
-    view.current.fit.fit();
+    view.current.refit();
   }, [fontSize]);
 
   // 한 번 마운트하면 한 화면. 초기화는 부모가 key를 바꿔 새로 그린다.
@@ -95,6 +95,8 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
       fontSize,
       cursorBlink: true,
       screenReaderMode: true,
+      // Option을 Alt로 보낸다(Option+B/F/D 단어 이동·삭제).
+      macOptionIsMeta: true,
       theme: {
         background: v("--bg"),
         foreground: v("--text-primary"),
@@ -115,7 +117,6 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
     term.open(el);
     fit.fit();
     term.focus();
-    view.current = { term, fit };
     // Tab은 완성에 쓰고, 키보드 사용자가 터미널 밖으로 나가는 길은 Esc(다음)와 Shift+Tab(이전)이다.
     term.attachCustomKeyEventHandler((e) => {
       if (e.key !== "Tab" && e.key !== "Escape") return true;
@@ -138,6 +139,23 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
       .map((e) => e.line.trim())
       .filter((line, i, all) => line && line !== all[i - 1]);
     let editor = { ...emptyEditor, past, at: past.length };
+
+    // 입력 중인 줄은 xterm이 다시 접어 주지 않는다. 지우고 크기를 바꾼 뒤 새로 그린다.
+    let refitting = false;
+    const refit = () => {
+      if (refitting) return;
+      const size = fit.proposeDimensions();
+      if (!size || (size.cols === term.cols && size.rows === term.rows)) return;
+      if (busy || !(editor.line || editor.search)) return fit.fit();
+      refitting = true;
+      term.write(erase(editor, current, term.cols), () => {
+        refitting = false;
+        if (disposed) return;
+        fit.fit();
+        term.write(repaint(editor, current, term.cols));
+      });
+    };
+    view.current = { term, refit };
 
     // 시작·클리어 연출. 끝나기 전에는 입력을 받지 않고, 아무 키나 누르면 남은 것을 한 번에 쓴다.
     let steps: Step[] = [];
@@ -213,6 +231,12 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
 
     const complete = async () => {
       if (busy || steps.length || ended) return;
+      // 검색 중의 Tab은 찾은 줄을 받아들인 뒤 완성한다.
+      if (editor.search) {
+        const r = feed(editor, "\x1b", current, term.cols);
+        editor = r.editor;
+        term.write(r.output);
+      }
       const asked = editor;
       let c;
       try {
@@ -223,14 +247,13 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
       // 기다리는 동안 더 쳤으면 버린다.
       if (disposed || editor !== asked) return;
       if (c.insert) {
-        const r = feed(editor, c.insert, current);
+        const r = feed(editor, c.insert, current, term.cols);
         editor = r.editor;
         term.write(r.output);
       }
       if (c.options.length) {
-        const back = cells(editor.line.slice(editor.cursor));
         term.write(
-          `\r\n${c.options.join("  ")}\r\n${current}${editor.line}${back ? `\x1b[${back}D` : ""}`,
+          `${toEnd(editor, current, term.cols)}\r\n${c.options.join("  ")}\r\n${repaint(editor, current, term.cols)}`,
         );
       }
     };
@@ -239,7 +262,7 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
       // 조합 완료·붙여넣기가 여기로 온다.
       if (HANGUL.test(input)) return warnHangul();
       if (busy || steps.length || ended) return;
-      const r = feed(editor, input, current);
+      const r = feed(editor, input, current, term.cols);
       editor = r.editor;
       term.write(r.output);
       // 이어 치는 중(`> `)의 Ctrl+C는 엔진에도 알려서 치던 명령을 버린다.
@@ -247,8 +270,7 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
       if (r.action === "interrupt" && !cancel) {
         term.write(current);
       } else if (r.action === "clear") {
-        const back = cells(editor.line.slice(editor.cursor));
-        term.write(`\x1b[2J\x1b[3J\x1b[H${current}${editor.line}${back ? `\x1b[${back}D` : ""}`);
+        term.write(CLEAR + repaint(editor, current, term.cols));
       } else if (r.action === "submit" || cancel) {
         busy = true;
         let out: TerminalReply;
@@ -268,7 +290,7 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
       }
     });
 
-    const resize = new ResizeObserver(() => fit.fit());
+    const resize = new ResizeObserver(refit);
     resize.observe(el);
     return () => {
       disposed = true;
