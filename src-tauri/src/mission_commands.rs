@@ -177,14 +177,11 @@ impl Record {
 
     /// 목표 순서로 늘어놓은 결과 창의 구역.
     fn sections(&self, m: &Mission) -> Vec<Section> {
-        let mut solved: Vec<_> = self.solved.iter().enumerate().collect();
-        solved.sort_by_key(|(_, (goals, _))| goals[0]);
-        let mut all: Vec<Section> = solved
-            .into_iter()
-            .enumerate()
-            .map(|(at, (rank, (goals, commands)))| Section {
+        let mut all: Vec<Section> = self
+            .solved
+            .iter()
+            .map(|(goals, commands)| Section {
                 goals: goals.clone(),
-                nth: (rank != at).then_some(rank + 1),
                 commands: commands.clone(),
                 answer: answers(m, goals),
             })
@@ -194,7 +191,6 @@ impl Record {
             if !self.solved.iter().any(|(goals, _)| goals.contains(&i)) {
                 all.push(Section {
                     goals: vec![i],
-                    nth: None,
                     commands: Vec::new(),
                     answer: answers(m, &[i]),
                 });
@@ -318,8 +314,6 @@ pub struct MissionResult {
 pub struct Section {
     /// 목표 순번(0부터).
     goals: Vec<usize>,
-    /// 목표 순서와 다르게 이뤘을 때, 몇 번째였는지(1부터).
-    nth: Option<usize>,
     /// 이 목표를 이루기까지 친 줄.
     commands: Vec<String>,
     /// 모범 답안 명령.
@@ -866,7 +860,7 @@ mod tests {
         // 한 줄로 셋을 이루면 구역 하나로 묶는다.
         assert_eq!(
             sections(&r.result.unwrap()),
-            [(vec![0, 1, 2], None, vec!["whoami && ls; cat welcome.txt"])]
+            [(vec![0, 1, 2], vec!["whoami && ls; cat welcome.txt"])]
         );
 
         // 앞이 실패하면 뒤는 실행되지 않아 목표로 치지 않는다.
@@ -1030,9 +1024,9 @@ mod tests {
         assert_eq!(
             sections(&result),
             [
-                (vec![0], None, vec!["whoami"]),
-                (vec![1], None, vec!["touch made", "ls"]),
-                (vec![2], None, vec!["cat welcome.txt"]),
+                (vec![0], vec!["whoami"]),
+                (vec![1], vec!["touch made", "ls"]),
+                (vec![2], vec!["cat welcome.txt"]),
             ]
         );
         assert_eq!(result.sections[2].answer, ["cat ~/welcome.txt"]);
@@ -1064,7 +1058,7 @@ mod tests {
         assert_eq!(shown.output, "student\n");
     }
 
-    type Shown<'a> = (Vec<usize>, Option<usize>, Vec<&'a str>);
+    type Shown<'a> = (Vec<usize>, Vec<&'a str>);
 
     fn sections(result: &MissionResult) -> Vec<Shown<'_>> {
         result
@@ -1072,7 +1066,7 @@ mod tests {
             .iter()
             .map(|s| {
                 let commands = s.commands.iter().map(String::as_str).collect();
-                (s.goals.clone(), s.nth, commands)
+                (s.goals.clone(), commands)
             })
             .collect()
     }
@@ -1086,7 +1080,7 @@ mod tests {
     }
 
     #[test]
-    fn goals_out_of_order_are_listed_in_goal_order_with_their_turn() {
+    fn goals_out_of_order_are_listed_in_goal_order() {
         let (app, ms) = state();
         let s = start(&app, &ms, FIRST).unwrap();
         let r = play(
@@ -1098,9 +1092,9 @@ mod tests {
         assert_eq!(
             sections(&r),
             [
-                (vec![0], Some(2), vec!["whoami"]),
-                (vec![1], Some(1), vec!["ls"]),
-                (vec![2], None, vec!["cat welcome.txt"]),
+                (vec![0], vec!["whoami"]),
+                (vec![1], vec!["ls"]),
+                (vec![2], vec!["cat welcome.txt"]),
             ]
         );
     }
@@ -1122,9 +1116,9 @@ mod tests {
         assert_eq!(
             sections(&play(&app, &ms, &s.session, &lines)),
             [
-                (vec![0], None, vec!["sudo whoami"]),
-                (vec![1], None, vec!["for f in .; do\n  ls $f\ndone"]),
-                (vec![2], None, vec!["less welcome.txt"]),
+                (vec![0], vec!["sudo whoami"]),
+                (vec![1], vec!["for f in .; do\n  ls $f\ndone"]),
+                (vec![2], vec!["less welcome.txt"]),
             ]
         );
     }
@@ -1155,10 +1149,10 @@ mod tests {
         assert_eq!(
             sections(&r),
             [
-                (vec![0], None, vec!["ls", "nano memo"]),
-                (vec![1], None, vec!["nano memo"]),
-                (vec![2], None, vec!["echo 12 > ~/count.txt"]),
-                (vec![3], None, vec!["nano ~/victim.txt"]),
+                (vec![0], vec!["ls", "nano memo"]),
+                (vec![1], vec!["nano memo"]),
+                (vec![2], vec!["echo 12 > ~/count.txt"]),
+                (vec![3], vec!["nano ~/victim.txt"]),
             ]
         );
     }

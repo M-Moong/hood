@@ -1,7 +1,13 @@
 import { $, browser, expect } from "@wdio/globals";
 import { go, send, shot, skipPluginWait, term, terminalReady } from "../helpers";
 
-const rows = async () => (await term().getText()).split("\n").map((l) => l.trimEnd());
+// 내장 WebDriver의 `getText`는 행 사이에 줄바꿈을 넣지 않아 행 요소를 직접 읽는다.
+const rows = () =>
+  browser.execute(() =>
+    [...document.querySelectorAll(".xterm-rows > div")].map((row) =>
+      row.textContent!.replaceAll("\u00a0", " ").trimEnd(),
+    ),
+  );
 const has = (line: string) =>
   browser.waitUntil(async () => (await rows()).includes(line), {
     timeoutMsg: `"${line}" 줄이 나오지 않음`,
@@ -55,7 +61,8 @@ describe("터미널: ls 여러 칸·거슬러 보기·여러 줄 붙여넣기", 
     // 혼자 돌리면 첫 실행 화면이다.
     const first = $("button=첫 미션 시작");
     if (await first.isExisting()) await first.click();
-    else await $('a[href="/missions/terminal-first-steps"]').click();
+    // 앞 spec의 진행도가 있으면 지도에 같은 미션 링크가 둘이다.
+    else await $$('a[href="/missions/terminal-first-steps"]')[0]!.click();
     await terminalReady();
     await send(`mkdir -p ~/e2eterm; cd ~/e2eterm; touch ${names.join(" ")}`);
   });

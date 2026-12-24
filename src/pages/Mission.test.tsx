@@ -147,8 +147,8 @@ test("힌트는 3단계까지 열리고, 완료하면 해설과 새 카드를 �
         assisted: true,
         secs: 75,
         sections: [
-          { goals: [0], nth: 2, commands: ["ls -a", "cat x"], answer: ["ls"] },
-          { goals: [1], nth: 1, commands: [], answer: ["cat"] },
+          { goals: [0], commands: ["ls -a", "cat x"], answer: ["ls"] },
+          { goals: [1], commands: [], answer: ["cat"] },
         ],
         line: "흥.",
         explain: ["하나", "둘", "셋"],
@@ -171,7 +171,6 @@ test("힌트는 3단계까지 열리고, 완료하면 해설과 새 카드를 �
   expect(box(1, "모범 답안")).toHaveTextContent(/^ls$/);
   expect(box(2, "내가 친 명령")).toHaveTextContent("따로 친 명령 없음");
   expect(box(2, "모범 답안")).toHaveTextContent(/^cat$/);
-  expect(dialog).toHaveTextContent("2번째로 달성");
   // 목표를 깬 줄(마지막 줄)에만 ✓.
   const hit = screen.getByRole("img", { name: "목표 달성" });
   expect(hit.closest("li")).toHaveTextContent("cat x");

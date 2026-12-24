@@ -97,8 +97,6 @@ export interface MissionStarted {
 export interface ResultSection {
   /** 목표 순번(0부터). */
   goals: number[];
-  /** 목표 순서와 다르게 이뤘을 때, 몇 번째였는지. */
-  nth: number | null;
   commands: string[];
   answer: string[];
 }

@@ -494,7 +494,6 @@ export const ko = {
     resultHit: "목표 달성",
     resultHitNote: "✓ = 목표를 깬 줄",
     resultNoCommand: "따로 친 명령 없음",
-    resultNth: (n: number) => `${n}번째로 달성`,
     close: "닫기",
     nextStage: "다음 스테이지",
     hint: "힌트",

@@ -76,7 +76,7 @@ describe("스테이지 클리어", () => {
     await expect($("button=다음 스테이지")).toBeFocused();
     // 한 줄로 두 목표를 이루면 한 구역으로 묶인다.
     await expect($$("dialog section")).toBeElementsArrayOfSize(2);
-    await expect($("dialog h3")).toHaveText(expect.stringContaining("1·2"));
+    await expect($$("dialog h3")[0]).toHaveText(expect.stringContaining("1·2"));
     await browser.keys([Key.Enter]);
     await expect($("h1")).toHaveText("숨긴 쪽지 찾기");
   });

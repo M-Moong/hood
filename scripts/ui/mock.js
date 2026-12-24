@@ -97,7 +97,7 @@
       if (ok) {
         st.done[i] = true;
         const answer = st.m.goals[i].hint?.answer ?? [];
-        st.sections.push({ goals: [i], nth: null, commands: st.cmds.splice(0), answer });
+        st.sections.push({ goals: [i], commands: st.cmds.splice(0), answer });
       }
       const mis = (st.m.mistakes ?? []).find((x) => x.command === l.split(" ")[0]);
       return {

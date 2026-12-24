@@ -132,11 +132,6 @@ export function StageResult({
                     </span>
                   ))}
                 </span>
-                {s.nth !== null && (
-                  <span className="ml-auto shrink-0 text-[0.75rem] font-normal text-muted">
-                    {ko.mission.resultNth(s.nth)}
-                  </span>
-                )}
               </h3>
               <div className="grid gap-x-3 gap-y-2 @min-[40rem]:grid-cols-2">
                 {(
