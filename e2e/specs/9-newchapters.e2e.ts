@@ -1,7 +1,7 @@
 import { $, browser, expect } from "@wdio/globals";
 import { go, run, send, shot, skipPluginWait, terminalReady, trackCount } from "../helpers";
 
-// 새 챕터(Crypto, Auth)를 실제 앱에서 처음부터 보스 격파까지 푼다.
+// 새 챕터(Crypto, Auth, Server, Foothold)를 실제 앱에서 처음부터 보스 격파까지 푼다.
 
 const chapters = [
   {
@@ -93,6 +93,88 @@ const chapters = [
   },
 ];
 
+chapters.push(
+  {
+    title: "Server",
+    first: "server-webshell",
+    boss: "SERVHOOD",
+    stages: [
+      [
+        "grep cmd= access.log",
+        "echo avatar.php > shell.txt",
+        "echo 203.0.113.50 > ip.txt",
+        "grep -rl 'system(' /var/www/shop",
+        "echo /var/www/shop/assets/.thumb.php > hidden.txt",
+        "mv /var/www/shop/uploads/avatar.php evidence/",
+        "mv /var/www/shop/assets/.thumb.php evidence/",
+      ],
+      [
+        "curl -s -o /dev/null -w '%{http_code}' shop.lab/admin > direct.txt",
+        "curl 'shop.lab/preview?url=http://127.0.0.1/admin' > admin.txt",
+        "echo BK-7f21-cocoa > key.txt",
+        "curl 'shop.lab/v2/preview?url=http://127.0.0.1/admin' > v2.txt",
+      ],
+      [
+        "nmap -sV -p 8080 web",
+        "echo 1.2.0 > ver.txt",
+        "echo imgkit > vuln.txt",
+        "echo yamlite >> vuln.txt",
+        "sed -i 's/imgkit==4.2.1/imgkit==4.3.0/' requirements.txt",
+        "sed -i 's/yamlite==5.3.0/yamlite==5.4.0/' requirements.txt",
+      ],
+    ],
+    solution: [
+      "grep POST case/access.log | awk '{print $1}' > report/ip.txt",
+      "grep -rl 'system(' /var/www/bean | sort > report/shells.txt",
+      "mv /var/www/bean/uploads/receipt.php /var/www/bean/static/.logo.php report/evidence/",
+      "curl 'bean.lab/preview?url=http://127.0.0.1/admin' > report/admin.txt",
+      "curl -s -o /dev/null -w '%{http_code}' 'bean.lab/v2/preview?url=http://127.0.0.1/admin' > report/v2.txt",
+      "echo imgkit > report/vuln.txt",
+      "chmod 600 report/admin.txt",
+    ],
+  },
+  {
+    title: "Foothold",
+    first: "foothold-enum",
+    boss: "FOOTHOOD",
+    stages: [
+      [
+        "id > me.txt",
+        "grep 'sh$' /etc/passwd | cut -d: -f1 > users.txt",
+        "find /home -type f -perm -o+r",
+        "echo Latte-Tiger-88 > pw.txt",
+      ],
+      [
+        "cat /etc/cron.d/*",
+        "echo /opt/jobs/cleanup.sh > file.txt",
+        "echo /srv/tools/backup.sh > dir.txt",
+        "echo 5 > every.txt",
+      ],
+      [
+        "echo sysbak > uid.txt",
+        "echo x@203.0.113.50 > key.txt",
+        "echo /var/tmp/.cache/agent > svc.txt",
+      ],
+      [
+        "echo app/login.sh > changed.txt",
+        "echo 203.0.113.50 > ip.txt",
+        "cp app/login.sh evidence/",
+        "cp backup/login.sh app/login.sh",
+      ],
+    ],
+    solution: [
+      "echo 198.51.100.61 > report/ip.txt",
+      "echo support > report/account.txt",
+      "echo kali@h4x > report/key.txt",
+      "echo /var/tmp/.sys/update.sh > report/cron.txt",
+      "echo 192.0.2.200 > report/dest.txt",
+      "echo /srv/app/pay.sh > report/changed.txt",
+      "cp /var/tmp/.sys/update.sh report/",
+      "chmod 600 report/update.sh",
+    ],
+  },
+);
+
 async function resize(width: number, height: number) {
   await browser.setWindowSize(width, height);
   await browser.waitUntil(
@@ -110,7 +192,7 @@ const scrollCards = () =>
     row.scrollLeft = row.scrollWidth;
   });
 
-describe("새 챕터 Crypto·Auth", () => {
+describe("새 챕터 Crypto·Auth·Server·Foothold", () => {
   before(async () => {
     await skipPluginWait();
     await resize(1280, 828);
@@ -127,7 +209,7 @@ describe("새 챕터 Crypto·Auth", () => {
   for (const c of chapters) {
     it(`${c.title}의 STAGE를 모두 깨고 ${c.boss}를 격파한다`, async () => {
       await go("미션");
-      expect(await trackCount(c.title)).toBe("0/4");
+      expect(await trackCount(c.title)).toBe(`0/${c.stages.length}`);
       const first = $(`a[href="/missions/${c.first}"]`);
       await first.scrollIntoView({ block: "nearest", inline: "center" });
       await first.click();
@@ -148,7 +230,7 @@ describe("새 챕터 Crypto·Auth", () => {
       await $("button=채점").click();
       await expect($("p=CLEAR")).toBeDisplayed();
       await expect($("h1")).toHaveElementProperty("textContent", "미션");
-      expect(await trackCount(c.title)).toBe("4/4");
+      expect(await trackCount(c.title)).toBe(`${c.stages.length}/${c.stages.length}`);
     });
   }
 
