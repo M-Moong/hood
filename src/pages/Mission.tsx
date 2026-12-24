@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { CardToggle, ConceptCard } from "@/components/ConceptCard";
 import { Markdown } from "@/components/Markdown";
 import { PanelResizer, usePanelWidth } from "@/components/PanelResizer";
+import { StageResult } from "@/components/StageResult";
 import { Terminal, type TerminalReply } from "@/components/Terminal";
 import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
@@ -677,62 +678,14 @@ function MissionView({ missionId }: { missionId: string }) {
             </dialog>
           )}
           {summary && result && (
-            <dialog
-              ref={(el) => el?.showModal()}
-              aria-labelledby="stage-clear"
-              className="m-auto w-[30rem] rounded-lg border border-accent bg-panel p-4 text-primary break-keep backdrop:bg-bg/60"
-              onKeyDown={(e) => e.key === "Escape" && e.preventDefault()}
-              onCancel={(e) => e.preventDefault()}
-            >
-              <h2 id="stage-clear" className="mb-3 text-[1.125rem] font-bold text-accent-hover">
-                {ko.mission.resultTitle(gate)}
-              </h2>
-              <dl className="mb-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-                <dt className="text-muted">{ko.mission.resultTime}</dt>
-                <dd>{ko.mission.duration(result.secs)}</dd>
-                <dt className="text-muted">{ko.mission.resultHints}</dt>
-                <dd>{ko.mission.hintCount(hints.length)}</dd>
-              </dl>
-              {[
-                [ko.mission.resultCommands, result.commands],
-                [ko.mission.resultAnswer, result.answer],
-              ].map(([title, lines]) => (
-                <div key={title as string} className="mb-3">
-                  <h3 className="mb-1 font-semibold">{title}</h3>
-                  <ol className="max-h-24 overflow-y-auto rounded border border-border bg-raised px-2 py-1 font-mono select-text">
-                    {(lines as string[]).map((line, i) => (
-                      <li key={i} className="flex gap-2">
-                        {(lines as string[]).length > 1 && (
-                          <span
-                            aria-hidden
-                            className="min-w-[2ch] shrink-0 text-right text-[0.75rem] leading-[1.5rem] text-muted"
-                          >
-                            {i + 1}
-                          </span>
-                        )}
-                        <code className="min-w-0 break-all whitespace-pre-wrap">{line}</code>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              ))}
-              {result.saveFailed && (
-                <p role="alert" className="mb-3 text-danger">
-                  {ko.mission.saveError}
-                </p>
-              )}
-              {/* 첫 버튼이 포커스를 받아 Enter의 기본이 된다. */}
-              <div className="flex flex-row-reverse gap-2 pt-2">
-                {next && (
-                  <Button onClick={() => void navigate(`/missions/${next.id}`)}>
-                    {ko.mission.nextStage}
-                  </Button>
-                )}
-                <Button variant="ghost" onClick={closeSummary}>
-                  {ko.mission.close}
-                </Button>
-              </div>
-            </dialog>
+            <StageResult
+              result={result}
+              goals={mission.goals}
+              stage={gate}
+              hints={hints.length}
+              onNext={next && (() => void navigate(`/missions/${next.id}`))}
+              onClose={closeSummary}
+            />
           )}
           {leaving && (
             <div

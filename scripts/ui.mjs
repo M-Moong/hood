@@ -51,6 +51,8 @@ const server = await createServer({
       name: "hood-ui-mock",
       apply: "serve",
       transformIndexHtml: () => [
+        // 아래 스크립트가 커서 index.html의 charset이 뒤로 밀린다: 앞에 다시 적어야 한글이 안 깨진다.
+        { tag: "meta", attrs: { charset: "utf-8" }, injectTo: "head-prepend" },
         {
           tag: "script",
           injectTo: "head-prepend",

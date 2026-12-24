@@ -30,7 +30,7 @@
   const prompt = "rookie@hoodlab:~$ ";
   const start = (id) => {
     const m = all.find((x) => x.id === id);
-    st = { m, done: m.goals.map(() => false), h: {}, cmds: [] };
+    st = { m, done: m.goals.map(() => false), h: {}, cmds: [], sections: [] };
     return {
       session: "s1",
       missionId: id,
@@ -49,8 +49,7 @@
   const result = () => ({
     assisted: Object.keys(st.h).length > 0,
     secs: 214,
-    commands: st.cmds,
-    answer: [...new Set(st.m.goals.flatMap((g) => g.hint?.answer ?? []))],
+    sections: st.sections,
     line: st.m.success.line,
     explain: st.m.success.explain,
     saveFailed: false,
@@ -95,7 +94,11 @@
       if (l) st.cmds.push(l);
       const i = st.done.indexOf(false);
       const ok = l === "ok" && i >= 0;
-      if (ok) st.done[i] = true;
+      if (ok) {
+        st.done[i] = true;
+        const answer = st.m.goals[i].hint?.answer ?? [];
+        st.sections.push({ goals: [i], nth: null, commands: st.cmds.splice(0), answer });
+      }
       const mis = (st.m.mistakes ?? []).find((x) => x.command === l.split(" ")[0]);
       return {
         output: l === "ok" || !l ? "" : l.split(" ")[0] + ": command not found\n",

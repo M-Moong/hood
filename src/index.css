@@ -209,6 +209,15 @@ section:has(.stamp-slam) {
   }
 }
 
+/* 결과 창의 명령 칸: macOS도 스크롤 막대를 숨기지 않아 더 있다는 것이 보인다. */
+.command-box::-webkit-scrollbar {
+  width: 8px;
+}
+.command-box::-webkit-scrollbar-thumb {
+  background: var(--control-border);
+  border-radius: 4px;
+}
+
 .progress {
   appearance: none;
   display: block;

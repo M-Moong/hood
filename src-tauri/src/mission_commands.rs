@@ -2,7 +2,9 @@
 //! 실제 셸·프로세스·파일·네트워크를 쓰지 않는다 (ADR 0002).
 use crate::commands::{AppState, storage};
 use core_content::{Card, Mission, Track};
-use core_lab_env::{Completion as TabCompletion, EnvConfig, EnvError, LabEnv, SAVE, Screen, View};
+use core_lab_env::{
+    Completion as TabCompletion, EnvConfig, EnvError, LabEnv, Reply, SAVE, Screen, View,
+};
 use core_progress::Completion;
 use serde::{Deserialize, Serialize};
 use std::hash::{BuildHasher, RandomState};
@@ -40,8 +42,7 @@ struct Run {
     hints: Vec<u8>,
     /// 지금까지 실행한 입력 줄.
     lines: Vec<String>,
-    /// 성공한 입력 줄(친 순서).
-    used: Vec<String>,
+    record: Record,
     /// 보스를 격파했다: 이후 입력은 채점도 저장도 하지 않는다.
     cleared: bool,
     /// 걸린 시간 = 저장해 둔 `spent` + `since`부터.
@@ -106,32 +107,110 @@ fn code(e: EnvError) -> String {
     e.code().to_string()
 }
 
-/// 클리어 화면의 "내가 친 명령": 성공한 명령이 하나라도 있는 줄. `clear`만 친 줄은 뺀다.
-/// `a && b`처럼 일부만 성공한 줄도 목표를 채웠을 수 있어 남긴다.
-fn note_used(
-    env: &mut LabEnv,
-    session: &str,
-    used: &mut Vec<String>,
-    line: &str,
-) -> Result<(), String> {
-    if env
-        .shell(session)
-        .map_err(code)?
-        .ran()
-        .any(|name| name != "clear")
-    {
-        used.push(line.trim().to_string());
-    }
-    Ok(())
+/// 클리어 화면의 "내가 친 명령"을 목표별로 모은다. 저장하지 않고 이어하기 재실행에서 다시 만든다.
+#[derive(Default)]
+struct Record {
+    /// 지금까지 이룬 목표.
+    met: Vec<bool>,
+    /// 마지막으로 목표를 이룬 뒤에 친 줄.
+    current: Vec<String>,
+    /// 이룬 차례대로 (목표 번호들, 그 목표까지 친 줄).
+    solved: Vec<(Vec<usize>, Vec<String>)>,
+    /// 아직 끝나지 않은 여러 줄 명령의 앞줄.
+    pending: Vec<String>,
+    /// 마지막으로 `nano`를 연 줄.
+    nano: Option<String>,
 }
 
-/// 목표별 정답 명령을 순서대로, 겹치는 줄 없이. 보스는 정답이 없어 비어 있다.
-fn answers(m: &Mission) -> Vec<String> {
+impl Record {
+    fn new(met: Vec<bool>) -> Self {
+        Self {
+            met,
+            ..Self::default()
+        }
+    }
+
+    /// 입력 한 줄을 적는다. 성공한 명령이 하나라도 있거나 목표를 이룬 줄만 남긴다(`clear`만 친 줄은 뺀다).
+    /// `a && b`처럼 일부만 성공한 줄도 목표를 채웠을 수 있어 남긴다.
+    fn note(
+        &mut self,
+        env: &mut LabEnv,
+        session: &str,
+        line: &str,
+        reply: &Reply,
+    ) -> Result<(), String> {
+        let new: Vec<usize> = (0..reply.goals.len())
+            .filter(|&i| reply.goals[i] && !self.met[i])
+            .collect();
+        let shell = env.shell(session).map_err(code)?;
+        if line.starts_with(SAVE) {
+            // nano의 저장은 친 줄이 아니다: 저장으로 이룬 목표에는 nano를 연 줄을 보인다.
+            if let Some(open) = &self.nano
+                && !new.is_empty()
+                && self.current.last() != Some(open)
+            {
+                self.current.push(open.clone());
+            }
+        } else if shell.prompt() == "> " {
+            self.pending.push(line.trim_end().to_string());
+        } else {
+            let mut lines = std::mem::take(&mut self.pending);
+            if !new.is_empty() || shell.ran().any(|name| name != "clear") {
+                lines.push(line.trim_end().to_string());
+                let typed = lines.join("\n").trim().to_string();
+                if reply
+                    .screens
+                    .iter()
+                    .any(|s| matches!(s, Screen::Nano { .. }))
+                {
+                    self.nano = Some(typed.clone());
+                }
+                self.current.push(typed);
+            }
+        }
+        if !new.is_empty() {
+            self.solved.push((new, std::mem::take(&mut self.current)));
+        }
+        self.met.clone_from(&reply.goals);
+        Ok(())
+    }
+
+    /// 목표 순서로 늘어놓은 결과 창의 구역.
+    fn sections(&self, m: &Mission) -> Vec<Section> {
+        let mut solved: Vec<_> = self.solved.iter().enumerate().collect();
+        solved.sort_by_key(|(_, (goals, _))| goals[0]);
+        let mut all: Vec<Section> = solved
+            .into_iter()
+            .enumerate()
+            .map(|(at, (rank, (goals, commands)))| Section {
+                goals: goals.clone(),
+                nth: (rank != at).then_some(rank + 1),
+                commands: commands.clone(),
+                answer: answers(m, goals),
+            })
+            .collect();
+        // 처음부터 채워져 있던 목표.
+        for i in 0..m.goals.len() {
+            if !self.solved.iter().any(|(goals, _)| goals.contains(&i)) {
+                all.push(Section {
+                    goals: vec![i],
+                    nth: None,
+                    commands: Vec::new(),
+                    answer: answers(m, &[i]),
+                });
+            }
+        }
+        all.sort_by_key(|s| s.goals[0]);
+        all
+    }
+}
+
+/// 목표들의 정답 명령을 겹치는 줄 없이 잇는다. 보스는 정답이 없어 비어 있다.
+fn answers(m: &Mission, goals: &[usize]) -> Vec<String> {
     let mut all: Vec<String> = Vec::new();
-    for line in m
-        .goals
+    for line in goals
         .iter()
-        .filter_map(|g| g.hint.as_ref())
+        .filter_map(|&i| m.goals[i].hint.as_ref())
         .flat_map(|h| &h.answer)
     {
         if !all.contains(line) {
@@ -227,14 +306,24 @@ pub struct LogEntry {
 pub struct MissionResult {
     assisted: bool,
     secs: u64,
-    /// 이 스테이지에서 성공한 입력 줄.
-    commands: Vec<String>,
-    /// 모범 답안 명령.
-    answer: Vec<String>,
+    sections: Vec<Section>,
     line: String,
     explain: Vec<String>,
     /// 끝냈는데 진행도를 저장하지 못했다.
     save_failed: bool,
+}
+
+/// 결과 창에서 목표 하나(한 줄로 여럿을 이루면 그 묶음)의 비교.
+#[derive(Debug, Serialize)]
+pub struct Section {
+    /// 목표 순번(0부터).
+    goals: Vec<usize>,
+    /// 목표 순서와 다르게 이뤘을 때, 몇 번째였는지(1부터).
+    nth: Option<usize>,
+    /// 이 목표를 이루기까지 친 줄.
+    commands: Vec<String>,
+    /// 모범 답안 명령.
+    answer: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -347,7 +436,7 @@ fn begin(missions: &MissionState, inner: &mut Inner, v: View) -> Result<MissionS
         done: v.goals.clone(),
         hints: vec![0; m.goals.len()],
         lines: Vec::new(),
-        used: Vec::new(),
+        record: Record::new(v.goals.clone()),
         cleared: false,
         spent: Duration::ZERO,
         since: Instant::now(),
@@ -399,7 +488,7 @@ fn start(
     let mut prompt = started.prompt.clone();
     let mut done = started.done.clone();
     let mut log = Vec::new();
-    let mut used = Vec::new();
+    let mut record = Record::new(done.clone());
     // 계정 이름이 student이던 때의 기록. 옛 홈 경로의 `cd`가 실패하면 뒤 명령이 다른 폴더에서 돈다.
     let mut stale = false;
     let mut saves = 0;
@@ -407,6 +496,7 @@ fn start(
         let Ok(r) = inner.env.input(&session, line) else {
             break;
         };
+        record.note(&mut inner.env, &session, line, &r)?;
         done = r.goals;
         // nano의 저장은 파일만 되살리고 화면에는 그리지 않는다.
         if line.starts_with(SAVE) {
@@ -414,7 +504,6 @@ fn start(
             continue;
         }
         stale |= r.failed && line.contains("student");
-        note_used(&mut inner.env, &session, &mut used, line)?;
         log.push(LogEntry {
             prompt: std::mem::replace(&mut prompt, r.prompt),
             line: line.clone(),
@@ -440,7 +529,7 @@ fn start(
     let run = run_of(&mut inner.run, &session)?;
     run.done = done.clone();
     run.hints = saved.hints.clone();
-    run.used = used;
+    run.record = record;
     run.lines = saved.lines;
     run.spent = Duration::from_millis(saved.ms);
     started.hints = saved
@@ -477,7 +566,7 @@ fn input(
     let r = inner.env.input(session, line).map_err(code)?;
     let Inner { env, run } = &mut *inner;
     let run = run_of(run, session)?;
-    note_used(env, session, &mut run.used, line)?;
+    run.record.note(env, session, line, &r)?;
     let m = missions.mission(&run.mission)?;
     if m.placement {
         let (mut game_over, mut reason) = (false, None);
@@ -540,8 +629,7 @@ fn input(
         MissionResult {
             assisted,
             secs,
-            commands: run.used.clone(),
-            answer: answers(m),
+            sections: run.record.sections(m),
             line: line.clone(),
             explain: m.success.explain.clone(),
             save_failed,
@@ -615,8 +703,7 @@ fn check(app: &AppState, missions: &MissionState, session: &str) -> Result<Check
             result: MissionResult {
                 assisted: false,
                 secs: run.elapsed().as_secs(),
-                commands: run.used.clone(),
-                answer: answers(m),
+                sections: run.record.sections(m),
                 line: m.success.line.clone(),
                 explain: m.success.explain.clone(),
                 save_failed,
@@ -776,9 +863,10 @@ mod tests {
         let s = start(&app, &ms, FIRST).unwrap();
         let r = input(&app, &ms, &s.session, "whoami && ls; cat welcome.txt").unwrap();
         assert!(r.done.iter().all(|&d| d));
+        // 한 줄로 셋을 이루면 구역 하나로 묶는다.
         assert_eq!(
-            r.result.unwrap().commands,
-            ["whoami && ls; cat welcome.txt"]
+            sections(&r.result.unwrap()),
+            [(vec![0, 1, 2], None, vec!["whoami && ls; cat welcome.txt"])]
         );
 
         // 앞이 실패하면 뒤는 실행되지 않아 목표로 치지 않는다.
@@ -938,11 +1026,16 @@ mod tests {
         let r = input(&app, &ms, &again.session, "cat welcome.txt").unwrap();
         let result = r.result.unwrap();
         assert!(result.assisted);
+        // 이어 받으며 다시 실행한 줄도 목표별로 나뉜다. 둘러본 줄은 다음 목표에 붙는다.
         assert_eq!(
-            result.commands,
-            ["whoami", "touch made", "ls", "cat welcome.txt"]
+            sections(&result),
+            [
+                (vec![0], None, vec!["whoami"]),
+                (vec![1], None, vec!["touch made", "ls"]),
+                (vec![2], None, vec!["cat welcome.txt"]),
+            ]
         );
-        assert_eq!(result.answer, ["whoami", "ls", "cat ~/welcome.txt"]);
+        assert_eq!(result.sections[2].answer, ["cat ~/welcome.txt"]);
         // 끝낸 미션은 처음부터.
         let done = start(&app, &ms, FIRST).unwrap();
         assert!(!done.resumed);
@@ -969,6 +1062,105 @@ mod tests {
         assert_eq!(again.log.len(), 1);
         let shown = input(&app, &ms, &again.session, "cat note.txt").unwrap();
         assert_eq!(shown.output, "student\n");
+    }
+
+    type Shown<'a> = (Vec<usize>, Option<usize>, Vec<&'a str>);
+
+    fn sections(result: &MissionResult) -> Vec<Shown<'_>> {
+        result
+            .sections
+            .iter()
+            .map(|s| {
+                let commands = s.commands.iter().map(String::as_str).collect();
+                (s.goals.clone(), s.nth, commands)
+            })
+            .collect()
+    }
+
+    fn play(app: &AppState, ms: &MissionState, session: &str, lines: &[&str]) -> MissionResult {
+        let (last, rest) = lines.split_last().unwrap();
+        for line in rest {
+            assert!(input(app, ms, session, line).unwrap().result.is_none());
+        }
+        input(app, ms, session, last).unwrap().result.unwrap()
+    }
+
+    #[test]
+    fn goals_out_of_order_are_listed_in_goal_order_with_their_turn() {
+        let (app, ms) = state();
+        let s = start(&app, &ms, FIRST).unwrap();
+        let r = play(
+            &app,
+            &ms,
+            &s.session,
+            &["ls", "sl", "whoami", "cat welcome.txt"],
+        );
+        assert_eq!(
+            sections(&r),
+            [
+                (vec![0], Some(2), vec!["whoami"]),
+                (vec![1], Some(1), vec!["ls"]),
+                (vec![2], None, vec!["cat welcome.txt"]),
+            ]
+        );
+    }
+
+    #[test]
+    fn sudo_less_and_multiline_commands_are_shown_as_typed() {
+        let (app, ms) = state();
+        let s = start(&app, &ms, FIRST).unwrap();
+        // 끝나지 않은 여러 줄은 한 명령으로 묶고, Ctrl+C로 버린 줄은 남기지 않는다.
+        let lines = [
+            "for a in 1; do",
+            "\x03",
+            "sudo whoami",
+            "for f in .; do",
+            "  ls $f",
+            "done",
+            "less welcome.txt",
+        ];
+        assert_eq!(
+            sections(&play(&app, &ms, &s.session, &lines)),
+            [
+                (vec![0], None, vec!["sudo whoami"]),
+                (vec![1], None, vec!["for f in .; do\n  ls $f\ndone"]),
+                (vec![2], None, vec!["less welcome.txt"]),
+            ]
+        );
+    }
+
+    #[test]
+    fn goals_met_by_a_nano_save_show_the_line_that_opened_nano() {
+        let (app, ms) = state();
+        let s = start(&app, &ms, "log-spray").unwrap();
+        let save = |name: &str, text: &str| format!("\0~/{name}\0{text}\n");
+        let loud = save("loud.txt", "203.0.113.50");
+        let spray = save("spray.txt", "198.51.100.77");
+        // 저장 한 번에 목표 하나씩, 같은 nano에서 두 번.
+        for line in ["ls", "nano memo", loud.as_str(), spray.as_str()] {
+            input(&app, &ms, &s.session, line).unwrap();
+        }
+        // 이어 받아도 같다.
+        let again = start(&app, &ms, "log-spray").unwrap();
+        let r = play(
+            &app,
+            &ms,
+            &again.session,
+            &[
+                "echo 12 > ~/count.txt",
+                "nano ~/victim.txt",
+                &save("victim.txt", "minji"),
+            ],
+        );
+        assert_eq!(
+            sections(&r),
+            [
+                (vec![0], None, vec!["ls", "nano memo"]),
+                (vec![1], None, vec!["nano memo"]),
+                (vec![2], None, vec!["echo 12 > ~/count.txt"]),
+                (vec![3], None, vec!["nano ~/victim.txt"]),
+            ]
+        );
     }
 
     const BOSS: &str = "terminal-hoodinal";

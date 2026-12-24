@@ -93,14 +93,21 @@ export interface MissionStarted {
   /** 남은 목표에 필요한 파일을 잃은 상태. */
   missing: boolean;
 }
+/** 목표 하나(한 줄로 여럿을 이루면 그 묶음)의 비교. */
+export interface ResultSection {
+  /** 목표 순번(0부터). */
+  goals: number[];
+  /** 목표 순서와 다르게 이뤘을 때, 몇 번째였는지. */
+  nth: number | null;
+  commands: string[];
+  answer: string[];
+}
 export interface MissionResult {
   assisted: boolean;
   /** 이 스테이지에 쓴 시간(초). 앱을 닫아 둔 시간은 빠진다. */
   secs: number;
-  /** 이 스테이지에서 성공한 입력 줄. */
-  commands: string[];
-  /** 모범 답안 명령. */
-  answer: string[];
+  /** 목표 순서대로, 내가 친 명령과 모범 답안. */
+  sections: ResultSection[];
   line: string;
   explain: string[];
   /** 끝냈는데 진행도를 저장하지 못했다. */

@@ -35,11 +35,11 @@ describe("스테이지 클리어", () => {
 
     await expect($("button=다음 스테이지")).toBeFocused();
     await expect($("dialog")).toHaveText(expect.stringContaining("노힌트"));
-    // 실패한 sl은 빠지고, 성공한 줄과 모범 답안이 한 줄씩 나온다.
-    const lines = await $$("dialog ol").map((c) => c.getText());
-    expect(lines).toHaveLength(2);
-    expect(lines[0]!).not.toContain("sl");
-    expect(lines[1]).toBe("1whoami2ls3cat ~/welcome.txt");
+    // 목표마다 [내가 친 명령, 모범 답안] 두 칸. 실패한 sl은 빠지고 `$`는 글자에 끼지 않는다.
+    const boxes = await browser.execute(() =>
+      [...document.querySelectorAll("dialog ol")].map((o) => o.textContent),
+    );
+    expect(boxes).toEqual(["whoami", "whoami", "ls", "ls", "cat welcome.txt", "cat ~/welcome.txt"]);
     await shot("clear-dialog");
     // 버튼 줄: [닫기][다음 스테이지]만, 오른쪽 정렬, 같은 높이.
     const footer = await browser.execute(() =>
@@ -70,8 +70,13 @@ describe("스테이지 클리어", () => {
     await browser.waitUntil(async () => !(await term().getText()).includes("CLEAR"));
     await browser.keys(["x"]);
     await terminalReady();
-    await solve();
+    await run("whoami && ls");
+    await send("cat welcome.txt");
+    await $("dialog").waitForExist({ timeout: 10_000 });
     await expect($("button=다음 스테이지")).toBeFocused();
+    // 한 줄로 두 목표를 이루면 한 구역으로 묶인다.
+    await expect($$("dialog section")).toBeElementsArrayOfSize(2);
+    await expect($("dialog h3")).toHaveText(expect.stringContaining("1·2"));
     await browser.keys([Key.Enter]);
     await expect($("h1")).toHaveText("숨긴 쪽지 찾기");
   });

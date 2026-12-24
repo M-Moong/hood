@@ -146,8 +146,10 @@ test("힌트는 3단계까지 열리고, 완료하면 해설과 새 카드를 �
       result: {
         assisted: true,
         secs: 75,
-        commands: ["ls -a", "cat x"],
-        answer: ["ls", "cat"],
+        sections: [
+          { goals: [0], nth: 2, commands: ["ls -a", "cat x"], answer: ["ls"] },
+          { goals: [1], nth: 1, commands: [], answer: ["cat"] },
+        ],
         line: "흥.",
         explain: ["하나", "둘", "셋"],
         saveFailed: false,
@@ -162,10 +164,17 @@ test("힌트는 3단계까지 열리고, 완료하면 해설과 새 카드를 �
   const dialog = screen.getByRole("dialog", { name: "STAGE 01 결과" });
   expect(dialog).toHaveTextContent("1분 15초");
   expect(dialog).toHaveTextContent("3개");
-  expect([...dialog.querySelectorAll("ol")].map((c) => c.textContent)).toEqual([
-    "1ls -a2cat x",
-    "1ls2cat",
-  ]);
+  // 목표마다 "내가 친 명령"과 "모범 답안"이 따로 읽히고, `$`는 글자에 끼지 않는다.
+  const box = (goal: number, title: string) =>
+    screen.getByRole("list", { name: `목표 ${goal} ${title}` });
+  expect(box(1, "내가 친 명령")).toHaveTextContent(/^ls -acat x$/);
+  expect(box(1, "모범 답안")).toHaveTextContent(/^ls$/);
+  expect(box(2, "내가 친 명령")).toHaveTextContent("따로 친 명령 없음");
+  expect(box(2, "모범 답안")).toHaveTextContent(/^cat$/);
+  expect(dialog).toHaveTextContent("2번째로 달성");
+  // 목표를 깬 줄(마지막 줄)에만 ✓.
+  const hit = screen.getByRole("img", { name: "목표 달성" });
+  expect(hit.closest("li")).toHaveTextContent("cat x");
   expect(useJustCleared.getState().id).toBe("a");
   fireEvent.keyDown(dialog, { key: "Escape" });
   expect(dialog).toBeInTheDocument();
@@ -191,8 +200,7 @@ test("다음 스테이지는 다른 챕터의 열린 미션으로 넘어가지 �
       result: {
         assisted: false,
         secs: 1,
-        commands: [],
-        answer: [],
+        sections: [],
         line: "흥.",
         explain: ["하나", "둘", "셋"],
         saveFailed: false,
@@ -245,8 +253,7 @@ test("보스: 힌트 없이 확인으로만 채점한다. 실패하면 멘트, �
     result: {
       assisted: false,
       secs: 1,
-      commands: [],
-      answer: [],
+      sections: [],
       line: "흥.",
       explain: ["하나", "둘", "셋"],
       saveFailed: false,
