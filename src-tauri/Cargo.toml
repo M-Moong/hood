@@ -24,6 +24,8 @@ tauri-plugin-wdio-webdriver = { version = "2.0.0-next.1", optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSWindow", "NSResponder"], optional = true }
+objc2 = { version = "0.6.5", optional = true }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString", "NSValue"], optional = true }
 
 [lib]
 name = "hood_lib"
@@ -31,4 +33,4 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 # E2E 테스트 빌드 전용(docs/DEVELOPMENT.md). 기본·배포 빌드에는 WebDriver 플러그인이 없다.
 [features]
-e2e = ["dep:tauri-plugin-wdio-webdriver", "dep:objc2-app-kit"]
+e2e = ["dep:tauri-plugin-wdio-webdriver", "dep:objc2-app-kit", "dep:objc2", "dep:objc2-foundation"]
