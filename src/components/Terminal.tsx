@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ko } from "@/i18n/ko";
 import { missionComplete, type LogEntry } from "@/lib/api";
 import { clearSteps, introSteps, type Step } from "@/lib/intro";
-import { cells, emptyEditor, feed, paintPrompt } from "@/lib/lineEditor";
+import { emptyEditor, feed, paintPrompt, repaint, toEnd } from "@/lib/lineEditor";
 
 export interface TerminalReply {
   output: string;
@@ -95,6 +95,10 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
       fontSize,
       cursorBlink: true,
       screenReaderMode: true,
+      // Option을 Alt로 보낸다(Option+B/F/D 단어 이동·삭제).
+      macOptionIsMeta: true,
+      // 입력 중인 줄도 창 크기에 맞춰 다시 접어야 줄 편집기의 커서 계산이 맞는다.
+      reflowCursorLine: true,
       theme: {
         background: v("--bg"),
         foreground: v("--text-primary"),
@@ -213,6 +217,12 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
 
     const complete = async () => {
       if (busy || steps.length || ended) return;
+      // 검색 중의 Tab은 찾은 줄을 받아들인 뒤 완성한다.
+      if (editor.search) {
+        const r = feed(editor, "\x1b", current, term.cols);
+        editor = r.editor;
+        term.write(r.output);
+      }
       const asked = editor;
       let c;
       try {
@@ -223,14 +233,13 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
       // 기다리는 동안 더 쳤으면 버린다.
       if (disposed || editor !== asked) return;
       if (c.insert) {
-        const r = feed(editor, c.insert, current);
+        const r = feed(editor, c.insert, current, term.cols);
         editor = r.editor;
         term.write(r.output);
       }
       if (c.options.length) {
-        const back = cells(editor.line.slice(editor.cursor));
         term.write(
-          `\r\n${c.options.join("  ")}\r\n${current}${editor.line}${back ? `\x1b[${back}D` : ""}`,
+          `${toEnd(editor, current, term.cols)}\r\n${c.options.join("  ")}\r\n${repaint(editor, current, term.cols)}`,
         );
       }
     };
@@ -239,7 +248,7 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
       // 조합 완료·붙여넣기가 여기로 온다.
       if (HANGUL.test(input)) return warnHangul();
       if (busy || steps.length || ended) return;
-      const r = feed(editor, input, current);
+      const r = feed(editor, input, current, term.cols);
       editor = r.editor;
       term.write(r.output);
       // 이어 치는 중(`> `)의 Ctrl+C는 엔진에도 알려서 치던 명령을 버린다.
@@ -247,8 +256,7 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
       if (r.action === "interrupt" && !cancel) {
         term.write(current);
       } else if (r.action === "clear") {
-        const back = cells(editor.line.slice(editor.cursor));
-        term.write(`\x1b[2J\x1b[3J\x1b[H${current}${editor.line}${back ? `\x1b[${back}D` : ""}`);
+        term.write(CLEAR + repaint(editor, current, term.cols));
       } else if (r.action === "submit" || cancel) {
         busy = true;
         let out: TerminalReply;

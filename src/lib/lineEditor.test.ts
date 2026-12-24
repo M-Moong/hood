@@ -1,4 +1,5 @@
-import { cells, emptyEditor, feed, paintPrompt, type Editor } from "./lineEditor";
+import { Terminal } from "@xterm/xterm";
+import { cells, emptyEditor, feed, paintPrompt, repaint, type Editor } from "./lineEditor";
 
 test("프롬프트는 모양을 알 때만 색을 입힌다", () => {
   const painted = paintPrompt("rookie@hoodlab:~$ ");
@@ -57,7 +58,7 @@ test("위·아래 화살표로 지난 명령을 불러오고, 쓰던 줄은 돌�
   expect(first.editor.past).toEqual(["ls", "pwd"]);
   let r = type(["e", "\x1b[A"], first.editor);
   expect(r.editor.line).toBe("pwd");
-  expect(r.output).toContain("\r\x1b[2K$ pwd");
+  expect(r.output).toContain("\r\x1b[J$ pwd");
   r = type(["\x1b[A"], r.editor);
   expect(r.editor.line).toBe("ls");
   r = type(["\x1b[A"], r.editor);
@@ -86,8 +87,104 @@ test("붙여넣기는 한 줄로 합치고 제어 문자는 버린다. 방향키
 
 test("명령 길이는 UTF-8 바이트 기준 상한을 넘기지 않는다", () => {
   let e = emptyEditor;
-  for (let i = 0; i < 20; i++) e = feed(e, "가", P, 10).editor;
+  for (let i = 0; i < 20; i++) e = feed(e, "가", P, 80, 10).editor;
   expect(new TextEncoder().encode(e.line).length).toBeLessThanOrEqual(10);
   expect(e.line).toBe("가가가");
-  expect(feed(emptyEditor, "a".repeat(30), P, 10).editor.line).toBe("a".repeat(10));
+  expect(feed(emptyEditor, "a".repeat(30), P, 80, 10).editor.line).toBe("a".repeat(10));
+});
+
+const E = "\x1b";
+const line = (keys: string[], start?: Editor) => {
+  const { line, cursor } = type(keys, start).editor;
+  return `${line.slice(0, cursor)}|${line.slice(cursor)}`;
+};
+const text = "cat /var/log 한글.txt";
+
+test.each([
+  ["Ctrl+W는 공백까지 지운다", ["\x17"], "cat /var/log |"],
+  ["Ctrl+W 두 번", ["\x17", "\x17"], "cat |"],
+  ["Alt+Backspace는 기호에서 멈춘다", [`${E}\x7f`], "cat /var/log 한글.|"],
+  ["Alt+B", [`${E}b`, `${E}b`], "cat /var/log |한글.txt"],
+  ["Option+왼쪽", [`${E}[1;3D`], "cat /var/log 한글.|txt"],
+  ["Ctrl+왼쪽", [`${E}[1;5D`, `${E}[1;5D`, `${E}[1;5D`], "cat /var/|log 한글.txt"],
+  ["Alt+F", ["\x01", `${E}f`, `${E}f`], "cat /var|/log 한글.txt"],
+  ["Option+오른쪽", ["\x01", `${E}[1;3C`], "cat| /var/log 한글.txt"],
+  ["Alt+D", ["\x01", `${E}d`], "| /var/log 한글.txt"],
+  ["Ctrl+K", ["\x01", `${E}f`, "\x0b"], "cat|"],
+  ["Ctrl+U 뒤 Ctrl+Y", ["\x15", "\x19"], "cat /var/log 한글.txt|"],
+  ["이어 자른 글은 합쳐 붙인다", ["\x17", "\x17", "\x19"], "cat /var/log 한글.txt|"],
+  ["Ctrl+K로 자른 글도", ["\x01", "\x0b", "\x19"], "cat /var/log 한글.txt|"],
+  ["Ctrl+D는 커서의 글자를 지운다", ["\x01", "\x04"], "|at /var/log 한글.txt"],
+  ["Ctrl+D는 줄 끝에서 아무것도 안 한다", ["\x04"], "cat /var/log 한글.txt|"],
+])("%s", (_, keys, want) => {
+  expect(line([text, ...keys])).toBe(want);
+});
+
+test("빈 줄의 Ctrl+D는 아무것도 하지 않는다", () => {
+  expect(type(["\x04"])).toMatchObject({ output: "", actions: [], submitted: [] });
+});
+
+const history = type(["ls -l", "\r", "cat 메모.txt", "\r", "ls /tmp", "\r"]).editor;
+
+test("Ctrl+P/N은 위·아래 화살표와 같다", () => {
+  expect(line(["\x10", "\x10"], history)).toBe("cat 메모.txt|");
+  expect(line(["x", "\x10", "\x0e"], history)).toBe("x|");
+});
+
+test("Ctrl+R은 기록을 거슬러 찾고, 다시 누르면 더 옛 줄로 간다", () => {
+  expect(line(["\x12", "l", "s"], history)).toBe("|ls /tmp");
+  expect(line(["\x12", "l", "s", "\x12"], history)).toBe("|ls -l");
+  expect(line(["\x12", "메"], history)).toBe("cat |메모.txt");
+  expect(line(["\x12", "메", "\x7f"], history)).toBe("|");
+  expect(type(["\x12", "z"], history).output).toContain("(failed reverse-i-search)`z': ");
+  expect(line(["a", "\x12", "l", "\x07"], history)).toBe("a|");
+  expect(type(["\x12", "메", "\r"], history).submitted).toEqual(["cat 메모.txt"]);
+  // 다른 키는 찾은 줄을 받아들인 뒤 적용되고, 아래 화살표는 그 자리에서 이어진다.
+  expect(line(["\x12", "메", "\x05"], history)).toBe("cat 메모.txt|");
+  expect(line(["\x12", "메", "\x1b[B"], history)).toBe("ls /tmp|");
+  expect(type(["\x12", "l", "\x03"], history).editor.search).toBeUndefined();
+});
+
+// 실제 xterm에 출력을 써서 줄바꿈된 긴 줄의 화면과 커서를 확인한다.
+async function screen(keys: string[], cols = 10, start: Editor = emptyEditor) {
+  const term = new Terminal({ cols, rows: 12, allowProposedApi: true });
+  let editor = start;
+  let out = repaint(editor, P, cols);
+  for (const k of keys) {
+    const r = feed(editor, k, P, cols);
+    editor = r.editor;
+    out += r.output;
+  }
+  await new Promise<void>((done) => term.write(out, done));
+  const b = term.buffer.active;
+  const rows = Array.from({ length: 12 }, (_, i) =>
+    b.getLine(i)!.translateToString(true).trimEnd(),
+  );
+  while (rows.length && !rows[rows.length - 1]) rows.pop();
+  const cursor = [b.cursorY, b.cursorX];
+  term.dispose();
+  return { rows, cursor, editor };
+}
+
+test.each([
+  ["줄을 넘겨 입력", ["abcdefghij", "klm"], ["$ abcdefgh", "ijklm"], [1, 5]],
+  ["마지막 칸까지 채움", ["abcdefgh"], ["$ abcdefgh"], [1, 0]],
+  ["맨 앞으로", ["abcdefghijklm", "\x01"], ["$ abcdefgh", "ijklm"], [0, 2]],
+  ["윗줄에서 끼워 넣기", ["abcdefghijklm", "\x01", "Z"], ["$ Zabcdefg", "hijklm"], [0, 3]],
+  ["윗줄에서 지우기", ["abcdefghi", "\x01", "\x04"], ["$ bcdefghi"], [0, 2]],
+  ["줄 경계를 넘어 Backspace", ["abcdefghi", "\x7f", "\x7f"], ["$ abcdefg"], [0, 9]],
+  ["줄 경계를 넘는 Ctrl+W", ["ab cdefghijk", "\x17"], ["$ ab"], [0, 5]],
+  ["전각 글자는 통째로 넘어간다", ["abcdefg한글"], ["$ abcdefg", "한글"], [1, 4]],
+  ["전각 글자 앞 커서", ["abcdefg한", "\x02"], ["$ abcdefg", "한"], [1, 0]],
+  ["한글 줄 지우기", ["가나다라마", "\x7f", "\x7f"], ["$ 가나다"], [0, 8]],
+  ["긴 줄 중간에서 Enter", ["abcdefghijk", "\x01", "\r"], ["$ abcdefgh", "ijk"], [2, 0]],
+  ["긴 줄 검색 후 취소", ["x", "\x12", "q", "\x07"], ["$ x"], [0, 3]],
+])("줄바꿈: %s", async (_, keys, rows, cursor) => {
+  expect(await screen(keys as string[])).toMatchObject({ rows, cursor });
+});
+
+test("긴 기록을 불러왔다가 돌아오면 윗줄이 남지 않는다", async () => {
+  const past = { ...emptyEditor, past: ["abcdefghijklmnopqrstu"], at: 1 };
+  expect((await screen(["\x10"], 10, past)).rows).toEqual(["$ abcdefgh", "ijklmnopqr", "stu"]);
+  expect(await screen(["\x10", "\x0e"], 10, past)).toMatchObject({ rows: ["$"], cursor: [0, 2] });
 });
