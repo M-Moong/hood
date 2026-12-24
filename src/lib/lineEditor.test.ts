@@ -1,5 +1,5 @@
 import { Terminal } from "@xterm/xterm";
-import { cells, emptyEditor, feed, paintPrompt, repaint, type Editor } from "./lineEditor";
+import { cells, emptyEditor, erase, feed, paintPrompt, repaint, type Editor } from "./lineEditor";
 
 test("프롬프트는 모양을 알 때만 색을 입힌다", () => {
   const painted = paintPrompt("rookie@hoodlab:~$ ");
@@ -188,3 +188,21 @@ test("긴 기록을 불러왔다가 돌아오면 윗줄이 남지 않는다", as
   expect((await screen(["\x10"], 10, past)).rows).toEqual(["$ abcdefgh", "ijklmnopqr", "stu"]);
   expect(await screen(["\x10", "\x0e"], 10, past)).toMatchObject({ rows: ["$"], cursor: [0, 2] });
 });
+
+test.each([6, 20])(
+  "창 너비를 %i칸으로 바꿔도 지우고 다시 그리면 줄이 겹치지 않는다",
+  async (next) => {
+    const term = new Terminal({ cols: 10, rows: 12 });
+    const write = (s: string) => new Promise<void>((done) => term.write(s, done));
+    const { editor } = type(["abcdefghijklm", "\x02", "\x02"]);
+    await write(repaint(editor, P, 10));
+    await write(erase(editor, P, 10));
+    term.resize(next, 12);
+    await write(repaint(editor, P, next));
+    const b = term.buffer.active;
+    const rows = Array.from({ length: 12 }, (_, i) => b.getLine(i)!.translateToString(true));
+    expect(rows.join("")).toBe("$ abcdefghijklm");
+    expect(b.cursorY * next + b.cursorX).toBe("$ abcdefghijk".length);
+    term.dispose();
+  },
+);

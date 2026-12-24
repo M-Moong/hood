@@ -101,6 +101,13 @@ export const repaint = (e: Editor, prompt: string, cols: number) => {
   return v.head + writeFrom(v.head, v.line, 0, v.cursor, cols);
 };
 
+/** 프롬프트와 입력 중인 줄을 화면에서 지운다. 창 크기를 바꾸기 전에 쓰고 뒤에 `repaint`한다. */
+export const erase = (e: Editor, prompt: string, cols: number) => {
+  const v = view(e, prompt);
+  const now = spot(v.head, v.line, v.cursor, cols);
+  return `${move(now, { row: 0, col: now.col })}\r\x1b[J`;
+};
+
 /** 입력 중인 줄 끝으로 커서를 옮긴다. 아래에 다른 글을 쓰기 전에 쓴다. */
 export const toEnd = (e: Editor, prompt: string, cols: number) => {
   const v = view(e, prompt);
