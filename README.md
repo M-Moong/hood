@@ -37,7 +37,7 @@ macOS (Apple Silicon) · Windows (x64)
 
 **Chapter 10**은 업데이트 예정이에요.
 
-<img src="docs/images/missions.png" alt="미션 화면: 챕터 9개 중 Crypto, Auth, Server, Foothold 챕터 카드가 가로로 놓이고, 카드마다 STAGE 목록과 보스 문이 보여요">
+<img src="docs/images/missions.png" alt="미션 화면: 챕터 9개 중 Crypto, Auth, Server, Foothold 챕터 카드가 가로로 놓이고, 카드마다 STAGE 목록과 격파한 보스가 보여요">
 
 ## 이렇게 풀어요
 
