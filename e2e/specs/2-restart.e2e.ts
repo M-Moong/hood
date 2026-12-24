@@ -31,7 +31,7 @@ describe("같은 데이터 폴더로 다시 실행", () => {
   it("이어하기가 다음 미션을 가리키고 진행이 남아 있다", async () => {
     await go("미션");
     await expect($("a=이어하기")).toHaveAttribute("href", "/missions/terminal-paths");
-    expect(await trackCount("Terminal")).toBe("1/7");
+    expect(await trackCount("Terminal")).toBe("1/9");
     await shot("home-progress");
     await go("개념 도감");
     await expect($("aside article > h2")).toHaveText("터미널과 프롬프트");

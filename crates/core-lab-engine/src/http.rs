@@ -66,11 +66,7 @@ impl SqlRoute {
             }
         }
         match Select::parse(&sql).and_then(|s| s.run(&self.tables, &values)) {
-            Err(e) if self.debug => (
-                500,
-                without_cookies(headers),
-                format!("SQL 오류: {}\n", e.0),
-            ),
+            Err(e) if self.debug => (500, without_cookies(headers), e.page()),
             Err(e) => {
                 let mut body = "Internal Server Error\n".to_string();
                 if e.0.contains(OUT_OF_LAB) {
@@ -876,7 +872,7 @@ mod tests {
             (r#"curl "t.lab/v1?q=' OR 1=1 --""#, "latte\nmocha\n"),
             (
                 r#"curl "t.lab/v1?q='""#,
-                "SQL 오류: 문법 오류: 문자열의 따옴표(')가 닫히지 않았어요.\n",
+                "SQL error: unrecognized token: \"'''\"\n  → 문법 오류: 문자열의 따옴표(')가 닫히지 않았어요.\n",
             ),
             (r#"curl -d "q=' OR 1=1 --" t.lab/v2"#, "none\n"),
             (r#"curl -d "q=mocha" t.lab/v2"#, "mocha\n"),

@@ -388,10 +388,13 @@ impl Query {
             if i == 0 {
                 columns = names;
             } else if columns.len() != names.len() {
-                return fail(format!(
-                    "UNION 앞뒤의 열 개수가 달라요. (앞 {}개, 뒤 {}개)",
-                    columns.len(),
-                    names.len()
+                return Err(SqlError::real(
+                    "SELECTs to the left and right of UNION do not have the same number of result columns",
+                    format!(
+                        "UNION 앞뒤의 열 개수가 달라요. (앞 {}개, 뒤 {}개)",
+                        columns.len(),
+                        names.len()
+                    ),
                 ));
             }
             rows.extend(found);
@@ -448,7 +451,12 @@ impl Part {
             Some(name) => tables
                 .iter()
                 .find(|t| t.name.eq_ignore_ascii_case(name))
-                .ok_or_else(|| SqlError(format!("`{name}` 표가 없어요.")))?,
+                .ok_or_else(|| {
+                    SqlError::real(
+                        format!("no such table: {name}"),
+                        format!("`{name}` 표가 없어요."),
+                    )
+                })?,
         };
         let items: Vec<(Expr, String)> = if self.items.is_empty() {
             table
@@ -487,7 +495,12 @@ impl Part {
                 .columns
                 .iter()
                 .position(|c| c.eq_ignore_ascii_case(name))
-                .ok_or_else(|| SqlError(format!("`{name}` 열이 없어요.")))
+                .ok_or_else(|| {
+                    SqlError::real(
+                        format!("no such column: {name}"),
+                        format!("`{name}` 열이 없어요."),
+                    )
+                })
         };
         for e in items.iter().map(|i| &i.0).chain(&keys).chain(&self.group) {
             check(e, &col)?;

@@ -544,7 +544,7 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
         let ids: Vec<_> = tracks.iter().map(|t| t.id.as_str()).collect();
         assert_eq!(ids, ["terminal", "logs", "network", "web", "sqli"]);
         let terminal = &tracks[0].missions;
-        assert_eq!(terminal.len(), 8);
+        assert_eq!(terminal.len(), 10);
         let (boss, stages) = terminal.split_last().unwrap();
         assert!(boss.placement);
         assert!(stages.iter().all(|m| !m.placement));
@@ -559,7 +559,7 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
             .collect();
         assert_eq!(lines.len(), 55, "실패 멘트는 겹치지 않아야 한다");
         let logs = &tracks[1].missions;
-        assert_eq!(logs.len(), 9);
+        assert_eq!(logs.len(), 11);
         let (log_boss, log_stages) = logs.split_last().unwrap();
         assert!(log_stages.iter().all(|m| !m.placement));
         assert_eq!(log_boss.id, "log-hoodlog");
@@ -570,7 +570,7 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
             .collect();
         assert_eq!(lines.len(), 60, "실패 멘트는 겹치지 않아야 한다");
         let net = &tracks[2].missions;
-        assert_eq!(net.len(), 8);
+        assert_eq!(net.len(), 11);
         let (net_boss, net_stages) = net.split_last().unwrap();
         assert!(net_stages.iter().all(|m| !m.placement));
         assert_eq!(net_boss.id, "net-nethood");
@@ -581,7 +581,7 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
             .collect();
         assert_eq!(lines.len(), 111, "실패 멘트는 겹치지 않아야 한다");
         let web = &tracks[3].missions;
-        assert_eq!(web.len(), 9);
+        assert_eq!(web.len(), 11);
         let (web_boss, web_stages) = web.split_last().unwrap();
         assert!(web_stages.iter().all(|m| !m.placement));
         assert_eq!(web_boss.id, "web-webhood");
@@ -617,7 +617,7 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
             .flat_map(|t| &t.missions)
             .flat_map(|m| &m.cards)
             .collect();
-        assert_eq!(cards.len(), 50);
+        assert_eq!(cards.len(), 59);
         assert!(cards.iter().all(|c| c.figure.len() >= 2));
     }
 
@@ -1200,6 +1200,173 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
         );
     }
 
+    /// `lines`를 치면 미션이 모두 끝나고 실패한 줄이 없다.
+    fn solves(id: &str, lines: &[&str]) {
+        let tracks = bundled_tracks().unwrap();
+        let m = tracks
+            .iter()
+            .flat_map(|t| &t.missions)
+            .find(|m| m.id == id)
+            .unwrap();
+        let mut s = session(m);
+        for line in lines {
+            let out = s.run(line);
+            // `diff`는 다른 점이 있으면 종료 코드 1이라 실패로 표시된다.
+            assert!(
+                !out.failed || line.starts_with("diff"),
+                "{id}: {line}\n{}",
+                out.text
+            );
+        }
+        assert!(s.is_complete(), "{id}: {:?}", s.goals());
+    }
+
+    #[test]
+    fn terminal_and_log_missions_accept_other_common_solutions() {
+        solves(
+            "terminal-find",
+            &[
+                "cd /srv/shop",
+                r#"find /srv -type f -name "id_rsa" > ~/key.txt"#,
+                "find /srv/shop -size +1k -type f > ~/big.txt",
+                "find /srv/shop -perm -002 -type f > ~/open.txt",
+            ],
+        );
+        solves(
+            "terminal-find",
+            &[
+                "find /srv/shop -name id_rsa | tee ~/key.txt",
+                "find /srv/shop/ -name '*.log' -size +1k > ~/big.txt",
+                "find /srv/shop -perm /o+w > ~/open.txt",
+            ],
+        );
+        solves(
+            "terminal-loop",
+            &[
+                "cd keys",
+                r#"for f in *.txt; do cp "$f" "$f.bak"; done"#,
+                "cd ~",
+                r#"for f in keys/*.txt; do if [ "$(sha256sum < $f | cut -d' ' -f1)" = "$(cat lock.txt)" ]; then cp $f real.txt; fi; done"#,
+                "xargs rm < trash.list",
+            ],
+        );
+        solves(
+            "terminal-loop",
+            &[
+                r"find keys -name '*.txt' -exec cp {} {}.bak \;",
+                r#"cat "$(sha256sum keys/*.txt | grep "$(cat lock.txt)" | awk '{print $2}')" > real.txt"#,
+                "rm $(cat trash.list)",
+            ],
+        );
+        solves(
+            "log-webattack",
+            &[
+                "cd /var/log/nginx",
+                "grep ' 404 ' access.log | cut -d' ' -f1 | sort | uniq -c | sort -nr | head -1 | awk '{print $2}' > ~/scanner.txt",
+                r"grep -E '\.\./.* 200 ' access.log > ~/trav.txt",
+                "awk '/UNION/ && $9 == 200' access.log > ~/union.txt",
+                "awk '{print $1}' ~/union.txt > ~/attacker.txt",
+            ],
+        );
+        solves(
+            "log-gap",
+            &[
+                "cd incident",
+                "diff logserver/auth.log server/auth.log | grep -c '^<' > ~/count.txt",
+                "diff server/auth.log logserver/auth.log | grep Accepted | awk '{print $(NF-3)}' > ~/ip.txt",
+                "grep auth.log server/bash_history | grep sed > ~/how.txt",
+            ],
+        );
+    }
+
+    #[test]
+    fn network_missions_accept_other_common_solutions() {
+        solves(
+            "net-scope",
+            &[
+                "cat roe.txt",
+                "grep 10.10.0.30 roe.txt | awk '{print $3}' > exclude.txt",
+                "grep -E '^10\\.10\\.0\\.' assets.txt | grep -vx 10.10.0.30 > targets.txt",
+                "grep -o 'hana@hood.lab' roe.txt > contact.txt",
+            ],
+        );
+        solves(
+            "net-cleartext",
+            &[
+                "grep PASS capture.txt | awk '{print $NF}' > ftp.txt",
+                "grep Basic capture.txt | awk '{print $3}' | base64 -d > web.txt",
+                "echo 22 > safe.txt",
+            ],
+        );
+        solves(
+            "net-default",
+            &[
+                "nmap -p 1-10000 10.10.0.51",
+                "echo 9000 > port.txt",
+                r#"printf 'LOGIN admin hoodcam\n' | nc 10.10.0.51 9000 | grep serial | awk '{print $2}' > serial.txt"#,
+                "getent hosts cam2 | awk '{print $1}' > safe.txt",
+            ],
+        );
+    }
+
+    #[test]
+    fn web_missions_accept_other_common_solutions() {
+        solves(
+            "web-api",
+            &[
+                "curl -s -o docs.json http://hood.lab/api/docs",
+                "curl -s -X POST -d id=3 hood.lab/api/v1/users",
+                "echo hana.admin@hood.lab > admin.txt",
+                "curl -s -o /dev/null -w '%{http_code}' -d id=3 hood.lab/api/v2/users > v2.txt",
+            ],
+        );
+        solves(
+            "web-misconfig",
+            &[
+                r#"curl -s hood.lab/static/config.php.bak | grep db_pass | cut -d'"' -f2 > dbpw.txt"#,
+                "curl -s hood.lab/debug | awk '/SECRET_KEY/ {print $2}' > secret.txt",
+                "curl -s -o /dev/null -w '%{http_code}\\n' safe.hood.lab/static/config.php.bak > safe.txt",
+            ],
+        );
+    }
+
+    /// 6절에서 고친 미션: 열 이름 없는 `sqlite3`, 영어 원문이 있는 SQL 오류, `head`로 읽기.
+    #[test]
+    fn revised_missions_accept_common_solutions() {
+        solves(
+            "terminal-first-steps",
+            &["whoami", "ls", "head welcome.txt"],
+        );
+        solves(
+            "terminal-paths",
+            &["cd Downloads", "tail .whisper", "cd /tmp"],
+        );
+        solves(
+            "sql-select",
+            &[
+                "sqlite3 shop.db .tables",
+                r#"sqlite3 -noheader shop.db "select * from menu" > menu.txt"#,
+                r#"sqlite3 -list shop.db "SELECT name, price FROM menu;" > price.txt"#,
+            ],
+        );
+        solves(
+            "sql-where",
+            &[
+                r#"sqlite3 club.db "SELECT * FROM members WHERE city='seoul'" > seoul.txt"#,
+                r#"sqlite3 club.db "SELECT nick FROM members WHERE point>=2001" > rich.txt"#,
+                r#"sqlite3 club.db "SELECT nick FROM members WHERE point > 1000 AND city = 'busan'" > target.txt"#,
+            ],
+        );
+        solves(
+            "sql-quote",
+            &[
+                "curl -i 'hood.lab/search?q=latte' | grep Debug > query.txt",
+                r#"curl -s "hood.lab/search?q=%27" > error.txt"#,
+                r#"curl "hood.lab/search?q=' OR 1=1 --" > all.txt"#,
+            ],
+        );
+    }
+
     /// 흔한 실수로 정한 입력은 새 환경에서 어떤 목표도 달성하지 않는다.
     #[test]
     fn bundled_mistakes_do_not_complete_goals() {
@@ -1232,6 +1399,7 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
             ("log-reading", 1),
             ("web-basics", 3),
             ("sql-injection", 4),
+            ("network-basics", 2),
         ] {
             let course = courses.iter().find(|c| c.id == course).unwrap();
             for lesson in &course.lessons {

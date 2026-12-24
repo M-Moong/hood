@@ -22,7 +22,7 @@ X-Debug-Query: SELECT nick, role FROM users WHERE id = 'rookie' AND pw = '0000'
 
 ## 주석 `--`
 
-SQL에서 `--` 뒤는 **주석**입니다. DB는 거기서부터 읽지 않습니다. 아이디 칸에 `rookie' --`를 넣으면:
+SQL에서 `--` 뒤는 **주석**입니다. DB는 거기서부터 읽지 않습니다. 쓰는 법은 DB마다 조금 달라서, MySQL은 `--` 뒤에 빈칸이 있어야 주석으로 봅니다(SQLite와 PostgreSQL은 없어도 됩니다). 아이디 칸에 `rookie' --`를 넣으면:
 
 ```bash
 $ curl -i -d "id=rookie' --&pw=0000" hood.lab/login

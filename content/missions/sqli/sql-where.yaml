@@ -36,7 +36,6 @@ goals:
       type: file_text
       path: /home/rookie/seoul.txt
       equals: |
-        nick|city|point
         minji|seoul|800
         sora|seoul|3100
         taeo|seoul|120
@@ -51,7 +50,6 @@ goals:
       type: file_text
       path: /home/rookie/rich.txt
       equals: |
-        nick
         jun
         sora
     hint:
@@ -65,7 +63,6 @@ goals:
       type: file_text
       path: /home/rookie/target.txt
       equals: |
-        nick
         jun
     hint:
       direction: "조건 두 개를 **둘 다** 지키라는 말은 `AND`, **둘 중 하나**면 된다는 말은 `OR`다."

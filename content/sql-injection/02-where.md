@@ -8,7 +8,6 @@ minutes: 5
 
 ```bash
 $ sqlite3 club.db "SELECT nick FROM members WHERE city = 'daegu'"
-nick
 doha
 ```
 
@@ -16,7 +15,8 @@ doha
 
 ```bash
 $ sqlite3 club.db "SELECT nick FROM members WHERE city = daegu"
-Error: `daegu` 열이 없어요.
+Error: in prepare, no such column: daegu
+  → `daegu` 열이 없어요.
 ```
 
 ## 크기로 견주기
@@ -25,7 +25,6 @@ Error: `daegu` 열이 없어요.
 
 ```bash
 $ sqlite3 club.db "SELECT nick, point FROM members WHERE point < 500"
-nick|point
 bomi|450
 taeo|120
 ```
@@ -36,10 +35,8 @@ taeo|120
 
 ```bash
 $ sqlite3 club.db "SELECT nick FROM members WHERE city = 'seoul' AND point < 500"
-nick
 taeo
 $ sqlite3 club.db "SELECT nick FROM members WHERE city = 'daegu' OR point < 200"
-nick
 doha
 taeo
 ```

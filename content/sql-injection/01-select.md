@@ -10,7 +10,7 @@ minutes: 5
 
 ```bash
 $ sqlite3 shop.db .tables
-menu  staff
+menu   staff
 ```
 
 ## SELECT 무엇을 FROM 어디서
@@ -19,12 +19,18 @@ menu  staff
 
 ```bash
 $ sqlite3 shop.db "SELECT * FROM staff"
-name|job
 hoodman|owner
 minji|barista
 ```
 
-첫 줄은 열 이름이고, 칸은 `|`로 나뉩니다. (진짜 `sqlite3`는 `-header` 옵션을 붙여야 열 이름이 나옵니다.)
+칸은 `|`로 나뉩니다. 열 이름은 기본으로 나오지 않고 `-header`를 붙이면 첫 줄에 보입니다.
+
+```bash
+$ sqlite3 -header shop.db "SELECT * FROM staff"
+name|job
+hoodman|owner
+minji|barista
+```
 
 ## 열 고르기
 
@@ -32,7 +38,6 @@ minji|barista
 
 ```bash
 $ sqlite3 shop.db "SELECT name FROM staff"
-name
 hoodman
 minji
 ```

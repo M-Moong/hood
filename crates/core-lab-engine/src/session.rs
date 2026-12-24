@@ -794,10 +794,12 @@ impl Session {
                 .is_some_and(|n| matches!(&n.data, Data::File(t) if same_text(body_of(t), equals))),
             Check::Ran { command, arg, with } => {
                 self.ran[self.ran_from..].iter().any(|(name, args)| {
-                    command.as_ref().is_none_or(|c| c == name)
-                        && arg
-                            .as_ref()
-                            .is_none_or(|a| args.contains(&a.to_lowercase()))
+                    command.as_ref().is_none_or(|c| {
+                        // `cat` 목표는 "파일 읽기"라서 `head`·`tail`로 읽어도 된다.
+                        c == name || (c == "cat" && matches!(name.as_str(), "head" | "tail"))
+                    }) && arg
+                        .as_ref()
+                        .is_none_or(|a| args.contains(&a.to_lowercase()))
                         && with.iter().all(|group| {
                             group
                                 .iter()

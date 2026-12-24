@@ -1,5 +1,5 @@
 import { overview } from "@/test/fixtures";
-import { nextMission, trackState } from "./missions";
+import { nextMission, rank, trackState } from "./missions";
 
 const state = (done: [string, boolean?][]) => {
   const o = overview(done);
@@ -32,4 +32,13 @@ test("일반 미션을 모두 끝내야 보스가 열리고, 이어하기가 보
     total: 2,
     next: undefined,
   });
+});
+
+test("보스를 깬 뒤 스테이지가 늘어도 보스 기록과 칭호는 남고, 새 스테이지만 열린다", () => {
+  // `b`가 업데이트로 새로 생긴 스테이지라고 치면: 예전에 `a`와 보스만 깬 기록.
+  const o = overview([["a"], ["p"]]);
+  const s = trackState(o.tracks[0]!, o.completions);
+  expect(Object.fromEntries(s.status)).toEqual({ a: "solo", b: "open", p: "solo" });
+  expect([s.done, s.total]).toEqual([1, 2]);
+  expect(rank(o)).toBe(rank(overview([["a"], ["b"], ["p"]])));
 });

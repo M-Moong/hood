@@ -1,0 +1,113 @@
+title: 접속 기록 속 손톱자국
+order: 9
+minutes: 10
+briefing: |
+  /var/log/nginx/access.log에 누가 문을 긁었다. 404만 잔뜩 받은 놈(~/scanner.txt)은 소란일 뿐이다.
+  `200`, 곧 **통한** 요청을 잡아라: `../` 줄은 ~/trav.txt, `UNION` 줄은 ~/union.txt에 그대로,
+  그 두 줄의 주인 IP는 ~/attacker.txt다.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+  - { path: /var/log, dir: true, owner: root, group: root }
+  - { path: /var/log/nginx, dir: true, owner: root, group: root }
+  - path: /var/log/nginx/access.log
+    mode: "644"
+    owner: root
+    group: root
+    content: |
+      192.0.2.10 - - [12/Dec/2026:09:00:12 +0900] "GET / HTTP/1.1" 200 2310 "-" "Mozilla/5.0"
+      192.0.2.10 - - [12/Dec/2026:09:00:13 +0900] "GET /style.css HTTP/1.1" 200 812 "-" "Mozilla/5.0"
+      192.0.2.14 - - [12/Dec/2026:09:02:40 +0900] "GET /products?id=3 HTTP/1.1" 200 1544 "-" "Mozilla/5.0"
+      203.0.113.77 - - [12/Dec/2026:09:03:00 +0900] "GET /.env HTTP/1.1" 404 153 "-" "Scanner/2.1"
+      203.0.113.77 - - [12/Dec/2026:09:03:03 +0900] "GET /wp-login.php HTTP/1.1" 404 153 "-" "Scanner/2.1"
+      203.0.113.77 - - [12/Dec/2026:09:03:06 +0900] "GET /admin HTTP/1.1" 404 153 "-" "Scanner/2.1"
+      203.0.113.77 - - [12/Dec/2026:09:03:09 +0900] "GET /phpmyadmin/ HTTP/1.1" 404 153 "-" "Scanner/2.1"
+      203.0.113.77 - - [12/Dec/2026:09:03:12 +0900] "GET /.git/config HTTP/1.1" 404 153 "-" "Scanner/2.1"
+      203.0.113.77 - - [12/Dec/2026:09:03:15 +0900] "GET /backup.zip HTTP/1.1" 404 153 "-" "Scanner/2.1"
+      203.0.113.77 - - [12/Dec/2026:09:03:18 +0900] "GET /download?file=../../etc/passwd.bak HTTP/1.1" 404 153 "-" "Scanner/2.1"
+      203.0.113.77 - - [12/Dec/2026:09:03:21 +0900] "GET /cgi-bin/%2e%2e/%2e%2e/etc/passwd HTTP/1.1" 404 153 "-" "Scanner/2.1"
+      203.0.113.77 - - [12/Dec/2026:09:03:24 +0900] "GET /products.php?id=1%27%20UNION%20SELECT%201-- HTTP/1.1" 404 153 "-" "Scanner/2.1"
+      203.0.113.77 - - [12/Dec/2026:09:03:27 +0900] "GET /old/index.php HTTP/1.1" 404 153 "-" "Scanner/2.1"
+      203.0.113.77 - - [12/Dec/2026:09:03:31 +0900] "GET /static/../../etc/shadow HTTP/1.1" 403 162 "-" "Scanner/2.1"
+      192.0.2.14 - - [12/Dec/2026:09:05:02 +0900] "GET /search?q=devil%27s+latte HTTP/1.1" 200 913 "-" "Mozilla/5.0"
+      192.0.2.31 - - [12/Dec/2026:09:11:47 +0900] "GET /menu HTTP/1.1" 200 1780 "-" "Mozilla/5.0"
+      198.51.100.23 - - [12/Dec/2026:09:20:05 +0900] "GET /download?file=menu.pdf HTTP/1.1" 200 48211 "-" "Mozilla/5.0"
+      198.51.100.23 - - [12/Dec/2026:09:21:19 +0900] "GET /download?file=../../../etc/passwd HTTP/1.1" 200 1843 "-" "Mozilla/5.0"
+      192.0.2.31 - - [12/Dec/2026:09:24:03 +0900] "GET /products?id=7 HTTP/1.1" 200 1490 "-" "Mozilla/5.0"
+      198.51.100.23 - - [12/Dec/2026:09:28:44 +0900] "GET /products?id=1%27 HTTP/1.1" 500 88 "-" "Mozilla/5.0"
+      198.51.100.23 - - [12/Dec/2026:09:30:02 +0900] "GET /products?id=1%27%20UNION%20SELECT%20id,pw%20FROM%20users-- HTTP/1.1" 200 5120 "-" "Mozilla/5.0"
+      192.0.2.10 - - [12/Dec/2026:09:41:55 +0900] "GET /menu HTTP/1.1" 200 1780 "-" "Mozilla/5.0"
+      192.0.2.14 - - [12/Dec/2026:09:42:10 +0900] "GET /favicon.ico HTTP/1.1" 404 153 "-" "Mozilla/5.0"
+goals:
+  - id: scanner
+    text: "404를 가장 많이 받은 IP를 ~/scanner.txt에 적기"
+    check: { type: file_text, path: /home/rookie/scanner.txt, equals: "203.0.113.77" }
+    hint:
+      direction: "상태 코드가 404인 줄만 남기고, IP 칸을 세어라."
+      command: "`awk '$9 == 404 {print $1}'` 다음에 `sort | uniq -c | sort -rn`."
+      answer:
+        - "awk '$9 == 404 {print $1}' /var/log/nginx/access.log | sort | uniq -c | sort -rn"
+        - "echo 203.0.113.77 > ~/scanner.txt"
+  - id: traversal
+    text: "`../`가 든 요청 가운데 200을 받은 줄을 ~/trav.txt에 저장하기"
+    check:
+      {
+        type: file_text,
+        path: /home/rookie/trav.txt,
+        equals: '198.51.100.23 - - [12/Dec/2026:09:21:19 +0900] "GET /download?file=../../../etc/passwd HTTP/1.1" 200 1843 "-" "Mozilla/5.0"',
+      }
+    hint:
+      direction: "`../`는 '한 칸 위 폴더'다. 점은 `grep`에서 '아무 글자'라서 `\\.`로 적거나 `-F`를 쓴다. 상태 코드로 한 번 더 걸러라."
+      command: "`grep -F '../' 파일 | grep ' 200 '`"
+      answer: ["grep -F '../' /var/log/nginx/access.log | grep ' 200 ' > ~/trav.txt"]
+  - id: union
+    text: "`UNION`이 든 요청 가운데 200을 받은 줄을 ~/union.txt에 저장하기"
+    check:
+      {
+        type: file_text,
+        path: /home/rookie/union.txt,
+        equals: '198.51.100.23 - - [12/Dec/2026:09:30:02 +0900] "GET /products?id=1%27%20UNION%20SELECT%20id,pw%20FROM%20users-- HTTP/1.1" 200 5120 "-" "Mozilla/5.0"',
+      }
+    hint:
+      direction: "`%27`은 작은따옴표, `%20`은 빈칸이다. 따옴표만으로는 손님의 `devil's`도 걸리니 SQL 낱말로 좁혀라."
+      command: "`grep UNION 파일 | grep ' 200 '`"
+      answer: ["grep UNION /var/log/nginx/access.log | grep ' 200 ' > ~/union.txt"]
+  - id: attacker
+    text: "통한 공격 두 줄을 보낸 IP를 ~/attacker.txt에 적기"
+    check: { type: file_text, path: /home/rookie/attacker.txt, equals: "198.51.100.23" }
+    hint:
+      direction: "저장한 두 줄의 첫 칸을 봐라. 시끄럽던 그놈이 맞나?"
+      command: "`cut -d' ' -f1 ~/trav.txt ~/union.txt`"
+      answer: ["cut -d' ' -f1 ~/trav.txt ~/union.txt", "echo 198.51.100.23 > ~/attacker.txt"]
+mistakes:
+  - {
+      command: echo,
+      arg: "203.0.113.77",
+      line: "긁기만 하고 빈손으로 간 놈일 수도 있다. 상태 코드를 봤나?",
+    }
+nudge: "404만 쳐다보는군. 통한 건 200 쪽에 있다."
+success:
+  line: "…흥. 시끄러운 놈 뒤에 숨은 조용한 손을 잡았군."
+  assisted: "거르는 순서를 알려 줬다. **공격 모양**으로 거르고, **상태 코드**로 다시 거른다."
+  explain:
+    - "접속 기록 한 줄에는 누가, 언제, 무엇을 달라 했고, 서버가 무슨 상태 코드로 답했는지가 있다."
+    - "`../`, `%27`, `UNION`은 경로 탐색과 SQL 인젝션의 흔적이다. 404는 헛손질, 200은 **통했을 수 있다**."
+    - "스캐너의 소음과 진짜 침입은 다른 IP였다. 200을 받은 공격 줄부터 확인해야 한다."
+cards:
+  - id: log-web-attack
+    title: "웹 공격의 흔적"
+    command: "grep ' 200 '"
+    figure:
+      - { text: "198.51.100.23", label: "누가" }
+      - { text: "GET /download?file=../../", label: "무엇을 (경로 탐색)" }
+      - { text: "200", label: "통했는가", accent: true }
+      - { text: "1843", label: "가져간 크기" }
+    body: |
+      **원리** 입력에 `../`나 `'`를 넣으면 서버가 파일 경로나 SQL로 읽어 버릴 수 있다.
+      **탐지** 기록에서 공격 모양을 찾고 상태 코드·크기를 본다. **방어** 입력 검증, 매개변수화 쿼리, 로그 경보.
+    more: log-web-attack

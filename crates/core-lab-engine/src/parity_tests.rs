@@ -3712,7 +3712,7 @@ fn stage_three_matches_ubuntu() {
     );
 }
 
-/// `sqlite3` 3.45와 `curl` 8.5(ubuntu 24.04)에서 뽑은 기대 출력. sqlite3는 `-header`를 붙여 돌렸다(이 실습의 기본).
+/// `sqlite3` 3.45와 `curl` 8.5(ubuntu 24.04)에서 뽑은 기대 출력. sqlite3는 `-header`를 붙여 돌렸다.
 const THIRD_SQL: &[(&str, &str, &str)] = &[
     (
         r##""##,
@@ -4110,7 +4110,7 @@ fn stage_three_sqlite3_matches_the_real_one() {
     });
     let mut s = Session::new(&def, Limits::default()).unwrap();
     for (options, query, want) in THIRD_SQL {
-        let line = format!("sqlite3 {options} shop.db \"{query}\"");
+        let line = format!("sqlite3 -header {options} shop.db \"{query}\"");
         assert_eq!(s.run(&line).text, *want, "{line}");
     }
 }

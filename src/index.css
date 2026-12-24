@@ -398,3 +398,12 @@ main:has(> div > [data-fill]) {
 .chapter-row::-webkit-scrollbar-thumb:active {
   background: var(--control-border);
 }
+
+/* 카드 안 스테이지 목록: 8개부터 낮은 창에서 스크롤된다. 막대가 보여야 더 있다는 걸 안다. */
+.chapter-row ol::-webkit-scrollbar {
+  width: 6px;
+}
+.chapter-row ol::-webkit-scrollbar-thumb {
+  background: var(--control-border);
+  border-radius: 3px;
+}

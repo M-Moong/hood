@@ -29,7 +29,8 @@ $ curl -i "hood.lab/search?q=it's"
 HTTP/1.1 500 Internal Server Error
 X-Debug-Query: SELECT name, price FROM menu WHERE name = 'it's'
 
-SQL 오류: 문법 오류: 문자열의 따옴표(')가 닫히지 않았어요.
+SQL error: near "s": syntax error
+  → 문법 오류: 문자열의 따옴표(')가 닫히지 않았어요.
 ```
 
 ## 짝을 맞춰 주면

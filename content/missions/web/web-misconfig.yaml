@@ -1,0 +1,132 @@
+title: 치우지 않은 가게
+order: 10
+minutes: 8
+briefing: |
+  hood.lab은 청소를 안 했다. 목록이 보이는 폴더의 백업에서 DB 비밀번호를 ~/dbpw.txt에,
+  켜 둔 디버그 페이지의 SECRET_KEY를 ~/secret.txt에 적어라.
+  고친 가게 safe.hood.lab에 같은 백업 파일을 달라고 했을 때의 상태 코드는 ~/safe.txt다.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+http:
+  - on: GET hood.lab/
+    status: 200
+    body: |
+      <h1>HOOD CAFE</h1>
+      <img src="/static/logo.png">
+  - on: GET hood.lab/robots.txt
+    status: 200
+    body: |
+      User-agent: *
+      Disallow: /debug
+  - on: GET hood.lab/static/
+    status: 200
+    body: |
+      Index of /static/
+
+      config.php.bak
+      logo.png
+      style.css
+  - on: GET hood.lab/static
+    status: 200
+    body: |
+      Index of /static/
+
+      config.php.bak
+      logo.png
+      style.css
+  - on: GET hood.lab/static/config.php.bak
+    status: 200
+    body: |
+      <?php
+      // db settings
+      $db_host = "localhost";
+      $db_user = "cafe";
+      $db_pass = "mocha-Winter26";
+  - on: GET hood.lab/static/style.css
+    status: 200
+    body: |
+      body { margin: 0 }
+  - on: GET hood.lab/debug
+    status: 200
+    body: |
+      Debug mode: ON
+      Server: Apache/2.4.41
+      PHP: 7.4.3
+      DOCUMENT_ROOT: /var/www/cafe
+      SECRET_KEY: hd-9f2c1a
+  - on: GET safe.hood.lab/
+    status: 200
+    body: |
+      <h1>HOOD CAFE</h1>
+  - on: GET safe.hood.lab/static/
+    status: 403
+    body: |
+      Forbidden
+  - on: GET safe.hood.lab/static/config.php.bak
+    status: 404
+    body: |
+      Not Found
+  - on: GET safe.hood.lab/debug
+    status: 404
+    body: |
+      Not Found
+goals:
+  - id: dbpw
+    text: "백업 파일 속 DB 비밀번호를 ~/dbpw.txt에 적기"
+    check: { type: file_text, path: /home/rookie/dbpw.txt, equals: "mocha-Winter26" }
+    hint:
+      direction: "첫 페이지의 그림이 어느 폴더에 있나? 그 **폴더 주소**를 그대로 달라고 해 봐라."
+      command: "`curl hood.lab/static/`, 그다음 `.bak` 파일."
+      answer:
+        - "curl hood.lab/static/"
+        - "curl hood.lab/static/config.php.bak"
+        - "echo mocha-Winter26 > dbpw.txt"
+  - id: secret
+    text: "디버그 페이지의 SECRET_KEY 값을 ~/secret.txt에 적기"
+    check: { type: file_text, path: /home/rookie/secret.txt, equals: "hd-9f2c1a" }
+    hint:
+      direction: "숨기고 싶은 경로를 `robots.txt`가 알려 주곤 한다."
+      command: "`curl hood.lab/robots.txt`, 그다음 거기 적힌 주소."
+      answer:
+        - "curl hood.lab/robots.txt"
+        - "curl hood.lab/debug | grep SECRET_KEY"
+        - "echo hd-9f2c1a > secret.txt"
+  - id: safe
+    text: "safe.hood.lab에 /static/config.php.bak을 달라고 했을 때의 상태 코드를 ~/safe.txt에 적기"
+    check: { type: file_text, path: /home/rookie/safe.txt, equals: "404" }
+    hint:
+      direction: "`-i`로 첫 줄을 읽어라."
+      command: "`curl -i 주소`"
+      answer: ["curl -i safe.hood.lab/static/config.php.bak", "echo 404 > safe.txt"]
+mistakes:
+  - {
+      command: cat,
+      arg: config.php.bak,
+      line: "네 컴퓨터에는 없다. 서버에 있는 파일은 `curl`로 달라고 해라.",
+    }
+nudge: "남의 서랍이 열려 있는데 쳐다만 보나?"
+success:
+  line: "…크크. 뚫은 게 아니라 주워 담았군. 게으른 가게는 이렇게 털린다."
+  assisted: "주소까지 불러 줬다. 폴더 주소, `robots.txt`, `.bak`. 늘 확인해라."
+  explain:
+    - "폴더 목록 보기가 켜져 있으면 링크가 없는 파일까지 이름이 드러난다."
+    - "`.php.bak`은 서버가 코드로 실행하지 않고 글 그대로 내줘서 비밀번호가 보였다."
+    - "배포 전에 백업·디버그 페이지를 없애고 폴더 목록을 끄면, 고친 가게처럼 404·403이 된다."
+cards:
+  - id: web-misconfig
+    title: "설정 실수"
+    command: "curl …/static/"
+    figure:
+      - { text: "/static/", label: "목록이 보이는 폴더" }
+      - { text: "config.php", label: "설정 파일" }
+      - { text: ".bak", label: "실행 안 되고 글로 나옴", accent: true }
+    body: |
+      **원리** 공격 없이도 남겨 둔 파일과 디버그 화면이 비밀을 내준다.
+      **탐지** 없는 경로와 `.bak`를 훑는 요청. **방어** 배포 전 제거, 목록 끄기, 디버그 끄기, 비밀 교체.
+    more: web-misconfiguration
