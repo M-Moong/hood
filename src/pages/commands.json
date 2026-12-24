@@ -312,6 +312,10 @@
       "command": "chmod 600 memo.txt && ls -l memo.txt",
       "output": "-rw------- 1 rookie rookie 14 Dec  9 09:00 memo.txt\n"
     },
+    "sudo 명령": {
+      "command": "sudo whoami",
+      "output": "rookie\n"
+    },
     "whoami, id": {
       "command": "id",
       "output": "uid=1000(rookie) gid=1000(rookie) groups=1000(rookie)\n"

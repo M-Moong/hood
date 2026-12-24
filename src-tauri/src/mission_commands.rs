@@ -1120,5 +1120,6 @@ mod tests {
         // 그냥 덮어쓴 것은 이 설명이 아니다.
         assert_eq!(lost("echo x > /srv/site/index.html"), None);
         assert_eq!(lost("rm /srv/site/logs/access.log"), None);
+        assert_eq!(lost("sudo rm /srv/site/logs/access.log"), None);
     }
 }

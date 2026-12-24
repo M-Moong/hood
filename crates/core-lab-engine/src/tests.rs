@@ -1116,3 +1116,74 @@ fn ls_marks_only_listings_that_reach_the_screen() {
     }
     assert!(!s.run("ls -l d").text.contains('\x1d'));
 }
+
+#[test]
+fn sudo_runs_the_command_without_raising_privileges() {
+    let both = |line: &str| {
+        let (mut a, mut b) = (session(), session());
+        let (plain, sudo) = (a.run(line), b.run(&format!("sudo {line}")));
+        (plain, sudo)
+    };
+    for line in [
+        "pwd",
+        "cat a.txt",
+        "ls -a",
+        "wc -l < a.txt",
+        "cat nope",
+        "false",
+    ] {
+        let (plain, sudo) = both(line);
+        assert_eq!(
+            (plain.text, plain.failed),
+            (sudo.text, sudo.failed),
+            "{line}"
+        );
+    }
+    let mut s = session();
+    for line in [
+        "sudo -u root -E -n -- whoami",
+        "sudo -uroot whoami",
+        "sudo --user=root whoami",
+        "sudo X=1 sudo whoami",
+        "echo x | sudo tee t >/dev/null && sudo whoami",
+        "echo whoami | xargs sudo",
+    ] {
+        assert_eq!(run(&mut s, line), "rookie\n", "{line}");
+    }
+
+    let note = "관리자 권한을 주지 않아요";
+    run(&mut s, "echo x > locked; chmod 000 locked");
+    for line in [
+        "sudo cat locked",
+        "sudo echo y > locked",
+        "sudo chown root a.txt",
+        "sudo -i",
+        "sudo -s",
+        "sudo su",
+        "sudo su -",
+        "su",
+        "sudo -l",
+    ] {
+        let out = s.run(line);
+        assert!(
+            out.failed && out.text.contains(note),
+            "{line}\n{}",
+            out.text
+        );
+    }
+    // 파일·파이프로 가는 오류에는 안내를 붙이지 않는다.
+    assert_eq!(
+        run(&mut s, "sudo cat locked 2>&1 | cat"),
+        "cat: locked: Permission denied\n"
+    );
+    assert!(run(&mut s, "sudo -l").starts_with("Sorry, user rookie may not run sudo on "));
+    assert!(run(&mut s, "sudo").starts_with("usage: sudo -h"));
+    assert!(run(&mut s, "sudo cd /tmp").starts_with("sudo: cd: command not found\n"));
+    assert!(run(&mut s, "f() { echo hi; }; sudo f").contains("command not found"));
+    assert_eq!(run(&mut s, "pwd"), "/home/rookie\n");
+}
+
+#[test]
+fn tab_completes_the_command_after_sudo() {
+    assert_eq!(session().complete("sudo whoa").insert, "mi ");
+}

@@ -156,7 +156,8 @@ impl Session {
             match c {
                 ' ' | '\t' | '|' | ';' | '&' | '>' | '<' => {
                     if in_word {
-                        command = false;
+                        // `sudo ` 뒤도 명령 자리다.
+                        command = command && word == "sudo";
                     }
                     match c {
                         '|' | ';' | '&' => command = true,

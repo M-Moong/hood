@@ -3,6 +3,7 @@ use crate::cmds::{BUILTINS, CmdOut, apply_mode, errline};
 use crate::glob::matches;
 use crate::parse::Pattern;
 use crate::session::Session;
+use crate::sudo::{explain, is_sudo};
 use crate::vfs::{Comps, Data, Errno, R, W, X};
 
 /// 한 줄에서 `find -exec`와 `xargs`가 명령을 부르는 횟수의 상한.
@@ -490,6 +491,16 @@ impl Session {
         let Some((name, args)) = words.split_first() else {
             return Ok(CmdOut::default());
         };
+        if is_sudo(name) {
+            return Ok(match self.unsudo(args) {
+                Ok(rest) => {
+                    let mut r = self.run_inner(caller, &rest, stdin)?;
+                    explain(&mut r.err);
+                    r
+                }
+                Err(r) => r,
+            });
+        }
         let base = name.rsplit('/').next().unwrap_or_default();
         // 셸 내장 명령은 실제 리눅스에서도 여기서 부를 수 없다.
         if !self.knows(base) || BUILTINS.contains(&base) {

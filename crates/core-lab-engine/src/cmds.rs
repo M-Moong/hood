@@ -111,6 +111,7 @@ pub const COMMANDS: &[&str] = &[
     "alias",
     "unalias",
     "ln",
+    "sudo",
 ];
 
 /// 셸 안에만 있는 명령. `find -exec`, `xargs`는 부를 수 없다.
@@ -156,6 +157,7 @@ Hood 실습 터미널 — 쓸 수 있는 명령
   file, stat 파일     파일 종류, 자세한 정보
   tree, du [-sh], df [-h]  폴더 모양, 폴더 크기, (가짜) 디스크
   ln -s 원본 링크     심볼릭 링크 만들기
+  sudo 명령           명령을 그대로 실행 (관리자 권한은 주지 않아요)
   date, ps [aux]      hoodlab의 (가짜) 시각, (가짜) 프로세스 목록
   env, printenv, unset 이름   환경 변수 보기, 변수 지우기
   which, type 명령    그 이름이 무엇인지

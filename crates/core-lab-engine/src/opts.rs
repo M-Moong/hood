@@ -253,6 +253,7 @@ pub(crate) fn help_of(name: &str) -> Option<&'static str> {
         "df" => "Usage: df [-h]\n디스크의 남은 자리를 보여 줘요. hoodlab의 가짜 디스크예요. -h는 K·M·G로.\n",
         "ps" => "Usage: ps [aux | -ef | -e]\n돌고 있는 프로그램 목록을 보여 줘요. hoodlab의 가짜 목록이에요.\n",
         "ln" => "Usage: ln -s [-f] 원본 [링크이름]\n원본을 가리키는 심볼릭 링크를 만들어요. -f는 있는 링크를 바꿔요. 하드 링크는 없어요.\n예: ln -s /var/log/auth.log auth\n",
+        "sudo" => "Usage: sudo [-u 사용자] [-E] [-n] [--] 명령\n명령을 관리자 권한으로 실행해요. 이 실습에서는 권한을 주지 않고 지금 사용자 그대로 실행해요.\n",
         "whoami" => "Usage: whoami\n지금 사용자 이름을 보여 줘요.\n",
         "id" => "Usage: id [-ugGn] [사용자]\n사용자와 그룹 번호를 보여 줘요.\n",
         "clear" => "Usage: clear\n화면을 지워요.\n",

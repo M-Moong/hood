@@ -196,7 +196,11 @@ impl Mission {
                 t => t,
             }
         }
-        let mut words = line.split_whitespace();
+        let mut words = line.split_whitespace().peekable();
+        // `sudo 명령`도 뒤 명령의 실수로 본다. `sudo` 자체를 정한 미션은 그대로다.
+        if !self.mistakes.iter().any(|m| m.command == "sudo") {
+            words.next_if_eq(&"sudo");
+        }
         let command = words.next()?;
         let args: Vec<&str> = words.map(trim).collect();
         self.mistakes
@@ -686,6 +690,52 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
                 );
             }
             assert!(s.is_complete(), "{}", m.id);
+        }
+    }
+
+    /// `sudo`를 붙여 친 정답도 같게 채점한다. 셸 내장 명령은 실제처럼 sudo로 부를 수 없다.
+    #[test]
+    fn every_bundled_mission_is_solved_with_sudo() {
+        let tracks = bundled_tracks().unwrap();
+        for m in tracks
+            .iter()
+            .flat_map(|t| &t.missions)
+            .filter(|m| !m.placement)
+        {
+            let (mut plain, mut sudo) = (session(m), session(m));
+            for line in m
+                .goals
+                .iter()
+                .flat_map(|g| &g.hint.as_ref().unwrap().answer)
+            {
+                let builtin = [
+                    "cd ", "export ", "history", "help", "type ", "unset ", "alias ",
+                ]
+                .iter()
+                .any(|b| line.starts_with(b))
+                    || line == "cd";
+                // `for`·`if`·대입 앞에는 실제로도 sudo를 붙일 수 없다.
+                let syntax = ["for ", "while ", "if "]
+                    .iter()
+                    .any(|k| line.starts_with(k))
+                    || line
+                        .split_whitespace()
+                        .next()
+                        .is_some_and(|w| w.contains('='));
+                let typed = if builtin || syntax {
+                    line.clone()
+                } else {
+                    format!("sudo {line}")
+                };
+                let (want, got) = (plain.run(line), sudo.run(&typed));
+                assert_eq!(got.failed, want.failed, "{}: {typed}\n{}", m.id, got.text);
+                // `history`는 친 줄 그대로를 보여 준다.
+                if !line.contains("history") {
+                    assert_eq!(got.text, want.text, "{}: {typed}", m.id);
+                }
+                assert_eq!(sudo.goals(), plain.goals(), "{}: {typed}", m.id);
+            }
+            assert!(sudo.is_complete(), "{}", m.id);
         }
     }
 
@@ -1719,6 +1769,13 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
                     Some(arg) => format!("{} {arg}", mistake.command),
                     None => mistake.command.clone(),
                 };
+                if mistake.command != "sudo" && !m.mistakes.iter().any(|x| x.command == "sudo") {
+                    let sudo = format!("sudo {line}");
+                    assert_eq!(
+                        m.mistake(&sudo, mistake.cleared),
+                        Some(mistake.line.as_str())
+                    );
+                }
                 assert_eq!(
                     m.mistake(&line, mistake.cleared),
                     Some(mistake.line.as_str()),

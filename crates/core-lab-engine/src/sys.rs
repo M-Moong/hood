@@ -4,6 +4,7 @@ use crate::cmds::{CmdOut, errline, perm_string, write_errline};
 use crate::opts::{getopt, unsupported_opt};
 use crate::parse::{RESERVED, is_name};
 use crate::session::Session;
+use crate::sudo::NOTE;
 use crate::vfs::{self, Comps, Data, Errno, Node};
 
 /// 별명 하나의 길이와 개수.
@@ -813,16 +814,9 @@ impl Session {
 
     /// 권한을 올리거나 주인을 바꾸는 명령. 실제와 같은 말로 거절하고 이유를 알려 준다.
     pub(crate) fn refuse(&self, name: &str, args: &[String]) -> Option<CmdOut> {
-        let user = self.acc.user_name(self.uid).unwrap_or("?");
         let (message, code) = match name {
-            "sudo" => (
-                format!(
-                    "{user} is not in the sudoers file.\n  → sudo는 관리자 권한으로 실행하는 명령이에요. {user}는 sudoers 명단에 없어서 쓸 수 없어요. 지금 권한으로 되는 길을 찾아보세요.\n"
-                ),
-                1,
-            ),
             "su" => (
-                "su: Authentication failure\n  → su는 다른 사용자가 되는 명령이고 그 사람의 비밀번호가 필요해요. 이 실습에서는 사용자를 바꿀 수 없어요.\n".to_string(),
+                "su: Authentication failure\n  → su는 다른 사용자가 되는 명령이고 그 사람의 비밀번호가 필요해요. 이 실습에서는 사용자를 바꿀 수 없어요.\n".to_string() + NOTE,
                 1,
             ),
             "chown" | "chgrp" => {

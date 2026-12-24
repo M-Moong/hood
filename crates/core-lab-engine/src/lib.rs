@@ -23,6 +23,7 @@ mod sql;
 mod sqli;
 mod sqlite;
 mod sqlq;
+mod sudo;
 mod sys;
 mod text;
 mod tools;

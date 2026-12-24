@@ -7,6 +7,7 @@ use crate::opts::wants_help;
 use crate::parse::{self, Compound, INCOMPLETE, Link, Pipeline, Redirect, Script, Stage, Word};
 use crate::screen::{SAVE, Screen};
 use crate::script::Ctl;
+use crate::sudo::{explain, is_sudo};
 use crate::vfs::{self, Comps, Cred, Data, Errno, Vfs};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -86,6 +87,8 @@ pub struct Session {
     pub(crate) status: i32,
     /// 표준 입력이 `< 파일`인가(`wc`의 칸 너비가 달라진다).
     pub(crate) stdin_file: bool,
+    /// 지금 단계를 `sudo`로 쳤다(리다이렉트 오류에도 안내를 붙인다).
+    sudo: bool,
     /// 지금 명령의 출력이 화면으로 바로 간다(`ls`가 여러 칸으로 낸다).
     pub(crate) stdout_tty: bool,
     pub(crate) mark_listings: bool,
@@ -165,6 +168,7 @@ impl Session {
             calls: 0,
             status: 0,
             stdin_file: false,
+            sudo: false,
             stdout_tty: false,
             mark_listings: false,
             screen: String::new(),
@@ -513,7 +517,10 @@ impl Session {
     fn stage(&mut self, stage: &Stage, piped: Option<String>, to_screen: bool) -> String {
         let mut out = String::new();
         let (mut fd1, mut fd2) = (Dest::Out, self.err_to.clone());
-        if let Err(e) = self.try_stage(stage, piped, to_screen, &mut fd1, &mut fd2, &mut out) {
+        if let Err(mut e) = self.try_stage(stage, piped, to_screen, &mut fd1, &mut fd2, &mut out) {
+            if self.sudo {
+                explain(&mut e);
+            }
             (self.status, self.failed) = (1, true);
             // `2>/dev/null > /없는/곳`처럼 이미 돌려놓은 곳으로 보낸다.
             self.route(&fd2, &e, true, to_screen, &mut out);
@@ -534,7 +541,22 @@ impl Session {
             return Ok(());
         }
         self.sub_status = None;
-        let words = self.expand(&stage.words)?;
+        let mut words = self.expand(&stage.words)?;
+        // `sudo 명령`은 뒤의 명령을 친 것과 같게 처리한다.
+        let sudo = words.first().is_some_and(|w| is_sudo(w));
+        self.sudo = sudo;
+        if sudo {
+            words = match self.unsudo(&words[1..]) {
+                Ok(rest) => rest,
+                Err(r) => {
+                    self.status = r.code;
+                    self.failed |= r.code != 0;
+                    self.route(fd2, &r.err, true, to_screen, out);
+                    self.route(fd1, &r.out, false, to_screen, out);
+                    return Ok(());
+                }
+            };
+        }
         for a in &stage.assigns {
             let value = self.expand_one(&a.value)?;
             // shortcut: `이름=값 명령`은 값을 버린다. 환경 변수를 읽는 명령이 생기면 그때 넘긴다.
@@ -648,7 +670,11 @@ impl Session {
                 }
             }
         }
-        let function = words.first().and_then(|w| self.funcs.get(w).cloned());
+        // sudo는 셸 함수를 부르지 못한다.
+        let function = words
+            .first()
+            .filter(|_| !sudo)
+            .and_then(|w| self.funcs.get(w).cloned());
         if let Some(body) = stage.compound.clone().or_else(|| function.clone()) {
             // 안쪽 명령의 출력이 곧바로 화면에 갈 수 있으면 차례대로 쌓고, 아니면 모아서 보낸다.
             let capture = !(to_screen && matches!(fd1, Dest::Out));
@@ -686,14 +712,20 @@ impl Session {
         self.stdin_file = from_file;
         self.stdout_tty = to_screen && matches!(fd1, Dest::Out);
         if self.stdout_tty
-            && let Some((code, err)) = self.open_screen(name, args, stdin.as_deref())
+            && let Some((code, mut err)) = self.open_screen(name, args, stdin.as_deref())
         {
+            if sudo {
+                explain(&mut err);
+            }
             self.status = code;
             self.failed |= code != 0;
             self.route(fd2, &err, true, to_screen, out);
             return Ok(());
         }
         let mut r = self.exec(name, args, stdin.as_deref());
+        if sudo {
+            explain(&mut r.err);
+        }
         self.clear |= r.clear;
         self.status = r.code;
         self.failed |= r.code != 0;

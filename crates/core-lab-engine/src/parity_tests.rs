@@ -4197,7 +4197,7 @@ fn stage_three_stops_and_cannot_cheat() {
             "Too many levels of symbolic links",
         ),
         ("mkdir d; ln -s .. d/up; tree d", "up -> .."),
-        ("sudo ls", "not in the sudoers file"),
+        ("sudo -l", "may not run sudo"),
         ("su", "Authentication failure"),
         ("chown root a.txt", "Operation not permitted"),
         ("tar xf a.tar", "범위 밖"),
