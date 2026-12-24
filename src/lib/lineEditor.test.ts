@@ -1,5 +1,14 @@
 import { Terminal } from "@xterm/xterm";
-import { cells, emptyEditor, erase, feed, paintPrompt, repaint, type Editor } from "./lineEditor";
+import {
+  cells,
+  emptyEditor,
+  erase,
+  feed,
+  inputKeys,
+  paintPrompt,
+  repaint,
+  type Editor,
+} from "./lineEditor";
 
 test("프롬프트는 모양을 알 때만 색을 입힌다", () => {
   const painted = paintPrompt("rookie@hoodlab:~$ ");
@@ -78,7 +87,7 @@ test("Ctrl+C는 줄을 버리고, Ctrl+L은 화면 지우기를 요청한다", (
   expect(type(["a", "\x0c"]).actions).toEqual(["clear"]);
 });
 
-test("붙여넣기는 한 줄로 합치고 제어 문자는 버린다. 방향키 외 이스케이프는 무시한다", () => {
+test("글 속 줄바꿈과 탭은 공백이 되고 제어 문자는 버린다. 방향키 외 이스케이프는 무시한다", () => {
   const r = type(["echo a\nrm b\u0000\u001b[31m"]);
   expect(r.submitted).toEqual([]);
   expect(r.editor.line).toBe("echo a rm b");
@@ -206,3 +215,14 @@ test.each([6, 20])(
     term.dispose();
   },
 );
+
+test("붙여넣은 여러 줄은 줄마다 실행하고, 마지막 줄바꿈이 없는 글은 남긴다", () => {
+  const paste = "for x in a\r\ndo\n\techo $x\ndone\r\rls -l";
+  const r = type(inputKeys(paste));
+  expect(r.submitted).toEqual(["for x in a", "do", " echo $x", "done", ""]);
+  expect(r.editor.line).toBe("ls -l");
+  expect(type(inputKeys("pwd\r")).submitted).toEqual(["pwd"]);
+  expect(inputKeys("\r")).toEqual(["\r"]);
+  expect(inputKeys("a b")).toEqual(["a b"]);
+  expect(inputKeys("\x1b\r")).toEqual(["\x1b\r"]);
+});

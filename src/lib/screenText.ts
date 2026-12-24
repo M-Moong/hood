@@ -69,3 +69,39 @@ export function frame(rows: string[], cursor: [number, number]): string {
 /** 붙여넣기처럼 여러 글자가 한 번에 오면 키 하나씩 나눈다. 이스케이프 시퀀스는 통째로 둔다. */
 export const keys = (data: string) =>
   data.startsWith("\x1b") ? [data] : Array.from(data.replace(/\r\n/g, "\r"));
+
+// GNU ls 9.4(ubuntu 24.04)가 터미널에서 따옴표를 두르는 이름.
+const QUOTED = /[ !"$&'()*;<=>?[\\^`|]|^[#~]|^[{}]$/;
+const quote = (name: string) =>
+  name.includes("'") && !/["$`\\]/.test(name) ? `"${name}"` : `'${name.replace(/'/g, "'\\''")}'`;
+
+/** 이름을 GNU ls처럼 세로 먼저, 칸 사이 2칸으로 `cols`보다 좁게 배치한다. */
+function layout(names: string[], cols: number): string {
+  const quoting = names.some((n) => QUOTED.test(n));
+  const shown = quoting ? names.map((n) => (QUOTED.test(n) ? quote(n) : ` ${n}`)) : names;
+  const widths = shown.map((n) => cells(n));
+  for (let count = Math.min(shown.length, Math.floor(cols / 3)); ; count--) {
+    const rows = count > 1 ? Math.ceil(shown.length / count) : shown.length;
+    const column = Array.from({ length: Math.ceil(shown.length / rows) }, (_, c) => {
+      const own = widths.slice(c * rows, (c + 1) * rows);
+      return Math.max(...own) + 2;
+    });
+    if (column.length > 1 && column.reduce((a, b) => a + b, -2) >= cols) continue;
+    return Array.from({ length: rows }, (_, r) => {
+      let line = "";
+      let used = 0;
+      for (let c = 0; r + c * rows < shown.length; c++) {
+        line += " ".repeat(used - cells(line)) + shown[r + c * rows];
+        used += column[c]!;
+      }
+      return line;
+    }).join("\n");
+  }
+}
+
+/** 엔진이 표시한 `ls` 목록(`\x1d이름\x1f…\x1d`)을 지금 폭에 맞춘다. 출력이 잘리면 닫는 표시가 없다. */
+export const columns = (output: string, cols: number) =>
+  // eslint-disable-next-line no-control-regex
+  output.replace(/\x1d([^\x1d]*)(?:\x1d|$)/g, (_, names: string) =>
+    layout(names.split("\x1f"), cols),
+  );

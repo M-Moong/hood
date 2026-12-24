@@ -1,0 +1,96 @@
+{
+  "a": {
+    "names": [
+      "Desktop",
+      "Documents",
+      "Downloads",
+      "Music",
+      "Pictures",
+      "Public",
+      "Templates",
+      "Videos",
+      "a",
+      "b",
+      "c.log",
+      "notes.txt"
+    ],
+    "out": {
+      "8": "Desktop\nDocuments\nDownloads\nMusic\nPictures\nPublic\nTemplates\nVideos\na\nb\nc.log\nnotes.txt",
+      "9": "Desktop\nDocuments\nDownloads\nMusic\nPictures\nPublic\nTemplates\nVideos\na\nb\nc.log\nnotes.txt",
+      "10": "Desktop\nDocuments\nDownloads\nMusic\nPictures\nPublic\nTemplates\nVideos\na\nb\nc.log\nnotes.txt",
+      "20": "Desktop\nDocuments\nDownloads\nMusic\nPictures\nPublic\nTemplates\nVideos\na\nb\nc.log\nnotes.txt",
+      "30": "Desktop    Templates\nDocuments  Videos\nDownloads  a\nMusic      b\nPictures   c.log\nPublic     notes.txt",
+      "40": "Desktop    Pictures   a\nDocuments  Public     b\nDownloads  Templates  c.log\nMusic      Videos     notes.txt",
+      "50": "Desktop    Music     Templates  b\nDocuments  Pictures  Videos     c.log\nDownloads  Public    a          notes.txt",
+      "60": "Desktop    Downloads  Pictures  Templates  a  c.log\nDocuments  Music      Public    Videos     b  notes.txt",
+      "80": "Desktop    Downloads  Pictures  Templates  a  c.log\nDocuments  Music      Public    Videos     b  notes.txt",
+      "100": "Desktop  Documents  Downloads  Music  Pictures  Public  Templates  Videos  a  b  c.log  notes.txt",
+      "200": "Desktop  Documents  Downloads  Music  Pictures  Public  Templates  Videos  a  b  c.log  notes.txt"
+    }
+  },
+  "k": {
+    "names": ["a.sh", "readme", "z", "메모.txt", "보고서.txt", "한글이름이긴파일.log"],
+    "out": {
+      "8": "a.sh\nreadme\nz\n메모.txt\n보고서.txt\n한글이름이긴파일.log",
+      "9": "a.sh\nreadme\nz\n메모.txt\n보고서.txt\n한글이름이긴파일.log",
+      "10": "a.sh\nreadme\nz\n메모.txt\n보고서.txt\n한글이름이긴파일.log",
+      "20": "a.sh\nreadme\nz\n메모.txt\n보고서.txt\n한글이름이긴파일.log",
+      "30": "a.sh    메모.txt\nreadme  보고서.txt\nz       한글이름이긴파일.log",
+      "40": "a.sh    z         보고서.txt\nreadme  메모.txt  한글이름이긴파일.log",
+      "50": "a.sh    z         보고서.txt\nreadme  메모.txt  한글이름이긴파일.log",
+      "60": "a.sh  readme  z  메모.txt  보고서.txt  한글이름이긴파일.log",
+      "80": "a.sh  readme  z  메모.txt  보고서.txt  한글이름이긴파일.log",
+      "100": "a.sh  readme  z  메모.txt  보고서.txt  한글이름이긴파일.log",
+      "200": "a.sh  readme  z  메모.txt  보고서.txt  한글이름이긴파일.log"
+    }
+  },
+  "q": {
+    "names": [
+      "#y",
+      "[x]",
+      "a$b",
+      "a,b",
+      "a:b",
+      "a{b",
+      "it's",
+      "my file.txt",
+      "n~",
+      "p(1)",
+      "plain",
+      "q?",
+      "st*",
+      "x=y",
+      "~x",
+      "한 글"
+    ],
+    "out": {
+      "8": "'#y'\n'[x]'\n'a$b'\n a,b\n a:b\n a{b\n\"it's\"\n'my file.txt'\n n~\n'p(1)'\n plain\n'q?'\n'st*'\n'x=y'\n'~x'\n'한 글'",
+      "9": "'#y'\n'[x]'\n'a$b'\n a,b\n a:b\n a{b\n\"it's\"\n'my file.txt'\n n~\n'p(1)'\n plain\n'q?'\n'st*'\n'x=y'\n'~x'\n'한 글'",
+      "10": "'#y'\n'[x]'\n'a$b'\n a,b\n a:b\n a{b\n\"it's\"\n'my file.txt'\n n~\n'p(1)'\n plain\n'q?'\n'st*'\n'x=y'\n'~x'\n'한 글'",
+      "20": "'#y'\n'[x]'\n'a$b'\n a,b\n a:b\n a{b\n\"it's\"\n'my file.txt'\n n~\n'p(1)'\n plain\n'q?'\n'st*'\n'x=y'\n'~x'\n'한 글'",
+      "30": "'#y'   \"it's\"         'st*'\n'[x]'  'my file.txt'  'x=y'\n'a$b'   n~            '~x'\n a,b   'p(1)'         '한 글'\n a:b    plain\n a{b   'q?'",
+      "40": "'#y'    a:b            n~     'st*'\n'[x]'   a{b           'p(1)'  'x=y'\n'a$b'  \"it's\"          plain  '~x'\n a,b   'my file.txt'  'q?'    '한 글'",
+      "50": "'#y'    a:b            n~     'st*'\n'[x]'   a{b           'p(1)'  'x=y'\n'a$b'  \"it's\"          plain  '~x'\n a,b   'my file.txt'  'q?'    '한 글'",
+      "60": "'#y'    a,b  \"it's\"         'p(1)'  'st*'  '한 글'\n'[x]'   a:b  'my file.txt'   plain  'x=y'\n'a$b'   a{b   n~            'q?'    '~x'",
+      "80": "'#y'   'a$b'   a:b  \"it's\"          n~      plain  'st*'  '~x'\n'[x]'   a,b    a{b  'my file.txt'  'p(1)'  'q?'    'x=y'  '한 글'",
+      "100": "'#y'   'a$b'   a:b  \"it's\"          n~      plain  'st*'  '~x'\n'[x]'   a,b    a{b  'my file.txt'  'p(1)'  'q?'    'x=y'  '한 글'",
+      "200": "'#y'  '[x]'  'a$b'   a,b   a:b   a{b  \"it's\"  'my file.txt'   n~  'p(1)'   plain  'q?'  'st*'  'x=y'  '~x'  '한 글'"
+    }
+  },
+  "s": {
+    "names": ["a", "bb", "ccc"],
+    "out": {
+      "8": "a   ccc\nbb",
+      "9": "a   ccc\nbb",
+      "10": "a   ccc\nbb",
+      "20": "a  bb  ccc",
+      "30": "a  bb  ccc",
+      "40": "a  bb  ccc",
+      "50": "a  bb  ccc",
+      "60": "a  bb  ccc",
+      "80": "a  bb  ccc",
+      "100": "a  bb  ccc",
+      "200": "a  bb  ccc"
+    }
+  }
+}

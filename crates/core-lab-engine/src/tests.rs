@@ -1096,3 +1096,23 @@ fn tab_completion() {
         ("\\ memo".into(), vec!["my memo1".into(), "my memo2".into()])
     );
 }
+
+#[test]
+fn ls_marks_only_listings_that_reach_the_screen() {
+    let mut s = session();
+    s.run("mkdir d && touch d/a d/b");
+    assert_eq!(s.run("ls d").text, "a\nb\n");
+    s.mark_listings();
+    assert_eq!(s.run("ls d").text, "\x1da\x1fb\x1d\n");
+    assert_eq!(s.run("for x in 1; do ls d; done").text, "\x1da\x1fb\x1d\n");
+    for line in [
+        "ls d | cat",
+        "ls d > f; cat f",
+        "ls -1 d",
+        "x=$(ls d); echo \"$x\"",
+        "for x in 1; do ls d; done | cat",
+    ] {
+        assert_eq!(s.run(line).text, "a\nb\n", "{line}");
+    }
+    assert!(!s.run("ls -l d").text.contains('\x1d'));
+}

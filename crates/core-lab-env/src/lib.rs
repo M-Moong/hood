@@ -117,6 +117,15 @@ pub struct LabEnv {
     next_id: u64,
 }
 
+/// 새 세션. 터미널 화면이 붙으므로 `ls` 목록을 칸으로 배치할 수 있게 표시한다.
+fn terminal(lab: &LabDef, limits: Limits) -> Result<LabSession, LabError> {
+    let mut session = LabSession::new(lab, limits)?;
+    if let LabSession::Shell(shell) = &mut session {
+        shell.mark_listings();
+    }
+    Ok(session)
+}
+
 /// 세션 id는 우리가 만든 `s<숫자>` 꼴만 받는다.
 fn valid_session_id(id: &str) -> bool {
     (2..=21).contains(&id.len())
@@ -179,7 +188,7 @@ impl LabEnv {
             .iter()
             .position(|l| l.id == lab_id)
             .ok_or(EnvError::UnknownLab)?;
-        let session = LabSession::new(&self.labs[lab], self.cfg.limits)?;
+        let session = terminal(&self.labs[lab], self.cfg.limits)?;
         self.sweep();
         while self.sessions.len() >= self.cfg.max_sessions.max(1) {
             let oldest = self
@@ -299,7 +308,7 @@ impl LabEnv {
         let limits = self.cfg.limits;
         let e = self.entry(session)?;
         let lab = e.lab;
-        let fresh = LabSession::new(&self.labs[lab], limits)?;
+        let fresh = terminal(&self.labs[lab], limits)?;
         let e = self.entry(session)?;
         *e = Entry {
             lab,

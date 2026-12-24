@@ -880,11 +880,15 @@ impl Session {
         };
         let render = |rows: &[(String, &Node)]| -> String {
             if long {
-                self.long_line(rows, short, classify)
+                return self.long_line(rows, short, classify);
+            }
+            let names = rows
+                .iter()
+                .map(|(name, n)| format!("{name}{}", if classify { mark(n) } else { "" }));
+            if self.mark_listings && self.stdout_tty && !opts.has('1') && !rows.is_empty() {
+                format!("\x1d{}\x1d\n", names.collect::<Vec<_>>().join("\x1f"))
             } else {
-                rows.iter()
-                    .map(|(name, n)| format!("{name}{}\n", if classify { mark(n) } else { "" }))
-                    .collect()
+                names.map(|n| n + "\n").collect()
             }
         };
         let cred = self.cred();

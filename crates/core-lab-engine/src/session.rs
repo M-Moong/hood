@@ -86,6 +86,9 @@ pub struct Session {
     pub(crate) status: i32,
     /// 표준 입력이 `< 파일`인가(`wc`의 칸 너비가 달라진다).
     pub(crate) stdin_file: bool,
+    /// 지금 명령의 출력이 화면으로 바로 간다(`ls`가 여러 칸으로 낸다).
+    pub(crate) stdout_tty: bool,
+    pub(crate) mark_listings: bool,
     /// 이번 파이프라인에서 화면에 바로 보일 글.
     pub(crate) screen: String,
     pub(crate) failed: bool,
@@ -162,6 +165,8 @@ impl Session {
             calls: 0,
             status: 0,
             stdin_file: false,
+            stdout_tty: false,
+            mark_listings: false,
             screen: String::new(),
             failed: false,
             clear: false,
@@ -182,6 +187,11 @@ impl Session {
             sqlite: def.sqlite.clone(),
             net: def.net.clone(),
         })
+    }
+
+    /// 화면에 내는 `ls` 목록을 `\x1d이름\x1f이름\x1d`로 표시한다. 칸 배치는 폭을 아는 터미널이 한다.
+    pub fn mark_listings(&mut self) {
+        self.mark_listings = true;
     }
 
     /// `rookie@hoodlab:~/Downloads$ ` 꼴 프롬프트.
@@ -674,8 +684,8 @@ impl Session {
             stdin = self.inherited_input(name, args);
         }
         self.stdin_file = from_file;
-        if to_screen
-            && matches!(fd1, Dest::Out)
+        self.stdout_tty = to_screen && matches!(fd1, Dest::Out);
+        if self.stdout_tty
             && let Some((code, err)) = self.open_screen(name, args, stdin.as_deref())
         {
             self.status = code;

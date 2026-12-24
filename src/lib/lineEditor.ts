@@ -209,6 +209,15 @@ export interface Result {
   line: string;
 }
 
+/** 붙여넣은 여러 줄은 줄마다 글과 Enter로 나눈다. 마지막 줄바꿈 뒤의 글은 입력 줄에 남는다. */
+export function inputKeys(data: string): string[] {
+  if (data.startsWith("\x1b") || !/[\r\n]/.test(data)) return [data];
+  return data
+    .split(/\r\n|\r|\n/)
+    .flatMap((line, i) => (i ? ["\r", line] : [line]))
+    .filter(Boolean);
+}
+
 /** `cols`는 화면 너비(칸), `maxBytes`는 명령 길이 상한(UTF-8 바이트). */
 export function feed(
   start: Editor,
@@ -350,12 +359,12 @@ export function feed(
     }
   }
 
-  // 그 밖의 이스케이프 시퀀스와 제어 문자는 무시한다. 붙여넣기는 줄바꿈을 공백으로 바꿔 한 줄로 넣는다.
+  // 그 밖의 이스케이프 시퀀스와 제어 문자는 무시한다. 줄바꿈과 탭은 공백으로 바꾼다.
   if (data.startsWith("\x1b")) return to(e);
   return insert(
     data
       .replace(ESCAPES, "")
-      .replace(/[\r\n]+/g, " ")
+      .replace(/[\r\n]+|\t/g, " ")
       .replace(CONTROLS, ""),
   );
 }

@@ -5,8 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { ko } from "@/i18n/ko";
 import { missionComplete, saveLine, type LogEntry, type Screen } from "@/lib/api";
 import { openScreen, type FullScreen } from "@/lib/fullscreen";
+import { columns } from "@/lib/screenText";
 import { clearSteps, introSteps, type Step } from "@/lib/intro";
-import { emptyEditor, erase, feed, paintPrompt, repaint, toEnd } from "@/lib/lineEditor";
+import { emptyEditor, erase, feed, inputKeys, paintPrompt, repaint, toEnd } from "@/lib/lineEditor";
 
 export interface TerminalReply {
   output: string;
@@ -99,6 +100,7 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
       fontSize,
       cursorBlink: true,
       screenReaderMode: true,
+      scrollback: 10_000,
       // Option을 Alt로 보낸다(Option+B/F/D 단어 이동·삭제).
       macOptionIsMeta: true,
       theme: {
@@ -139,6 +141,8 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
 
     let disposed = false;
     let busy = false;
+    // 붙여넣은 줄을 차례로 실행하는 중. 그동안 친 것은 섞지 않는다.
+    let pasting = false;
     // 떠 있는 전체 화면 프로그램. 있으면 키는 모두 여기로 간다.
     let app: FullScreen | null = null;
     let current = paintPrompt(prompt);
@@ -222,7 +226,7 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
     if (resumed) {
       for (const e of log) {
         term.write(`${paintPrompt(e.prompt)}${toTerminal(e.line)}\r\n`);
-        term.write(`${e.clear ? CLEAR : ""}${toTerminal(e.output)}`);
+        term.write(`${e.clear ? CLEAR : ""}${toTerminal(columns(e.output, term.cols))}`);
       }
       term.write(current);
     } else {
@@ -241,7 +245,7 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
     el.addEventListener("compositionupdate", hangul, true);
 
     const complete = async () => {
-      if (busy || steps.length || ended) return;
+      if (busy || pasting || steps.length || ended) return;
       // 검색 중의 Tab은 찾은 줄을 받아들인 뒤 완성한다.
       if (editor.search) {
         const r = feed(editor, "\x1b", current, term.cols);
@@ -289,11 +293,9 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
       return cleared;
     };
 
-    const data = term.onData(async (input) => {
-      // 조합 완료·붙여넣기가 여기로 온다.
-      if (HANGUL.test(input)) return warnHangul();
-      if (app) return app.key(input);
-      if (busy || steps.length || ended) return;
+    /** 키 하나(또는 붙여넣은 한 줄)를 처리한다. 입력이 잠겨 버렸으면 false. */
+    const press = async (input: string) => {
+      if (busy || steps.length || ended) return false;
       const r = feed(editor, input, current, term.cols);
       editor = r.editor;
       term.write(r.output);
@@ -316,14 +318,30 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
           out = { ...out, cleared: out.cleared ?? cleared };
         }
         busy = false;
-        if (disposed) return;
+        if (disposed) return false;
         if (out.clear) term.write(CLEAR);
-        if (out.output) term.write(toTerminal(out.output));
+        if (out.output) term.write(toTerminal(columns(out.output, term.cols)));
         current = out.prompt ? paintPrompt(out.prompt) : current;
         if (out.cleared)
           play(clearSteps(stage, title, out.cleared.quip, current), out.cleared.done);
         else term.write(current);
       }
+      return true;
+    };
+
+    const data = term.onData(async (input) => {
+      // 조합 완료·붙여넣기가 여기로 온다.
+      if (HANGUL.test(input)) return warnHangul();
+      if (app) return app.key(input);
+      if (pasting) return;
+      const keys = inputKeys(input);
+      pasting = keys.length > 1;
+      for (const [i, k] of keys.entries()) {
+        // 앞 줄의 결과가 화면(React 상태)에 반영된 뒤에 다음 줄을 실행한다.
+        if (i) await new Promise((next) => setTimeout(next));
+        if (disposed || !(await press(k))) break;
+      }
+      pasting = false;
     });
 
     const resize = new ResizeObserver(refit);
