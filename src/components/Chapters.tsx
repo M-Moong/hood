@@ -131,7 +131,7 @@ function ChapterCard({
       aria-label={track.title}
       data-main={main || undefined}
       className={cn(
-        "grid snap-start grid-rows-subgrid gap-y-0 rounded-md border border-t-3 border-border bg-panel p-3 [grid-row:span_2] after:pointer-events-none after:col-start-1 after:row-start-1 after:row-span-2 after:h-[calc(max(100cqh,35.5625rem+88px)-1.5rem-4px)] after:content-['']",
+        "grid snap-start grid-rows-subgrid gap-y-0 rounded-md border border-t-3 border-border bg-panel p-3 [grid-row:span_2] after:pointer-events-none after:col-start-1 after:row-start-1 after:row-span-2 after:h-[calc(max(100cqh,21.3125rem+88px)-1.5rem-4px)] after:content-['']",
         main && "border-t-accent",
       )}
     >
@@ -246,7 +246,7 @@ function UpcomingCard() {
   return (
     <section
       aria-label={ko.chapter.upcomingTitle}
-      className="grid snap-start grid-rows-subgrid gap-y-0 rounded-md border border-t-3 border-border bg-panel p-3 text-muted opacity-60 [grid-row:span_2] after:col-start-1 after:row-start-1 after:row-span-2 after:h-[calc(max(100cqh,35.5625rem+88px)-1.5rem-4px)] after:content-['']"
+      className="grid snap-start grid-rows-subgrid gap-y-0 rounded-md border border-t-3 border-border bg-panel p-3 text-muted opacity-60 [grid-row:span_2] after:col-start-1 after:row-start-1 after:row-span-2 after:h-[calc(max(100cqh,21.3125rem+88px)-1.5rem-4px)] after:content-['']"
     >
       <h2 className="col-start-1 row-start-1 self-start text-[1rem] font-semibold">
         {ko.chapter.upcomingTitle}
@@ -335,9 +335,9 @@ export function ChapterCards({ data }: { data: Overview }) {
   }, [main?.id]);
   return (
     // 챕터는 한 줄에 놓고 넘치면 이 안에서 가로로 스크롤한다.
-    // min-h: 카드는 스테이지 7줄(3.5625rem×7)+보스가 들어가는 높이(35.5625rem+88px) 아래로 줄지 않는다. 칸이 모자라면 이 줄이 아니라 본문이 세로로 스크롤한다.
+    // min-h: 카드는 스테이지 3줄+보스가 들어가는 높이(21.3125rem+88px) 아래로 줄지 않는다. 그보다 긴 목록은 카드 안에서 스크롤한다. 칸이 모자라면 이 줄이 아니라 본문이 세로로 스크롤한다.
     // -mb-3 pb-3: 카드 높이는 그대로 두고, 아래로 넘치는 CLEAR 도장과 막대 위 간격 자리를 만든다.
-    <div className="relative -mb-3 min-h-[calc(35.5625rem+88px+0.75rem)] flex-1">
+    <div className="relative -mb-3 min-h-[calc(21.3125rem+88px+0.75rem)] flex-1">
       <div
         ref={row}
         onScroll={measure}

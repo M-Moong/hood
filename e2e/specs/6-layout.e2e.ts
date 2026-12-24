@@ -73,11 +73,15 @@ describe("반응형·한글 폭·화면 검수", () => {
       const tops = await browser.execute(() =>
         [...document.querySelectorAll<HTMLElement>("section[aria-label]")]
           .filter((c) => c.querySelector("progress"))
-          .map((c) => ({
-            row: Math.round(c.getBoundingClientRect().top),
-            bar: c.querySelector("progress")!.getBoundingClientRect().top,
-            stage: c.querySelector("ol li")!.getBoundingClientRect().top,
-          })),
+          .map((c) => {
+            // 긴 목록은 현재 스테이지로 스크롤된 채 열린다. 시작 높이는 맨 위에서 잰다.
+            c.querySelector("ol")!.scrollTop = 0;
+            return {
+              row: Math.round(c.getBoundingClientRect().top),
+              bar: c.querySelector("progress")!.getBoundingClientRect().top,
+              stage: c.querySelector("ol li")!.getBoundingClientRect().top,
+            };
+          }),
       );
       const row = tops.filter((t) => t.row === tops[0]!.row);
       expect(row.length).toBeGreaterThanOrEqual(2);
@@ -128,7 +132,7 @@ describe("반응형·한글 폭·화면 검수", () => {
         expect(c.gap).toBeGreaterThan(0);
         expect(c.gap - (tallest - c.desc)).toBeLessThan(16);
       }
-      // 800 높이는 최소 카드 높이(스테이지 7줄+보스)가 본문보다 커서 본문이 스크롤한다. 바닥 정렬은 여유가 있는 창에서만 본다.
+      // 바닥 정렬은 여유가 큰 창에서 본다.
       if (h >= 1000) {
         for (const c of m) {
           expect(c.card).toBeCloseTo(c.body, 0);
@@ -183,6 +187,35 @@ describe("반응형·한글 폭·화면 검수", () => {
         expect(bad).toEqual([]);
       }
       await zoom("0");
+    }
+  });
+
+  it("100% 배율에서는 최소 창에서도 본문을 스크롤하지 않고 보스 문이 보인다", async () => {
+    for (const [w, h, name] of [
+      [1100, 628, "boss-visible-1100x600"],
+      [1280, 828, "boss-visible-1280x800"],
+      [1920, 1108, "boss-visible-1920x1080"],
+    ] as const) {
+      await resize(w, h);
+      await go("설정");
+      await go("미션");
+      const cards = await browser.execute(() =>
+        [...document.querySelectorAll<HTMLElement>("section[aria-label]")]
+          .filter((c) => c.querySelector("progress"))
+          .map((c) => {
+            const ol = c.querySelector("ol")!;
+            const boss = ol.nextElementSibling!.getBoundingClientRect();
+            return {
+              name: c.getAttribute("aria-label"),
+              below: Math.max(0, Math.ceil(boss.bottom - innerHeight)),
+              rows: Math.floor(ol.clientHeight / ol.querySelector("li")!.offsetHeight),
+            };
+          }),
+      );
+      expect(cards.length).toBeGreaterThanOrEqual(5);
+      expect(cards.filter((c) => c.below > 0 || c.rows < 2)).toEqual([]);
+      await $(".zoom-toast").waitForExist({ reverse: true, timeout: 3000 });
+      await shot(name);
     }
   });
 
