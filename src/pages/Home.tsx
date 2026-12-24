@@ -33,6 +33,8 @@ export function Home() {
             steps.sql,
             steps.crypto,
             steps.auth,
+            steps.server,
+            steps.foothold,
           ].map((step, i) => (
             <Step key={step.title} n={i + 1} {...step} />
           ))}

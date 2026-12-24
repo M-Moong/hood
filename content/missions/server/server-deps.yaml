@@ -1,0 +1,113 @@
+title: 낡은 부품 하나
+order: 3
+minutes: 8
+briefing: |
+  남이 만든 부품이 낡으면 내 서버가 뚫린다. 설치 목록은 ~/deps.txt, 취약 공지는 ~/advisories.txt다.
+  web 서버 8080에 떠 있는 관리 도구의 버전부터 `nmap -sV -p 8080 web`으로 알아내 ~/ver.txt에 적어라.
+  공지보다 낮은 라이브러리를 ~/vuln.txt에 적고, ~/requirements.txt를 고친 버전으로 바꿔라.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+  - path: /home/rookie/deps.txt
+    content: |
+      beanweb 2.1.0
+      imgkit 4.2.1
+      yamlite 5.3.0
+      reqlet 2.9.0
+      logpipe 1.4.2
+  - path: /home/rookie/requirements.txt
+    content: |
+      beanweb==2.1.0
+      imgkit==4.2.1
+      yamlite==5.3.0
+      reqlet==2.9.0
+      logpipe==1.4.2
+  - path: /home/rookie/advisories.txt
+    content: |
+      # 연습용으로 지어낸 공지다. 적힌 버전보다 낮으면 위험하고, 그 버전에서 고쳐졌다.
+      HOOD-26-01  imgkit    4.3.0  사진을 열면 명령이 실행됨
+      HOOD-26-02  yamlite   5.4.0  설정을 읽으면 명령이 실행됨
+      HOOD-26-03  reqlet    2.8.0  비밀 헤더가 새어 나감
+      HOOD-26-04  cafeadmin 1.4.0  로그인 없이 관리 화면이 열림
+      HOOD-26-05  pdfpress  3.0.0  파일을 열면 서버가 멈춤
+net:
+  iface: { name: eth0, addr: 10.30.0.5/24 }
+  hosts:
+    - name: web
+      addr: 10.30.0.20
+      ports:
+        - { port: 80, service: http, version: "nginx 1.24.0" }
+        - { port: 8080, service: http-alt, version: "CafeAdmin 1.2.0" }
+goals:
+  - id: ver
+    text: "web 8080 포트의 관리 도구 버전(숫자만)을 ~/ver.txt에 적기"
+    check: { type: file_text, path: /home/rookie/ver.txt, equals: "1.2.0" }
+    hint:
+      direction: "Network에서 서비스 이름과 버전을 묻는 옵션을 썼다. 포트를 하나만 콕 집는다."
+      command: "`nmap -sV -p 포트 호스트`, 숫자만 `echo`로 적는다."
+      answer:
+        - "nmap -sV -p 8080 web"
+        - "echo 1.2.0 > ver.txt"
+  - id: vuln
+    text: "deps.txt 중 공지보다 버전이 낮은 라이브러리 이름을 ~/vuln.txt에 적기 (설치 목록 순서, 한 줄에 하나)"
+    check:
+      type: file_text
+      path: /home/rookie/vuln.txt
+      equals: |
+        imgkit
+        yamlite
+    hint:
+      direction: "두 파일을 나란히 놓고 **이름만 보지 말고 버전까지** 견줘라. 공지 버전 이상이면 이미 고친 것이다."
+      command: "`cat deps.txt advisories.txt`로 견주고 `echo 이름 > 파일`, 둘째는 `>>`."
+      answer:
+        - "cat deps.txt advisories.txt"
+        - "echo imgkit > vuln.txt"
+        - "echo yamlite >> vuln.txt"
+  - id: fix
+    text: "requirements.txt에서 위험한 두 라이브러리를 공지의 고친 버전으로 바꾸기"
+    check:
+      type: file_text
+      path: /home/rookie/requirements.txt
+      equals: |
+        beanweb==2.1.0
+        imgkit==4.3.0
+        yamlite==5.4.0
+        reqlet==2.9.0
+        logpipe==1.4.2
+    hint:
+      direction: "두 줄의 버전만 바꾸면 된다. Log에서 배운 글 바꾸기가 파일도 고칠 수 있다."
+      command: "`sed -i 's/옛글/새글/' 파일`"
+      answer:
+        - "sed -i 's/imgkit==4.2.1/imgkit==4.3.0/' requirements.txt"
+        - "sed -i 's/yamlite==5.3.0/yamlite==5.4.0/' requirements.txt"
+mistakes:
+  - {
+      command: "echo",
+      arg: "reqlet",
+      line: "`reqlet`은 2.9.0이다. 공지는 2.8.0보다 낮을 때 위험하다고 했다. 숫자를 봐라.",
+    }
+nudge: "이름만 훑고 끝낼 건가? 버전을 견줘라."
+success:
+  line: "후훗, 남이 만든 구멍까지 챙기는군. 주인이 고마워할 거다."
+  assisted: "어느 줄이 낮은지까지 짚어 줬다. **이름이 같아도 버전이 높으면 멀쩡하다.**"
+  explain:
+    - "`nmap -sV`는 밖에서도 보이는 서비스 버전을 알려 준다. 공격자도 똑같이 본다."
+    - "취약 공지는 '어느 버전보다 낮으면'으로 읽는다. `reqlet 2.9.0`은 이름이 올랐어도 안전하다."
+    - "고친 버전으로 올리고 목록에 적어 둬야 다음 설치에도 낡은 부품이 돌아오지 않는다."
+cards:
+  - id: server-deps
+    title: "낡은 부품 점검"
+    command: "nmap -sV -p 8080 web"
+    figure:
+      - { text: "설치 목록", label: "무엇을 쓰나" }
+      - { text: "취약 공지", label: "어디까지 위험한가" }
+      - { text: "버전 비교", label: "낮으면 올린다", accent: true }
+    body: |
+      **원리** 남의 코드의 구멍은 내 서버의 구멍이 된다(공급망). **탐지** 설치 목록을 공지와 자동으로 견준다.
+      **방어** 버전을 적어 고정하고, 공지가 나면 올린다. 남의 서버를 함부로 훑지 않는다.
+    more: server-deps

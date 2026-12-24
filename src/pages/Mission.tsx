@@ -603,6 +603,8 @@ function MissionView({ missionId }: { missionId: string }) {
                       ...(track?.id === "network" ? ko.mission.netCommandHelp : []),
                       ...(track?.id === "crypto" ? ko.mission.cryptoCommandHelp : []),
                       ...(track?.id === "auth" ? ko.mission.authCommandHelp : []),
+                      ...(track?.id === "server" ? ko.mission.serverCommandHelp : []),
+                      ...(track?.id === "foothold" ? ko.mission.footholdCommandHelp : []),
                       ...ko.mission.commandHelp,
                     ].map(([cmd, desc]) => (
                       <Fragment key={cmd}>

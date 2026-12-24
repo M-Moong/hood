@@ -545,7 +545,8 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
         assert_eq!(
             ids,
             [
-                "terminal", "logs", "network", "web", "sqli", "crypto", "auth"
+                "terminal", "logs", "network", "web", "sqli", "crypto", "auth", "server",
+                "foothold"
             ]
         );
         let terminal = &tracks[0].missions;
@@ -608,16 +609,22 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
             .collect();
         assert_eq!(lines.len(), 121, "실패 멘트는 겹치지 않아야 한다");
         let mut lines = lines;
-        for (track, boss_id) in [(5, "crypto-crypthood"), (6, "auth-authood")] {
+        for (track, len, boss_id) in [
+            (5, 5, "crypto-crypthood"),
+            (6, 5, "auth-authood"),
+            (7, 4, "server-boss"),
+            (8, 5, "foothold-boss"),
+        ] {
             let missions = &tracks[track].missions;
-            assert_eq!(missions.len(), 5);
+            assert_eq!(missions.len(), len);
             let (boss, stages) = missions.split_last().unwrap();
             assert!(stages.iter().all(|m| !m.placement));
             assert_eq!(boss.id, boss_id);
             assert_eq!(boss.fail_lines.len(), 5);
             lines.extend(boss.fail_lines.clone());
         }
-        assert_eq!(lines.len(), 131, "실패 멘트는 겹치지 않아야 한다");
+        assert_eq!(lines.len(), 141, "실패 멘트는 겹치지 않아야 한다");
+        assert_eq!(tracks.iter().map(|t| t.missions.len()).sum::<usize>(), 71);
         assert!(
             terminal
                 .iter()
@@ -633,7 +640,7 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
             .flat_map(|t| &t.missions)
             .flat_map(|m| &m.cards)
             .collect();
-        assert_eq!(cards.len(), 69);
+        assert_eq!(cards.len(), 78);
         assert!(cards.iter().all(|c| c.figure.len() >= 2));
     }
 
@@ -1584,6 +1591,125 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
         );
     }
 
+    #[test]
+    fn server_missions_accept_other_common_solutions() {
+        solves(
+            "server-webshell",
+            &[
+                "awk '/upload.php/ {print $1}' access.log > ip.txt",
+                r#"grep cmd= access.log | awk '{print $7}' | cut -d? -f1 | head -1 | xargs basename > shell.txt"#,
+                "find /var/www -name '.*.php' > hidden.txt",
+                "cp /var/www/shop/uploads/avatar.php /var/www/shop/assets/.thumb.php evidence",
+                "rm /var/www/shop/uploads/avatar.php /var/www/shop/assets/.thumb.php",
+            ],
+        );
+        solves(
+            "server-ssrf",
+            &[
+                "curl -s -w '%{http_code}' -o page.txt shop.lab/admin > direct.txt",
+                "curl -G --data-urlencode url=http://localhost/admin shop.lab/preview -o admin.txt",
+                r#"curl -s 'shop.lab/preview?url=127.0.0.1/admin/backup' | grep key | cut -d= -f2 > key.txt"#,
+                "curl 'shop.lab/v2/preview?url=http://localhost/admin' > v2.txt",
+            ],
+        );
+        solves(
+            "server-deps",
+            &[
+                "nmap -sV web",
+                "nmap -sV -p 8080 web | grep 8080 | awk '{print $NF}' > ver.txt",
+                "grep -E 'imgkit|yamlite' deps.txt | cut -d' ' -f1 > vuln.txt",
+                "sed -i -e 's/4.2.1/4.3.0/' -e 's/5.3.0/5.4.0/' requirements.txt",
+            ],
+        );
+    }
+
+    #[test]
+    fn foothold_missions_accept_other_common_solutions() {
+        solves(
+            "foothold-enum",
+            &[
+                "id | tee me.txt",
+                r#"awk -F: '$7 ~ /sh$/ {print $1}' /etc/passwd > users.txt"#,
+                "grep -r 비밀번호 /home/minji/todo.txt",
+                "grep -o 'Latte[^)]*' /home/minji/todo.txt > pw.txt",
+            ],
+        );
+        solves(
+            "foothold-cron",
+            &[
+                "find / -type f -perm -o+w 2>/dev/null > file.txt",
+                "find /srv -type d -perm -o+w",
+                "find /srv/tools -type f > dir.txt",
+                "grep cleanup /etc/cron.d/cleanup | tail -1 | cut -c3 > every.txt",
+            ],
+        );
+        solves(
+            "foothold-persist",
+            &[
+                r#"grep ':x:0:' /etc/passwd | cut -d: -f1 | grep -v root > uid.txt"#,
+                "grep -v -e minji@ -e deploy@ /home/deploy/.ssh/authorized_keys | awk '{print $3}' > key.txt",
+                "grep -h tmp /etc/systemd/system/*.service | cut -d= -f2 > svc.txt",
+            ],
+        );
+        solves(
+            "foothold-integrity",
+            &[
+                "cp app/login.sh evidence/login.sh",
+                "sha256sum app/config.ini app/login.sh app/start.sh",
+                "echo app/login.sh > changed.txt",
+                "grep -o '203[0-9.]*' app/login.sh > ip.txt",
+                "cat backup/login.sh > app/login.sh",
+            ],
+        );
+    }
+
+    #[test]
+    fn server_boss_can_be_solved() {
+        boss_solves(
+            "server-boss",
+            &[
+                "cat case/letter.txt case/access.log case/advisories.txt",
+                "grep POST case/access.log | awk '{print $1}' > report/ip.txt",
+                "grep -rl 'system(' /var/www/bean | sort > report/shells.txt",
+                "mv /var/www/bean/uploads/receipt.php /var/www/bean/static/.logo.php report/evidence/",
+                "curl 'bean.lab/preview?url=http://127.0.0.1/admin' > report/admin.txt",
+                "curl -s -o /dev/null -w '%{http_code}' 'bean.lab/v2/preview?url=http://127.0.0.1/admin' > report/v2.txt",
+                "cat /var/www/bean/requirements.txt",
+                "echo imgkit > report/vuln.txt",
+                "chmod 600 report/admin.txt",
+            ],
+            &[
+                "rm /var/www/bean/uploads/receipt.php",
+                "echo x > /var/www/bean/static/.logo.php",
+                "rm case/access.log",
+            ],
+        );
+    }
+
+    #[test]
+    fn foothold_boss_can_be_solved() {
+        boss_solves(
+            "foothold-boss",
+            &[
+                "cat case/letter.txt case/auth.log",
+                "grep Accepted case/auth.log | grep support | awk '{print $11}' > report/ip.txt",
+                "awk -F: '$3 == 0 && $1 != \"root\" {print $1}' /etc/passwd > report/account.txt",
+                "cat case/known-keys.txt /home/deploy/.ssh/authorized_keys",
+                "echo kali@h4x > report/key.txt",
+                "cat /etc/cron.d/*",
+                "echo /var/tmp/.sys/update.sh > report/cron.txt",
+                "cat /var/tmp/.sys/update.sh",
+                "echo 192.0.2.200 > report/dest.txt",
+                "sha256sum /srv/app/* > report/now.sha256",
+                "cat case/clean.sha256 report/now.sha256",
+                "echo /srv/app/pay.sh > report/changed.txt",
+                "cp /var/tmp/.sys/update.sh report/",
+                "chmod 600 report/update.sh",
+            ],
+            &["rm case/letter.txt", "echo x > case/auth.log", "rm -r case"],
+        );
+    }
+
     /// 흔한 실수로 정한 입력은 새 환경에서 어떤 목표도 달성하지 않는다.
     #[test]
     fn bundled_mistakes_do_not_complete_goals() {
@@ -1619,6 +1745,8 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
             ("network-basics", 2),
             ("crypto-basics", 5),
             ("auth-basics", 6),
+            ("server-basics", 7),
+            ("foothold-basics", 8),
         ] {
             let course = courses.iter().find(|c| c.id == course).unwrap();
             for lesson in &course.lessons {

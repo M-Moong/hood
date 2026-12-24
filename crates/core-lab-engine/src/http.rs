@@ -878,7 +878,10 @@ mod tests {
             (r#"curl "t.lab/v1?q=latte""#, "latte\n"),
             (r#"curl "t.lab/v1?q=tea""#, "none\n"),
             (r#"curl "t.lab/v1?q='%20OR%201=1%20--""#, "latte\nmocha\n"),
-            (r#"curl -G --data-urlencode "q=' OR 1=1 --" t.lab/v1"#, "latte\nmocha\n"),
+            (
+                r#"curl -G --data-urlencode "q=' OR 1=1 --" t.lab/v1"#,
+                "latte\nmocha\n",
+            ),
             (
                 r#"curl "t.lab/v1?q='""#,
                 "SQL error: unrecognized token: \"'''\"\n  → 문법 오류: 문자열의 따옴표(')가 닫히지 않았어요.\n",
@@ -936,14 +939,17 @@ mod tests {
         }];
         let mut s = Session::new(&def, Limits::default()).unwrap();
         assert_eq!(
-            s.run(r#"curl -i -G --data-urlencode "q=' OR 1=1 --" t.lab/in"#).text,
+            s.run(r#"curl -i -G --data-urlencode "q=' OR 1=1 --" t.lab/in"#)
+                .text,
             "HTTP/1.1 200 OK\nSet-Cookie: k=1\n\nlatte\n"
         );
         for q in ["tea", "'"] {
             let text = s.run(&format!(r#"curl -i "t.lab/in?q={q}""#)).text;
             assert!(!text.contains("Set-Cookie"), "{text}");
         }
-        let text = s.run(r#"curl "t.lab/in?q='%20OR%20substr(name,1,1)='l""#).text;
+        let text = s
+            .run(r#"curl "t.lab/in?q='%20OR%20substr(name,1,1)='l""#)
+            .text;
         assert!(
             text.contains("실습 안내") && text.contains("함수"),
             "{text}"

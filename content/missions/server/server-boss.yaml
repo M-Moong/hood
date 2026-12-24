@@ -1,0 +1,151 @@
+title: 원두 가게의 새벽
+order: 100
+placement: true
+minutes: 15
+briefing: |
+  후훗, 원두 가게 bean.lab 주인이 점검을 맡겼다. 새벽에 뭔가 들어온 것 같다더군. 의뢰서와 자료는 ~/case에 있다.
+  웹 폴더는 /var/www/bean, 보고서는 ~/report에 써라. 힌트는 없다.
+  증거를 지우거나 덮어쓰면 거기서 끝. 다 됐다 싶으면 확인을 눌러라.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+  - { path: /home/rookie/case, dir: true }
+  - { path: /home/rookie/report, dir: true }
+  - { path: /home/rookie/report/evidence, dir: true }
+  - path: /home/rookie/case/letter.txt
+    content: |
+      점검 의뢰서 (bean.lab)
+      가게 서버와 웹 폴더를 점검하는 것을 허락합니다. 범위는 bean.lab 뿐입니다.
+      심어진 파일은 지우지 말고 ~/report/evidence 로 옮겨 주세요. 경찰에 낼 겁니다.
+      새 버전(/v2)도 만들어 두었는데 막히는지 확인해 주세요.
+  - path: /home/rookie/case/access.log
+    content: |
+      192.0.2.14 - - [09/Dec/2026:03:01:11 +0900] "GET / HTTP/1.1" 200 1043
+      192.0.2.90 - - [09/Dec/2026:03:05:40 +0900] "GET /beans.php HTTP/1.1" 200 2210
+      198.51.100.77 - - [09/Dec/2026:03:11:02 +0900] "POST /upload.php HTTP/1.1" 200 91
+      198.51.100.77 - - [09/Dec/2026:03:11:30 +0900] "GET /uploads/receipt.php?cmd=id HTTP/1.1" 200 58
+      192.0.2.14 - - [09/Dec/2026:03:12:00 +0900] "GET /uploads/latte.jpg HTTP/1.1" 200 8812
+      198.51.100.77 - - [09/Dec/2026:03:14:08 +0900] "GET /preview?url=http://127.0.0.1/admin HTTP/1.1" 200 140
+  - path: /home/rookie/case/advisories.txt
+    content: |
+      # 연습용으로 지어낸 공지다. 적힌 버전보다 낮으면 위험하고, 그 버전에서 고쳐졌다.
+      HOOD-26-01  imgkit    4.3.0  올린 사진을 열면 명령이 실행됨
+      HOOD-26-02  yamlite   5.4.0  설정을 읽으면 명령이 실행됨
+      HOOD-26-03  reqlet    2.8.0  비밀 헤더가 새어 나감
+  - { path: /var/www, dir: true }
+  - { path: /var/www/bean, dir: true }
+  - { path: /var/www/bean/uploads, dir: true }
+  - { path: /var/www/bean/static, dir: true }
+  - path: /var/www/bean/requirements.txt
+    content: |
+      beanweb==2.1.0
+      imgkit==4.2.1
+      yamlite==5.4.1
+      reqlet==2.9.0
+  - path: /var/www/bean/beans.php
+    content: |
+      <?php echo "오늘의 원두"; ?>
+  - { path: /var/www/bean/uploads/latte.jpg, content: "(사진 데이터)\n" }
+  - path: /var/www/bean/uploads/receipt.php
+    content: |
+      <?php system($_GET['cmd']); ?>
+  - path: /var/www/bean/static/.logo.php
+    content: |
+      <?php /* logo */ system($_POST['q']); ?>
+http:
+  - on: GET bean.lab/admin
+    status: 403
+    body: |
+      관리 화면은 서버 안에서 온 요청만 받습니다.
+  - on: GET bean.lab/preview?url=http://127.0.0.1/admin
+    status: 200
+    body: &admin |
+      [미리보기] 관리 화면
+      관리자 토큰: adm-93kd-bean
+      최근 로그인: 198.51.100.77
+  - { on: "GET bean.lab/preview?url=http://localhost/admin", status: 200, body: *admin }
+  - { on: "GET bean.lab/preview?url=127.0.0.1/admin", status: 200, body: *admin }
+  - { on: "GET bean.lab/preview?url=localhost/admin", status: 200, body: *admin }
+  - on: GET bean.lab/preview
+    status: 404
+    body: |
+      그 주소는 열 수 없습니다.
+  - on: GET bean.lab/v2/preview
+    status: 400
+    body: |
+      허용한 주소만 미리 봅니다: blog.lab
+# 지금 내용이 어느 파일에도 남지 않으면 되돌릴 수 없다: 바로 게임오버.
+keep:
+  - /home/rookie/case/letter.txt
+  - /home/rookie/case/access.log
+  - /var/www/bean/uploads/receipt.php
+  - /var/www/bean/static/.logo.php
+goals:
+  - id: ip
+    text: "파일을 올리고 불러 쓴 공격자 IP를 ~/report/ip.txt에 적기"
+    check: { type: file_text, path: /home/rookie/report/ip.txt, equals: "198.51.100.77" }
+  - id: shells
+    text: "웹 폴더의 웹셸 두 개의 전체 경로를 ~/report/shells.txt에 적기 (이름순, 한 줄에 하나)"
+    check:
+      type: file_text
+      path: /home/rookie/report/shells.txt
+      equals: |
+        /var/www/bean/static/.logo.php
+        /var/www/bean/uploads/receipt.php
+  - id: move
+    text: "웹셸 두 개를 이름 그대로 ~/report/evidence로 옮기기"
+    check:
+      type: all
+      checks:
+        - { type: missing, path: /var/www/bean/uploads/receipt.php }
+        - { type: missing, path: /var/www/bean/static/.logo.php }
+        - { type: file_exists, path: /home/rookie/report/evidence/receipt.php }
+        - { type: file_exists, path: /home/rookie/report/evidence/.logo.php }
+  - id: seen
+    text: "기록에 남은 방법 그대로 공격자가 본 내부 화면을 열어 응답을 ~/report/admin.txt에 저장하기"
+    check:
+      type: file_text
+      path: /home/rookie/report/admin.txt
+      equals: |
+        [미리보기] 관리 화면
+        관리자 토큰: adm-93kd-bean
+        최근 로그인: 198.51.100.77
+  - id: fixed
+    text: "새 버전 /v2/preview에 같은 주소를 보내 상태 코드를 ~/report/v2.txt에 저장하기"
+    check: { type: file_text, path: /home/rookie/report/v2.txt, equals: "400" }
+  - id: vuln
+    text: "웹 폴더의 설치 목록에서 공지보다 낮은 라이브러리 이름을 ~/report/vuln.txt에 적기"
+    check: { type: file_text, path: /home/rookie/report/vuln.txt, equals: "imgkit" }
+  - id: lock
+    text: "토큰이 든 ~/report/admin.txt를 주인만 읽고 쓰게 잠그기"
+    check: { type: mode, path: /home/rookie/report/admin.txt, mode: "600" }
+fail_lines:
+  - "후훗, 뒷문을 열어 둔 채로 퇴근하는 점검원이라니."
+  - "사진첩만 구경하다 왔나? 손님은 아직 안에 있다."
+  - "로그를 읽으랬지 감상하랬나, 애송이."
+  - "서버가 대신 문을 열어 주는데 그걸 못 따라 들어가?"
+  - "버전 숫자 앞에서 눈이 감겼군. 원두나 볶아라."
+success:
+  line: "…들어온 길, 남긴 문, 낡은 부품까지 한 장에 적었다고? 후, 서버 구석까지 훑었군. 오늘만 인정해 주지."
+  explain:
+    - "접속 기록의 `POST` 뒤를 따라가 첫 웹셸을, 웹 폴더의 내용을 뒤져 둘째를 찾았다."
+    - "공격자가 `preview`로 본 내부 화면을 그대로 재현해, 토큰이 새어 나갔다는 것을 증명했다."
+    - "지우지 않고 옮겨 증거를 남겼다. 새 토큰 발급, 업로드 검사, 낡은 부품 올리기가 다음 할 일이다."
+cards:
+  - id: server-recap
+    title: "서버 점검 순서"
+    command: "grep -rl 'system(' /var/www"
+    figure:
+      - { text: "기록", label: "누가 무엇을 불렀나" }
+      - { text: "웹 폴더", label: "심어 둔 파일" }
+      - { text: "preview", label: "대신 열어 주는 곳" }
+      - { text: "설치 목록", label: "낡은 부품" }
+      - { text: "보고", label: "지우지 말고 남긴다", accent: true }
+    body: |
+      흔적, 대신 요청하는 기능, 부품 버전을 차례로 본다. 증거를 옮겨 보존한 뒤에 고친다.
+      **허락받은 서버에서만** 한다.

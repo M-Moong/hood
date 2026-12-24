@@ -1,0 +1,111 @@
+title: 먼저 둘러보기
+order: 1
+minutes: 7
+briefing: |
+  낮은 권한 계정 하나가 손에 들어왔다. 들어온 사람이 제일 먼저 하는 일은 **둘러보기**다.
+  나는 누구인지 ~/me.txt에, 셸로 로그인할 수 있는 계정 이름은 `/etc/passwd`에서 골라 ~/users.txt에 적어라.
+  남의 홈에 아무나 읽게 둔 파일이 있다. 그 속의 비밀번호를 ~/pw.txt에 적어라.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+  - { name: minji, gid: 1001 }
+  - { name: deploy, gid: 1002 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+  - { name: minji, uid: 1001, gid: 1001 }
+  - { name: deploy, uid: 1002, gid: 1002 }
+files:
+  - { path: /home/rookie, dir: true }
+  - path: /etc/passwd
+    owner: root
+    content: |
+      root:x:0:0:root:/root:/bin/bash
+      daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
+      www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin
+      sshd:x:104:65534::/run/sshd:/usr/sbin/nologin
+      rookie:x:1000:1000::/home/rookie:/bin/bash
+      minji:x:1001:1001::/home/minji:/bin/bash
+      deploy:x:1002:1002::/home/deploy:/bin/sh
+  - { path: /home/minji, dir: true, owner: minji }
+  - path: /home/minji/todo.txt
+    owner: minji
+    mode: "644"
+    content: |
+      - 배포 계정 비밀번호 바꾸기 (지금 것: Latte-Tiger-88)
+      - 휴가 신청
+  - path: /home/minji/diary.txt
+    owner: minji
+    mode: "600"
+    content: "(나만 보는 글)\n"
+  - { path: /home/deploy, dir: true, owner: deploy }
+  - path: /home/deploy/.profile
+    owner: deploy
+    mode: "600"
+    content: "umask 022\n"
+goals:
+  - id: me
+    text: "내 uid, gid, 그룹이 나오는 한 줄을 ~/me.txt에 저장하기"
+    check:
+      {
+        type: file_text,
+        path: /home/rookie/me.txt,
+        equals: "uid=1000(rookie) gid=1000(rookie) groups=1000(rookie)",
+      }
+    hint:
+      direction: "이름만 말하는 `whoami`보다 더 자세히 말해 주는 두 글자 명령이 있다."
+      command: "`id > 파일`"
+      answer:
+        - "id > me.txt"
+  - id: users
+    text: "셸로 로그인할 수 있는 계정 이름만 ~/users.txt에 저장하기 (/etc/passwd 순서)"
+    check:
+      type: file_text
+      path: /home/rookie/users.txt
+      equals: |
+        root
+        rookie
+        minji
+        deploy
+    hint:
+      direction: "마지막 칸이 `sh`로 끝나는 줄이 로그인하는 계정이다. `nologin`은 아니다."
+      command: "`grep 'sh$' 파일 | cut -d: -f1 > 저장`"
+      answer:
+        - "grep 'sh$' /etc/passwd | cut -d: -f1 > users.txt"
+  - id: open
+    text: "남의 홈에서 아무나 읽을 수 있게 둔 파일을 찾아, 그 속의 비밀번호를 ~/pw.txt에 적기"
+    check: { type: file_text, path: /home/rookie/pw.txt, equals: "Latte-Tiger-88" }
+    hint:
+      direction: "남(others)에게 읽기가 열린 파일만 골라 찾을 수 있다. `ls -l`로 하나씩 봐도 된다."
+      command: "`find /home -type f -perm -o+r`, 찾은 파일을 `cat`."
+      answer:
+        - "find /home -type f -perm -o+r"
+        - "cat /home/minji/todo.txt"
+        - "echo Latte-Tiger-88 > pw.txt"
+mistakes:
+  - { command: "sudo", line: "관리자 권한이 있으면 둘러볼 것도 없지. 너는 **낮은** 계정이다." }
+  - {
+      command: "cat",
+      arg: "/etc/shadow",
+      line: "비밀번호 해시는 root만 읽는다. `/etc/passwd`를 봐라.",
+    }
+nudge: "남의 집에 들어와서 멀뚱히 서 있을 건가? 힌트를 열어라."
+success:
+  line: "후훗, 들어오자마자 집 구조부터 외우는군. 제법 도둑 같… 아니, 점검원 같다."
+  assisted: "`find -perm -o+r`까지 짚어 줬다. **권한은 남의 눈으로 다시 읽어라.**"
+  explain:
+    - "`id`는 내 번호와 속한 그룹을 말한다. 무엇을 열 수 있는지가 여기서 정해진다."
+    - "`/etc/passwd`는 누구나 읽는 계정 목록이다. 마지막 칸의 셸이 로그인 가능 여부를 알려 준다."
+    - "남에게 읽기를 열어 둔 메모 한 장이 다음 계정의 열쇠가 된다. 비밀은 파일에 적지 말고, 적었다면 `600`."
+cards:
+  - id: foothold-enum
+    title: "둘러보기"
+    command: "find /home -type f -perm -o+r"
+    figure:
+      - { text: "find /home", label: "남들의 집" }
+      - { text: "-type f", label: "파일만" }
+      - { text: "-perm -o+r", label: "남도 읽는 것", accent: true }
+    body: |
+      **원리** 들어온 공격자는 `id`, `/etc/passwd`, 열린 파일로 다음 길을 찾는다. **탐지** 짧은 시간에 몰린 조회 명령.
+      **방어** 홈 폴더를 좁히고 비밀을 파일에 두지 않는다. 허락받은 계정에서만 둘러본다.
+    more: foothold-enum

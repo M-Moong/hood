@@ -1,0 +1,106 @@
+title: 새벽마다 도는 것
+order: 2
+minutes: 8
+briefing: |
+  정해진 시각에 명령을 돌리는 것이 **예약 작업**(cron)이다. 설정은 `/etc/cron.d/`에 있고, 여섯째 칸이 실행 계정이다.
+  root가 돌리는 스크립트 중 누구나 **내용**을 고칠 수 있는 것은 ~/file.txt, **폴더**가 열려 바꿔치기되는 것은 ~/dir.txt에.
+  앞의 것이 몇 분마다 도는지 숫자만 ~/every.txt에 적어라. 고치지는 마라. 찾아서 알리는 일이다.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+  - { path: /etc/cron.d, dir: true, owner: root }
+  - path: /etc/cron.d/cleanup
+    owner: root
+    content: |
+      # 분 시 일 월 요일 계정 명령
+      */5 * * * * root /opt/jobs/cleanup.sh
+  - path: /etc/cron.d/backup
+    owner: root
+    content: |
+      0 3 * * * root /srv/tools/backup.sh
+  - path: /etc/cron.d/report
+    owner: root
+    content: |
+      30 8 * * 1 root /usr/local/bin/report.sh
+  - { path: /opt/jobs, dir: true, owner: root }
+  - path: /opt/jobs/cleanup.sh
+    owner: root
+    mode: "777"
+    content: |
+      #!/bin/sh
+      rm -f /var/tmp/*.old
+  - { path: /srv/tools, dir: true, owner: root, mode: "777" }
+  - path: /srv/tools/backup.sh
+    owner: root
+    mode: "755"
+    content: |
+      #!/bin/sh
+      tar -czf /var/backups/site.tar.gz /var/www
+  - { path: /usr/local/bin, dir: true, owner: root }
+  - path: /usr/local/bin/report.sh
+    owner: root
+    mode: "755"
+    content: |
+      #!/bin/sh
+      df -h > /var/log/disk.txt
+goals:
+  - id: file
+    text: "root가 돌리는 스크립트 중 누구나 내용을 고칠 수 있는 것의 경로를 ~/file.txt에 적기"
+    check: { type: file_text, path: /home/rookie/file.txt, equals: "/opt/jobs/cleanup.sh" }
+    hint:
+      direction: "cron 파일에서 스크립트 경로를 모으고, 하나씩 권한 글자를 봐라. 마지막 세 글자에 `w`가 있으면 누구나 쓴다."
+      command: "`cat /etc/cron.d/*` 뒤에 `ls -l 경로…`"
+      answer:
+        - "cat /etc/cron.d/*"
+        - "ls -l /opt/jobs/cleanup.sh /srv/tools/backup.sh /usr/local/bin/report.sh"
+        - "echo /opt/jobs/cleanup.sh > file.txt"
+  - id: dir
+    text: "파일은 잠겼지만 폴더가 열려 바꿔치기할 수 있는 스크립트의 경로를 ~/dir.txt에 적기"
+    check: { type: file_text, path: /home/rookie/dir.txt, equals: "/srv/tools/backup.sh" }
+    hint:
+      direction: "폴더에 쓸 수 있으면 안의 파일을 지우고 같은 이름으로 새로 만들 수 있다. 폴더 **자체**의 권한을 봐라."
+      command: "`ls -ld 폴더`"
+      answer:
+        - "ls -ld /opt/jobs /srv/tools /usr/local/bin"
+        - "echo /srv/tools/backup.sh > dir.txt"
+  - id: every
+    text: "cleanup 작업이 몇 분마다 도는지 숫자만 ~/every.txt에 적기"
+    check: { type: file_text, path: /home/rookie/every.txt, equals: "5" }
+    hint:
+      direction: "첫 칸이 분이다. `*/N`은 'N분마다'라는 뜻이다."
+      command: "`cat /etc/cron.d/cleanup`, 숫자만 `echo`."
+      answer:
+        - "cat /etc/cron.d/cleanup"
+        - "echo 5 > every.txt"
+mistakes:
+  - { command: "rm", line: "찾아서 알리는 일이라고 했다. 남의 예약 작업을 지우지 마라." }
+  - {
+      command: "echo",
+      arg: "/usr/local/bin/report.sh",
+      line: "그건 파일도 폴더도 잠겨 있다. 권한 글자를 다시 읽어라.",
+    }
+nudge: "root가 뭘 돌리는지도 모르고 root를 노리나? 힌트를 열어라."
+success:
+  line: "후훗, root의 새벽 일과를 다 읽었군. 고치지 않고 적기만 한 것도 기특하다."
+  assisted: "폴더 권한까지 짚어 줬다. **파일만 보지 말고 그 파일이 든 폴더도 봐라.**"
+  explain:
+    - "cron은 정해진 때에 적힌 계정의 권한으로 명령을 돌린다. root 줄이면 스크립트 내용이 곧 root 명령이다."
+    - "파일이 `777`이면 내용을 바꾸고, 폴더가 `777`이면 파일을 통째로 바꿔치기한다. 둘 다 권한 상승의 길이다."
+    - "막으려면 root가 쓰는 스크립트와 **그 윗 폴더 모두** root만 쓰게 한다."
+cards:
+  - id: foothold-cron
+    title: "예약 작업 점검"
+    command: "ls -ld /srv/tools"
+    figure:
+      - { text: "*/5 * * * *", label: "언제" }
+      - { text: "root", label: "누구 권한으로", accent: true }
+      - { text: "/opt/jobs/cleanup.sh", label: "무엇을" }
+    body: |
+      **원리** root가 돌리는 것을 남이 고칠 수 있으면 남이 root가 된다. **탐지** cron 설정과 스크립트의 변경 감시.
+      **방어** 스크립트와 폴더의 쓰기를 root에게만. 내 서버가 아니면 찾아도 건드리지 않는다.
+    more: foothold-cron

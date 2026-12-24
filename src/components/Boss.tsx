@@ -8,16 +8,10 @@ import { cn } from "@/lib/utils";
 
 // 보스 블록(카드 보기)과 마름모(경로 보기). 상태: 잠김(던전 문) → 도전 → 격파. 문은 처음 볼 때 한 번 열린다.
 
-/** 챕터 id별 보스 아이콘. 아직 없는 챕터는 해골. */
-const bossIcons: Record<string, string> = {
-  terminal: "/hoodinal.svg",
-  logs: "/hoodlog.svg",
-  web: "/webhood.svg",
-  sqli: "/sqhood.svg",
-  network: "/nethood.svg",
-  // 임시 추천안. 오너가 고르면 바꾼다.
-  crypto: "/crypthood.svg",
-  auth: "/authood.svg",
+/** 챕터의 보스 아이콘 경로. 이름은 ko.chapter.boss에서만 정하고, 없는 챕터는 해골. */
+const iconOf = (id: string) => {
+  const name = ko.chapter.boss[id];
+  return name && `/${name.toLowerCase()}.svg`;
 };
 /** 문이 거의 열렸을 때(`.door-leaf` 0.6초 중) 잠긴 모습이 열린 모습으로 넘어가기 시작한다. */
 const REVEAL_MS = 400;
@@ -139,7 +133,7 @@ const mist =
   "pointer-events-none absolute inset-x-0 -bottom-2 h-12 bg-[radial-gradient(38%_45%_at_24%_55%,color-mix(in_srgb,currentColor_30%,transparent),transparent),radial-gradient(38%_45%_at_76%_55%,color-mix(in_srgb,currentColor_30%,transparent),transparent),radial-gradient(50%_35%_at_50%_65%,color-mix(in_srgb,currentColor_16%,transparent),transparent)]";
 
 export function Icon({ id, className }: { id: string; className: string }) {
-  const src = bossIcons[id];
+  const src = iconOf(id);
   return src ? (
     <img src={src} alt="" className={className} />
   ) : (
@@ -253,7 +247,7 @@ export function BossBlock(props: Props) {
 
 /** 블록 오른쪽에 선 인물. 위로만 넘치고(STAGE 목록 z-10 뒤), 아래는 블록 아래 테두리에서 끝난다. */
 function Figure({ id }: { id: string }) {
-  const src = bossIcons[id];
+  const src = iconOf(id);
   if (!src) return <Icon id={id} className="absolute -top-4 right-3 size-12" />;
   return (
     <img

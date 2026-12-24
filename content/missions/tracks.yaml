@@ -20,3 +20,9 @@
 - id: auth
   title: Auth
   description: 로그인 흐름의 빈틈을 찾고 고친 모습과 견줍니다.
+- id: server
+  title: Server
+  description: 서버에 심어 둔 것을 찾고, 서버가 대신 해 주는 일을 따져 봅니다.
+- id: foothold
+  title: Foothold
+  description: 들어온 사람의 흔적을 따라가 다시 들어올 문을 찾아냅니다.
