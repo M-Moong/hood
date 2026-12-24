@@ -14,3 +14,9 @@
 - id: sqli
   title: SQL
   description: 입력이 명령으로 바뀌는 순간을 잡아 막습니다.
+- id: crypto
+  title: Crypto
+  description: 잠근 척한 글을 풀고, 남겨 둔 비밀을 찾아냅니다.
+- id: auth
+  title: Auth
+  description: 로그인 흐름의 빈틈을 찾고 고친 모습과 견줍니다.

@@ -524,6 +524,30 @@
     "nmap [-p 포트] [-sV] 호스트": {
       "command": "nmap -sV files",
       "output": "Starting Nmap 7.94 ( https://nmap.org ) at 2026-12-09 09:00 KST\nNmap scan report for files (10.20.0.12)\nHost is up (0.00051s latency).\nNot shown: 998 closed tcp ports (conn-refused)\nPORT     STATE SERVICE     VERSION\n22/tcp   open  ssh         OpenSSH 8.9p1 Ubuntu 3ubuntu0.10 (Ubuntu Linux; protocol 2.0)\n4444/tcp open  files-agent HoodFiles 1.2\n\nService detection performed. Please report any incorrect results at https://nmap.org/submit/ .\nNmap done: 1 IP address (1 host up) scanned in 5.08 seconds\n"
+    },
+    "grep -r 글 폴더": {
+      "command": "grep -r 내일 docs",
+      "output": "docs/plan.txt:내일 할 일\n"
+    },
+    "xxd -r -p": {
+      "command": "echo 686f6f64 | xxd -r -p; echo",
+      "output": "hood\n"
+    },
+    "tr 'A-Za-z' 'N-ZA-Mn-za-m'": {
+      "command": "echo uryyb | tr 'A-Za-z' 'N-ZA-Mn-za-m'",
+      "output": "hello\n"
+    },
+    "echo -n 글 | base64": {
+      "command": "echo -n hood | base64",
+      "output": "aG9vZA==\n"
+    },
+    "curl -s -d \"id=$n&pw=x\" 주소": {
+      "command": "for m in latte; do curl -s -d \"menu=$m\" hood.lab/order; done",
+      "output": "라떼 주문 완료\n"
+    },
+    "curl -s -o /dev/null -w '%{http_code}' 주소": {
+      "command": "curl -s -o /dev/null -w '%{http_code}\\n' hood.lab/club",
+      "output": "403\n"
     }
   }
 }

@@ -58,7 +58,7 @@ test("격파한 보스에는 CLEAR를 찍고, 준비 중 챕터는 링크가 없
   open([["p"]]);
   expect((await screen.findByText("CLEAR")).closest(".stamp-slam")).toBeNull();
   expect(screen.getByRole("region", { name: "Log" })).toHaveTextContent("준비 중");
-  const upcoming = screen.getByRole("region", { name: "Chapter 6" });
+  const upcoming = screen.getByRole("region", { name: "Chapter 8" });
   expect(upcoming).toHaveTextContent("업데이트 예정");
   expect(upcoming.querySelector("a, button")).toBeNull();
 });

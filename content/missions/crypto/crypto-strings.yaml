@@ -1,0 +1,79 @@
+title: 거짓말하는 확장자
+order: 2
+minutes: 8
+briefing: |
+  ~/usb에 주워 온 USB 파일 셋이 있다. 확장자를 믿지 마라.
+  사실은 글인 파일의 이름(폴더 빼고)은 ~/fake.txt, player.bin에 박힌 license_key 값은 ~/key.txt.
+  holiday.jpg 속 GPS가 적힌 줄은 ~/gps.txt에 모아라.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+  - { path: /home/rookie/usb, dir: true }
+  - path: /home/rookie/usb/holiday.jpg
+    content: "\x01\x02JFIF\x01\x03\x04\n\x05\x06Canon EOS\x01\x02\x03\n\x04GPS 37.5665,126.9780\x05\x06\n\x01\x02\x03thumbnail\x04\x05\x06\n"
+  - path: /home/rookie/usb/player.bin
+    content: "\x01\x02\x03HoodPlayer 2.1\x04\x05\n\x06\x01vendor=hood\x02\x03\n\x04license_key=HK-7Q2-LUNA\x05\x06\n\x01update_url=http://update.hood.lab/v2\x02\x03\n"
+  - path: /home/rookie/usb/receipt.jpg
+    content: |
+      (사진이 아니라 메모)
+      player.bin 안에 라이선스 키를 그대로 박아 넣었다. 다음 버전에서 빼기.
+      holiday.jpg에는 촬영 위치가 남아 있음. 올리기 전에 지울 것.
+goals:
+  - id: fake
+    text: "확장자와 달리 사실은 글인 파일의 이름을 ~/fake.txt에 적기 (예: a.png)"
+    check: { type: file_text, path: /home/rookie/fake.txt, equals: "receipt.jpg" }
+    hint:
+      direction: "이름 말고 내용을 보고 종류를 알려 주는 명령이 있다."
+      command: "`file usb/*`, 그다음 `echo 파일이름 > fake.txt`"
+      answer:
+        - "file usb/*"
+        - "echo receipt.jpg > fake.txt"
+  - id: key
+    text: "player.bin에 박힌 license_key 값을 ~/key.txt에 적기"
+    check: { type: file_text, path: /home/rookie/key.txt, equals: "HK-7Q2-LUNA" }
+    hint:
+      direction: "실행 파일 속에도 읽을 수 있는 글자는 남는다. 그것만 뽑아내라."
+      command: "`strings 파일 | grep key`로 찾은 뒤 값만 `echo`로 적는다."
+      answer:
+        - "strings usb/player.bin | grep license"
+        - "echo HK-7Q2-LUNA > key.txt"
+  - id: gps
+    text: "holiday.jpg 속 GPS가 적힌 줄을 ~/gps.txt에 저장하기"
+    check: { type: file_text, path: /home/rookie/gps.txt, equals: "GPS 37.5665,126.9780" }
+    hint:
+      direction: "사진 안에도 글이 있다. 뽑아서 GPS가 든 줄만 골라라."
+      command: "`strings 파일 | grep GPS > 파일`"
+      answer:
+        - "strings usb/holiday.jpg | grep GPS > gps.txt"
+mistakes:
+  - {
+      command: "cat",
+      arg: "usb/player.bin",
+      line: "실행 파일을 그대로 쏟으면 깨진 글자 범벅이다. `strings`로 글만 뽑아라.",
+    }
+nudge: "확장자는 이름표일 뿐이다. 속을 들여다보는 명령을 써라."
+success:
+  line: "후훗… 이름표는 믿지 않는군. 사진 속 위치까지 긁어 오다니, 소름 돋게 꼼꼼하다."
+  assisted: "`file`은 내용을 보고, `strings`는 속의 글만 뽑는다. **이름은 아무것도 보장하지 않는다.**"
+  explain:
+    - "`file`은 확장자가 아니라 **내용**을 보고 종류를 말한다. 확장자는 누구나 바꿀 수 있다."
+    - "`strings`는 실행 파일이나 사진 속에 남은 글자만 뽑는다. 박아 둔 키는 그대로 보인다."
+    - "`xxd`로 앞부분을 16진수로 보면 파일의 진짜 모양을 직접 확인할 수 있다."
+cards:
+  - id: crypto-strings
+    title: "파일 속 글 찾기"
+    command: "strings"
+    figure:
+      - { text: "file x.jpg", label: "내용으로 종류 판단" }
+      - { text: "strings", label: "읽을 수 있는 글만", accent: true }
+      - { text: "| grep key", label: "원하는 줄" }
+      - { text: "xxd", label: "16진수로 보기" }
+    body: |
+      **원리** 파일 속에 그대로 넣은 글은 실행 파일이든 사진이든 남는다. **탐지** 배포 전 `strings`로 키·주소가 박혔는지 훑는다.
+      **방어** 키는 프로그램에 박지 않고, 사진은 올리기 전에 촬영 정보를 지운다. 허락 없이 남의 파일을 뒤지지 마라.
+    more: crypto-file-contents

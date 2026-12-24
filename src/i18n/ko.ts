@@ -6,7 +6,10 @@ type Rows = [command: string, meaning: string, options?: [flag: string, meaning:
  * 실습 터미널 명령: 챕터 id → 용도 → [명령, 뜻, 옵션 뜻]. 미션 화면과 홈이 함께 쓴다.
  * 옵션은 엔진의 help_of가 적은 것만(commands.test.ts가 대조한다).
  */
-const commands: Record<"terminal" | "logs" | "web" | "sqli" | "network", Record<string, Rows>> = {
+const commands: Record<
+  "terminal" | "logs" | "web" | "sqli" | "network" | "crypto" | "auth",
+  Record<string, Rows>
+> = {
   terminal: {
     "길 찾기": [
       ["pwd", "지금 있는 폴더"],
@@ -210,6 +213,20 @@ const commands: Record<"terminal" | "logs" | "web" | "sqli" | "network", Record<
       ],
     ],
   },
+  crypto: {
+    "숨긴 것 꺼내기": [
+      ["grep -r 글 폴더", "폴더 속 모든 파일에서 찾기", [["-r", "하위 폴더까지"]]],
+      ["xxd -r -p", "16진수를 글로 되돌리기"],
+      ["tr 'A-Za-z' 'N-ZA-Mn-za-m'", "rot13 풀기(13칸 밀기)"],
+      ["echo -n 글 | base64", "끝 줄바꿈 없이 base64로"],
+    ],
+  },
+  auth: {
+    "로그인 점검": [
+      ['curl -s -d "id=$n&pw=x" 주소', "for와 함께 아이디만 바꿔 보내기"],
+      ["curl -s -o /dev/null -w '%{http_code}' 주소", "상태 코드만 보기"],
+    ],
+  },
 };
 
 export const ko = {
@@ -259,6 +276,14 @@ export const ko = {
         title: "입력이 명령이 되는 순간을 알고 막는다",
         text: "입력한 글이 DB 문장에 그대로 붙으면 따옴표 하나로 뜻이 바뀐다. 값을 따로 보내면 막힌다.",
       },
+      crypto: {
+        title: "숨긴 척한 것을 꺼낸다",
+        text: "인코딩, 해시, 암호화를 가른다. 파일과 배포 폴더에 남은 비밀을 찾고 손님이 고치는 토큰을 읽는다.",
+      },
+      auth: {
+        title: "로그인의 빈틈을 찾고 막는다",
+        text: "있는 계정을 가려내고, 흔한 비밀번호와 건너뛰는 2단계를 시험한 뒤 어떻게 막는지 본다.",
+      },
     },
     safety: "모든 실습은 앱 안의 시뮬레이션입니다. 외부 네트워크와 실제 파일에는 접근하지 않아요.",
     resume: "이어하기",
@@ -301,6 +326,13 @@ export const ko = {
         only: "내부망이 있는 미션에서",
         rows: commands.network["내부망 살피기"]!,
       },
+      { title: "숨긴 것 꺼내기", chapter: "Crypto", rows: commands.crypto["숨긴 것 꺼내기"]! },
+      {
+        title: "로그인 점검",
+        chapter: "Auth",
+        only: "웹이 있는 미션에서",
+        rows: commands.auth["로그인 점검"]!,
+      },
     ],
   },
   intro: {
@@ -333,7 +365,7 @@ export const ko = {
     next: "다음 관문",
     clear: "CLEAR",
     challenge: "도전",
-    upcomingTitle: "Chapter 6",
+    upcomingTitle: "Chapter 8",
     upcoming: "업데이트 예정",
     /** 챕터 id별 보스 이름. 정해지지 않은 챕터는 비워 둔다. */
     boss: {
@@ -342,6 +374,8 @@ export const ko = {
       network: "NETHOOD",
       web: "WEBHOOD",
       sqli: "SQHOOD",
+      crypto: "CRYPTHOOD",
+      auth: "AUTHOOD",
     } as Record<string, string>,
   },
   codex: {
@@ -439,6 +473,9 @@ export const ko = {
     sqlCommandHelp: Object.values(commands.sqli).flat(),
     /** Network 챕터 미션에만 있는 명령. */
     netCommandHelp: Object.values(commands.network).flat(),
+    /** Crypto·Auth 챕터 미션에 더 보이는 명령. 둘 다 curl을 쓰는 미션이 있다. */
+    cryptoCommandHelp: Object.values(commands.crypto).concat(Object.values(commands.web)).flat(),
+    authCommandHelp: Object.values(commands.auth).concat(Object.values(commands.web)).flat(),
     hintNote: "힌트를 쓰면 '훈수 받음'으로 남아요. 벌점은 없어요.",
     lostFile: "후훗, 원본을 날렸군. 다시하기를 눌러라, 애송이.",
     hintError: "힌트를 불러오지 못했습니다.",

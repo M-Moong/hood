@@ -1,0 +1,98 @@
+title: 문구가 흘리는 명단
+order: 1
+minutes: 8
+briefing: |
+  ~/names.txt에서 hood.lab에 실제로 있는 아이디를 골라 ~/found.txt에 적어라(명단 순서, 한 줄에 하나).
+  없는 아이디에게 하는 말은 ~/no.txt, 고친 창구 /v2/login이 있는 아이디에게 하는 말은 ~/v2.txt.
+  비밀번호는 몰라도 된다. 서버가 다 말해 준다.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+  - path: /home/rookie/names.txt
+    content: |
+      admin
+      hana
+      jiho
+      minji
+      root
+      yuna
+http:
+  - on: POST hood.lab/login
+    form: ["id=hana"]
+    status: 401
+    body: |
+      비밀번호가 틀렸습니다.
+  - on: POST hood.lab/login
+    form: ["id=minji"]
+    status: 401
+    body: |
+      비밀번호가 틀렸습니다.
+  - on: POST hood.lab/login
+    status: 401
+    body: |
+      없는 아이디입니다.
+  - on: POST hood.lab/v2/login
+    status: 401
+    body: |
+      아이디 또는 비밀번호가 맞지 않습니다.
+goals:
+  - id: unknown
+    text: "없는 아이디로 로그인했을 때 서버의 말을 ~/no.txt에 저장하기"
+    check: { type: file_text, path: /home/rookie/no.txt, equals: "없는 아이디입니다." }
+    hint:
+      direction: "있을 리 없는 아이디와 아무 비밀번호를 보내 봐라. 칸 이름은 id 와 pw 다."
+      command: "`curl -d 'id=…&pw=…' hood.lab/login > 파일`"
+      answer:
+        - "curl -d 'id=nobody&pw=x' hood.lab/login > no.txt"
+  - id: found
+    text: "names.txt 중 실제로 있는 아이디를 ~/found.txt에 한 줄에 하나씩 적기"
+    check:
+      type: file_text
+      path: /home/rookie/found.txt
+      equals: |
+        hana
+        minji
+    hint:
+      direction: "명단을 한 줄씩 돌려 같은 비밀번호를 보내고, 말이 다른 아이디를 골라라."
+      command: "`for n in $(cat names.txt); do …; done`. 있는 아이디는 말이 `비밀번호`로 시작한다."
+      answer:
+        - 'for n in $(cat names.txt); do echo "$n $(curl -s -d "id=$n&pw=x" hood.lab/login)"; done'
+        - "printf 'hana\\nminji\\n' > found.txt"
+  - id: fixed
+    text: "고친 창구 /v2/login에 있는 아이디를 보냈을 때 서버의 말을 ~/v2.txt에 저장하기"
+    check:
+      {
+        type: file_text,
+        path: /home/rookie/v2.txt,
+        equals: "아이디 또는 비밀번호가 맞지 않습니다.",
+      }
+    hint:
+      direction: "같은 요청을 `/v2/login`에 보내라. 말이 어떻게 달라졌나?"
+      command: "`curl -d 'id=…&pw=x' hood.lab/v2/login > 파일`"
+      answer:
+        - "curl -d 'id=hana&pw=x' hood.lab/v2/login > v2.txt"
+nudge: "서버가 두 가지 말투를 쓴다. 어느 아이디에게 어느 말을 하는지 봐라."
+success:
+  line: "후훗, 비밀번호 하나 없이 명단을 뽑았군. 서버가 입이 가볍다."
+  assisted: '"없는 아이디"와 "틀린 비밀번호"를 다르게 말하면 **아이디가 있는지가 새어 나간다.**'
+  explain:
+    - "`/login`은 없는 아이디와 틀린 비밀번호에 다른 말을 해서, 있는 계정이 드러났다(계정 열거)."
+    - "`for`로 명단을 돌려 같은 요청을 되풀이하고 응답만 견줬다. 공격자는 이 목록으로 다음 공격을 한다."
+    - "`/v2`는 어느 쪽이든 같은 말을 한다. 가입·비밀번호 찾기 화면도 똑같이 해야 한다."
+cards:
+  - id: auth-enum
+    title: "계정 열거"
+    command: "curl -d 'id=hana&pw=x' /login"
+    figure:
+      - { text: "id=hana", label: "있는지 궁금한 아이디" }
+      - { text: "pw=x", label: "아무 비밀번호" }
+      - { text: "틀렸습니다", label: "말이 다르면 있는 계정", accent: true }
+    body: |
+      **원리** 응답 문구·코드·시간이 아이디 유무에 따라 다르면 명단이 샌다. **탐지** 한 출발지가 많은 아이디를 차례로 묻는다.
+      **방어** 어느 경우든 같은 말과 같은 코드, 반복 시도 제한. 허락 없이 남의 로그인 창을 두드리는 것은 불법이다.
+    more: auth-enumeration
