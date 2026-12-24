@@ -446,6 +446,10 @@ function MissionView({ missionId }: { missionId: string }) {
                     >
                       {done[i] ? (
                         <Check className="mt-1 size-4 shrink-0 text-success" aria-hidden />
+                      ) : boss ? (
+                        <span className="mt-1 grid size-4 shrink-0 place-items-center" aria-hidden>
+                          <span className="size-[5px] rounded-full bg-muted" />
+                        </span>
                       ) : (
                         <Circle className="mt-1 size-4 shrink-0 text-muted" aria-hidden />
                       )}
