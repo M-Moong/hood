@@ -46,7 +46,6 @@ goals:
       type: file_text
       path: /home/rookie/menu.txt
       equals: |
-        name|price|stock
         latte|5000|12
         mocha|5500|3
         espresso|3500|20
@@ -62,7 +61,6 @@ goals:
       type: file_text
       path: /home/rookie/price.txt
       equals: |
-        name|price
         latte|5000
         mocha|5500
         espresso|3500

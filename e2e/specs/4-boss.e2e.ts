@@ -4,7 +4,7 @@ import { go, run, send, shot, skipPluginWait, terminalReady, trackCount } from "
 
 const BOSS = 'a[href="/missions/terminal-hoodinal"]';
 
-// STAGE 01~07의 정답. 뒤의 spec들이 열린 미션을 쓰므로 여기서 전부 끝낸다.
+// STAGE 01~09의 정답. 뒤의 spec들이 열린 미션을 쓰므로 여기서 전부 끝낸다.
 const STAGES = [
   ["whoami", "ls", "cat welcome.txt"],
   ["cd ~/Downloads", "cat .whisper", "cd /tmp"],
@@ -21,6 +21,16 @@ const STAGES = [
   ["grep fail visitors.log > fails.txt", "grep fail visitors.log | wc -l > count.txt"].concat(
     "echo done >> memo.txt",
   ),
+  [
+    "find /srv/shop -name id_rsa > ~/key.txt",
+    "find /srv/shop -type f -size +1k > ~/big.txt",
+    "find /srv/shop -type f -perm -o+w > ~/open.txt",
+  ],
+  [
+    "for f in keys/*.txt; do cp $f $f.bak; done",
+    "cat keys/key17.txt > ~/real.txt",
+    "cat trash.list | xargs rm",
+  ],
 ];
 
 const SOLUTION = [
@@ -48,11 +58,11 @@ describe("보스 HOODINAL", () => {
     await expect($("button=첫 미션 시작")).toBeDisplayed();
   });
 
-  it("STAGE 07까지 다 깨면 보스가 열린다", async () => {
+  it("STAGE 09까지 다 깨면 보스가 열린다", async () => {
     await $("button=첫 미션 시작").click();
-    // 첫 실행 화면에는 지도가 없다. 시작한 뒤에 0/7과 잠긴 보스를 본다.
+    // 첫 실행 화면에는 지도가 없다. 시작한 뒤에 0/9와 잠긴 보스를 본다.
     await go("미션");
-    expect(await trackCount("Terminal")).toBe("0/7");
+    expect(await trackCount("Terminal")).toBe("0/9");
     await expect($(BOSS)).not.toExist();
     await $("a=이어하기").click();
     for (const [i, commands] of STAGES.entries()) {
@@ -109,7 +119,7 @@ describe("보스 HOODINAL", () => {
     await expect($("p=CLEAR")).toBeDisplayed();
     await shot("boss-clear");
     await expect($("h1")).toHaveElementProperty("textContent", "미션");
-    expect(await trackCount("Terminal")).toBe("7/7");
+    expect(await trackCount("Terminal")).toBe("9/9");
     expect(await $$(`${BOSS} svg text`).length).toBeGreaterThan(0);
     await browser.pause(500); // 도장이 찍힌 뒤의 지도를 남긴다.
     await shot("nav-merged-map");

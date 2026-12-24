@@ -1,0 +1,94 @@
+title: 두드려도 되는 문
+order: 0
+minutes: 6
+briefing: |
+  스캔부터 하면 범죄자다. roe.txt(점검 의뢰서)를 읽어라.
+  제외된 주소는 ~/exclude.txt, assets.txt에서 **점검해도 되는 주소**만 순서대로 ~/targets.txt,
+  문제가 생기면 연락할 주소는 ~/contact.txt에 적는다.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+  - path: /home/rookie/roe.txt
+    content: |
+      HoodMan 연구실 점검 의뢰서 (승인본)
+      의뢰인: 연구실 관리자 hana
+      점검 기간: 2026-12-14 10:00 ~ 18:00
+      점검 대상: 10.10.0.0/24
+      점검 제외: 10.10.0.30 (운영 중인 주문 DB. 어떤 접속도 금지)
+      금지: 서비스 중단을 일으키는 시험, 대상 밖 주소 접속
+      문제가 생기면 즉시 멈추고 연락: hana@hood.lab
+  - path: /home/rookie/assets.txt
+    content: |
+      10.10.0.1
+      10.10.0.12
+      10.10.0.20
+      10.10.0.30
+      10.10.1.7
+      10.10.0.40
+      203.0.113.80
+net:
+  iface: { name: eth0, addr: 10.10.0.5/24 }
+  hosts:
+    - { name: gateway, addr: 10.10.0.1, ports: [{ port: 80, service: http }] }
+    - { name: files, addr: 10.10.0.12, ports: [{ port: 22, service: ssh }] }
+    - { name: web, addr: 10.10.0.20, ports: [{ port: 80, service: http }] }
+    - { name: db, addr: 10.10.0.30, ports: [{ port: 3306, service: mysql }] }
+    - { name: printer, addr: 10.10.0.40, ports: [{ port: 631, service: ipp }] }
+goals:
+  - id: exclude
+    text: "의뢰서에서 제외한 주소를 ~/exclude.txt에 적기"
+    check: { type: file_text, path: /home/rookie/exclude.txt, equals: "10.10.0.30" }
+    hint:
+      direction: "의뢰서를 끝까지 읽어라. 대상 범위 안에 있어도 빠지는 곳이 있다."
+      command: "`cat roe.txt` 또는 `grep 제외 roe.txt`"
+      answer: ["cat roe.txt", "echo 10.10.0.30 > exclude.txt"]
+  - id: targets
+    text: "assets.txt 중 점검해도 되는 주소만 ~/targets.txt에 저장하기"
+    check:
+      type: file_text
+      path: /home/rookie/targets.txt
+      equals: |
+        10.10.0.1
+        10.10.0.12
+        10.10.0.20
+        10.10.0.40
+    hint:
+      direction: "`/24`는 앞 세 칸이 같은 주소들이다. 그 안의 것만 고르고, 제외 주소는 다시 빼라."
+      command: "`grep '^10\\.10\\.0\\.' assets.txt | grep -v '\\.30$'`"
+      answer: ["grep '^10\\.10\\.0\\.' assets.txt | grep -v '\\.30$' > targets.txt"]
+  - id: contact
+    text: "문제가 생기면 연락할 주소를 ~/contact.txt에 적기"
+    check: { type: file_text, path: /home/rookie/contact.txt, equals: "hana@hood.lab" }
+    hint:
+      direction: "의뢰서 마지막 줄이다."
+      command: "`grep 연락 roe.txt`"
+      answer: ["cat roe.txt", "echo hana@hood.lab > contact.txt"]
+mistakes:
+  - { command: nmap, line: "허락서를 읽기도 전에 스캔부터? 그 손가락부터 묶어라." }
+  - { command: ping, line: "어디를 두드려도 되는지부터 확인해라. `cat roe.txt`." }
+nudge: "의뢰서 일곱 줄이 그리 긴가? 읽어라."
+success:
+  line: "…두드려도 되는 문과 아닌 문을 가를 줄 아는군. 그게 해커와 도둑의 경계다."
+  assisted: "범위를 대신 골라 줬다. 다음부터 대상 목록은 네 책임이다."
+  explain:
+    - "점검은 **허락받은 대상, 기간, 방법** 안에서만 한다. 그 약속을 적은 것이 의뢰서다."
+    - "대역 안이라도 제외 목록에 있으면 건드리지 않고, 대역 밖 주소는 처음부터 대상이 아니다."
+    - "애매하면 멈추고 의뢰인에게 묻는다. 허락 없는 스캔과 접속은 불법이 될 수 있다."
+cards:
+  - id: net-scope
+    title: "점검 범위"
+    command: "roe.txt"
+    figure:
+      - { text: "10.10.0.0/24", label: "대상" }
+      - { text: "10.10.0.30", label: "제외", accent: true }
+      - { text: "10:00 ~ 18:00", label: "기간" }
+      - { text: "hana@hood.lab", label: "멈추고 연락" }
+    body: |
+      **원리** 같은 스캔이라도 허락서 안이면 점검, 밖이면 침입이다.
+      **탐지** 의뢰받지 않은 주소의 접속 시도. **방어** 방어자는 점검 범위와 시간을 기록해 진짜 공격과 구별한다.
+    more: net-scope

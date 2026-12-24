@@ -7,7 +7,7 @@ use tauri::State;
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Seeded {
-    /// 터미널 챕터의 마지막 일반 스테이지(STAGE 07).
+    /// 터미널 챕터의 마지막 일반 스테이지.
     stage_id: String,
     boss_id: String,
     /// `play`일 때만: 입력하면 마지막 스테이지가 클리어되는 한 줄.
@@ -86,14 +86,14 @@ mod tests {
             core_content::bundled_fail_lines().unwrap(),
         );
         let seeded = seed(&app, &missions, true).unwrap();
-        assert_eq!(app.store().completions().unwrap().len(), 6);
+        assert_eq!(app.store().completions().unwrap().len(), 8);
 
         let started = start(&app, &missions, &seeded.stage_id).unwrap();
         assert!(started.resumed);
         let line = seeded.last_line.unwrap();
         let reply = input(&app, &missions, &started.session, &line).unwrap();
         assert!(reply.result.is_some_and(|r| !r.assisted));
-        assert_eq!(app.store().completions().unwrap().len(), 7);
+        assert_eq!(app.store().completions().unwrap().len(), 9);
         drop(app);
         std::fs::remove_dir_all(dir).unwrap();
     }

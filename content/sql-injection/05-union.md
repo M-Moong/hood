@@ -12,7 +12,8 @@ minutes: 6
 
 ```bash
 $ curl "hood.lab/search?q=' UNION SELECT 1, 2, 3 --"
-SQL 오류: UNION 앞뒤의 열 개수가 달라요. (앞 2개, 뒤 3개)
+SQL error: SELECTs to the left and right of UNION do not have the same number of result columns
+  → UNION 앞뒤의 열 개수가 달라요. (앞 2개, 뒤 3개)
 $ curl "hood.lab/search?q=' UNION SELECT 1, 2 --"
 1 | 2
 ```

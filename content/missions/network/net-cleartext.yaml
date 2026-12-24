@@ -1,0 +1,82 @@
+title: 훤히 보이는 편지
+order: 8
+minutes: 8
+briefing: |
+  점검 중에 떠 둔 패킷 덤프 capture.txt다. 암호화 안 한 통신은 엿듣는 놈에게 다 읽힌다.
+  FTP 비밀번호는 ~/ftp.txt, 웹 관리 화면의 `아이디:비밀번호`는 ~/web.txt,
+  내용을 읽을 수 **없는** 접속의 서버 포트 번호는 ~/safe.txt에 적어라.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+  - path: /home/rookie/capture.txt
+    content: |
+      # 점검 중 저장한 패킷 덤프 (실습용으로 간단히 줄인 것)
+      09:14:02.101 IP 10.10.0.41.50522 > 10.10.0.12.21: FTP: USER minji
+      09:14:02.350 IP 10.10.0.12.21 > 10.10.0.41.50522: FTP: 331 Please specify the password.
+      09:14:03.008 IP 10.10.0.41.50522 > 10.10.0.12.21: FTP: PASS latte-2468
+      09:14:03.214 IP 10.10.0.12.21 > 10.10.0.41.50522: FTP: 230 Login successful.
+      09:15:40.512 IP 10.10.0.44.40110 > 10.10.0.20.80: HTTP: GET /admin HTTP/1.1
+          Host: web
+          Authorization: Basic aG9vZF9vd25lcjpWYXVsdCE5MQ==
+      09:15:40.530 IP 10.10.0.20.80 > 10.10.0.44.40110: HTTP: HTTP/1.1 200 OK
+      09:16:11.874 IP 10.10.0.41.50600 > 10.10.0.30.22: SSH: 암호화된 데이터 (읽을 수 없음)
+      09:16:11.902 IP 10.10.0.30.22 > 10.10.0.41.50600: SSH: 암호화된 데이터 (읽을 수 없음)
+net:
+  iface: { name: eth0, addr: 10.10.0.5/24 }
+  hosts:
+    - { name: files, addr: 10.10.0.12, ports: [{ port: 21, service: ftp }] }
+    - { name: web, addr: 10.10.0.20, ports: [{ port: 80, service: http }] }
+    - { name: db, addr: 10.10.0.30, ports: [{ port: 22, service: ssh }] }
+goals:
+  - id: ftp
+    text: "FTP로 보낸 비밀번호를 ~/ftp.txt에 적기"
+    check: { type: file_text, path: /home/rookie/ftp.txt, equals: "latte-2468" }
+    hint:
+      direction: "FTP는 `USER`, `PASS` 뒤에 글자를 그대로 보낸다."
+      command: "`grep PASS capture.txt`"
+      answer: ["grep PASS capture.txt", "echo latte-2468 > ftp.txt"]
+  - id: web
+    text: "Basic 인증 값을 풀어 `아이디:비밀번호`를 ~/web.txt에 저장하기"
+    check: { type: file_text, path: /home/rookie/web.txt, equals: "hood_owner:Vault!91" }
+    hint:
+      direction: "`Authorization: Basic` 뒤의 글자는 암호가 아니라 **base64**로 모양만 바꾼 것이다. 누구나 되돌린다."
+      command: "`echo 값 | base64 -d > 파일`"
+      answer: ["grep Basic capture.txt", "echo aG9vZF9vd25lcjpWYXVsdCE5MQ== | base64 -d > web.txt"]
+  - id: safe
+    text: "내용이 암호화돼 읽을 수 없는 접속의 서버 포트 번호를 ~/safe.txt에 적기"
+    check: { type: file_text, path: /home/rookie/safe.txt, equals: "22" }
+    hint:
+      direction: "`주소.포트`의 마지막 점 뒤가 포트 번호다. 내 쪽의 큰 번호 말고 **서버 쪽**이다."
+      command: "`grep SSH capture.txt`"
+      answer: ["grep SSH capture.txt", "echo 22 > safe.txt"]
+mistakes:
+  - {
+      command: base64,
+      arg: capture.txt,
+      line: "파일을 통째로 풀 셈이냐? `Basic` 뒤의 값만 넘겨라.",
+    }
+nudge: "편지가 봉투 없이 돌아다니는데 못 읽나?"
+success:
+  line: "…남의 편지를 읽는 게 이렇게 쉽다. 그래서 봉투를 씌우는 거다."
+  assisted: "base64까지 풀어 줬다. 모양만 바꾼 것은 **잠금이 아니다**."
+  explain:
+    - "FTP·HTTP·Telnet은 글자를 그대로 보낸다. 길목에서 패킷을 뜨면 비밀번호가 보인다."
+    - "Basic 인증의 base64는 암호화가 아니라 누구나 되돌리는 표기법이다."
+    - "SSH·HTTPS는 내용을 암호화해서, 같은 자리에서 떠도 읽을 수 없다."
+cards:
+  - id: net-cleartext
+    title: "평문 통신"
+    command: "base64 -d"
+    figure:
+      - { text: "Authorization:", label: "인증 헤더" }
+      - { text: "Basic", label: "방식" }
+      - { text: "aG9vZF9vd25l…", label: "base64, 누구나 풀림", accent: true }
+    body: |
+      **원리** 암호화 안 된 통신은 길목의 누구나 읽는다. **탐지** 평소에 없던 패킷 캡처 도구.
+      **방어** FTP·Telnet·HTTP 대신 SFTP·SSH·HTTPS. 남의 통신을 엿듣는 것은 불법이다.
+    more: net-cleartext

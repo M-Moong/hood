@@ -15,6 +15,34 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlError(pub String);
 
+/// 진짜 SQLite의 영어 원문과 우리말 안내가 함께 있는 오류의 구분 글자.
+const NOTE: &str = "\n  → ";
+
+impl SqlError {
+    pub(crate) fn real(english: impl std::fmt::Display, korean: impl std::fmt::Display) -> Self {
+        Self(format!("{english}{NOTE}{korean}"))
+    }
+
+    /// `sqlite3`가 영어 원문 앞에 붙이는 말.
+    pub(crate) fn stage(&self) -> &'static str {
+        if self.0.contains(NOTE) {
+            "in prepare, "
+        } else {
+            ""
+        }
+    }
+
+    /// 웹 서버 응답의 오류 줄.
+    pub(crate) fn page(&self) -> String {
+        let head = if self.0.contains(NOTE) {
+            "SQL error"
+        } else {
+            "SQL 오류"
+        };
+        format!("{head}: {}\n", self.0)
+    }
+}
+
 fn fail<T>(msg: impl Into<String>) -> Result<T, SqlError> {
     Err(SqlError(msg.into()))
 }
@@ -106,7 +134,20 @@ pub(crate) fn lex(sql: &str) -> Result<Vec<Tok>, SqlError> {
                 loop {
                     match it.next() {
                         None => {
-                            return fail("문법 오류: 문자열의 따옴표(')가 닫히지 않았어요.");
+                            // SQLite는 앞에서 닫힌 글자 바로 뒤의 낱말을 먼저 탓한다(`'it's'`의 `s`).
+                            let english = match out.as_slice() {
+                                [.., Tok::Str(_), Tok::Ident(word)]
+                                    if !["and", "or", "union", "like"]
+                                        .contains(&word.to_ascii_lowercase().as_str()) =>
+                                {
+                                    format!("near \"{word}\": syntax error")
+                                }
+                                _ => format!("unrecognized token: \"'{}\"", s.replace('\'', "''")),
+                            };
+                            return Err(SqlError::real(
+                                english,
+                                "문법 오류: 문자열의 따옴표(')가 닫히지 않았어요.",
+                            ));
                         }
                         Some('\'') if it.peek() == Some(&'\'') => {
                             it.next();
@@ -437,10 +478,13 @@ impl Select {
                 continue;
             };
             if rows.columns.len() != next.columns.len() {
-                return fail(format!(
-                    "UNION 앞뒤의 열 개수가 달라요. (앞 {}개, 뒤 {}개)",
-                    rows.columns.len(),
-                    next.columns.len()
+                return Err(SqlError::real(
+                    "SELECTs to the left and right of UNION do not have the same number of result columns",
+                    format!(
+                        "UNION 앞뒤의 열 개수가 달라요. (앞 {}개, 뒤 {}개)",
+                        rows.columns.len(),
+                        next.columns.len()
+                    ),
                 ));
             }
             rows.truncated |= next.truncated;
@@ -488,17 +532,20 @@ impl Part {
         let table = match &self.table {
             None => &none,
             Some(name) if *name == catalog.name => &catalog,
-            Some(name) => tables
-                .iter()
-                .find(|t| t.name == *name)
-                .ok_or_else(|| SqlError(format!("`{name}` 표가 없어요.")))?,
+            Some(name) => tables.iter().find(|t| t.name == *name).ok_or_else(|| {
+                SqlError::real(
+                    format!("no such table: {name}"),
+                    format!("`{name}` 표가 없어요."),
+                )
+            })?,
         };
         let col = |name: &str| {
-            table
-                .columns
-                .iter()
-                .position(|c| c == name)
-                .ok_or_else(|| SqlError(format!("`{name}` 열이 없어요.")))
+            table.columns.iter().position(|c| c == name).ok_or_else(|| {
+                SqlError::real(
+                    format!("no such column: {name}"),
+                    format!("`{name}` 열이 없어요."),
+                )
+            })
         };
         let picked: Vec<Operand> = if self.columns.is_empty() {
             let shown = match &self.table {

@@ -487,15 +487,15 @@
     },
     "sqlite3 파일 .tables": {
       "command": "sqlite3 shop.db .tables",
-      "output": "menu  staff\n"
+      "output": "menu   staff\n"
     },
     "sqlite3 파일 \"SELECT …\"": {
       "command": "sqlite3 shop.db \"SELECT name FROM menu\"",
-      "output": "name\nlatte\nmocha\nespresso\n"
+      "output": "latte\nmocha\nespresso\n"
     },
     "sqlite3 -column 파일 …": {
       "command": "sqlite3 -column shop.db \"SELECT * FROM menu\"",
-      "output": "name      price\n--------  -----\nlatte     5000 \nmocha     5500 \nespresso  3500 \n"
+      "output": "latte     5000 \nmocha     5500 \nespresso  3500 \n"
     },
     "ip addr [-br]": {
       "command": "ip -br addr",

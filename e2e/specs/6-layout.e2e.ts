@@ -73,11 +73,15 @@ describe("반응형·한글 폭·화면 검수", () => {
       const tops = await browser.execute(() =>
         [...document.querySelectorAll<HTMLElement>("section[aria-label]")]
           .filter((c) => c.querySelector("progress"))
-          .map((c) => ({
-            row: Math.round(c.getBoundingClientRect().top),
-            bar: c.querySelector("progress")!.getBoundingClientRect().top,
-            stage: c.querySelector("ol li")!.getBoundingClientRect().top,
-          })),
+          .map((c) => {
+            // 긴 목록은 현재 스테이지로 스크롤된 채 열린다. 시작 높이는 맨 위에서 잰다.
+            c.querySelector("ol")!.scrollTop = 0;
+            return {
+              row: Math.round(c.getBoundingClientRect().top),
+              bar: c.querySelector("progress")!.getBoundingClientRect().top,
+              stage: c.querySelector("ol li")!.getBoundingClientRect().top,
+            };
+          }),
       );
       const row = tops.filter((t) => t.row === tops[0]!.row);
       expect(row.length).toBeGreaterThanOrEqual(2);
@@ -128,7 +132,7 @@ describe("반응형·한글 폭·화면 검수", () => {
         expect(c.gap).toBeGreaterThan(0);
         expect(c.gap - (tallest - c.desc)).toBeLessThan(16);
       }
-      // 800 높이는 최소 카드 높이(스테이지 7줄+보스)가 본문보다 커서 본문이 스크롤한다. 바닥 정렬은 여유가 있는 창에서만 본다.
+      // 바닥 정렬은 여유가 큰 창에서 본다.
       if (h >= 1000) {
         for (const c of m) {
           expect(c.card).toBeCloseTo(c.body, 0);
@@ -140,9 +144,10 @@ describe("반응형·한글 폭·화면 검수", () => {
     }
   });
 
-  it("어떤 배율·창 크기에서도 스테이지 목록이 잘리지 않고 보스가 목록과 겹치지 않는다", async () => {
+  it("어떤 배율·창 크기에서도 모든 스테이지에 스크롤로 닿고 보스가 목록과 겹치지 않는다", async () => {
     for (const [w, h] of [
       [900, 700],
+      [1100, 628],
       [1280, 800],
       [1920, 1080],
     ] as const) {
@@ -154,22 +159,63 @@ describe("반응형·한글 폭·화면 검수", () => {
         const bad = await browser.execute(() =>
           [...document.querySelectorAll<HTMLElement>("section[aria-label]")]
             .filter((c) => c.querySelector("progress"))
-            .filter((c) => {
+            .flatMap((c) => {
               const ol = c.querySelector("ol")!;
               const card = c.getBoundingClientRect();
-              const last = ol.lastElementChild!.getBoundingClientRect();
+              const view = ol.getBoundingClientRect();
               const boss = ol.nextElementSibling!.getBoundingClientRect();
-              return (
-                ol.scrollHeight > ol.clientHeight + 1 ||
-                boss.top < last.bottom - 1 ||
-                boss.bottom > card.bottom + 1
-              );
-            })
-            .map((c) => c.getAttribute("aria-label")),
+              const problems: string[] = [];
+              if (boss.height <= 0 || boss.bottom > card.bottom + 1)
+                problems.push("보스가 카드 밖");
+              if (boss.top < view.bottom - 1) problems.push("보스가 목록과 겹침");
+              if (ol.scrollHeight > ol.clientHeight + 1) {
+                if (getComputedStyle(ol).overflowY !== "auto") problems.push("스크롤 불가");
+                // 넘치면 막대가 보여야 아래에 더 있다는 걸 안다(macOS 기본 막대는 숨는다).
+                if (ol.offsetWidth - ol.clientWidth < 4) problems.push("스크롤 막대 없음");
+              }
+              const before = ol.scrollTop;
+              for (const [i, li] of [...ol.querySelectorAll("li")].entries()) {
+                ol.scrollTop = li.offsetTop;
+                const r = li.getBoundingClientRect();
+                if (r.top < view.top - 1 || r.bottom > view.bottom + 1)
+                  problems.push(`STAGE ${i + 1}에 닿지 않음`);
+              }
+              ol.scrollTop = before;
+              return problems.map((p) => `${c.getAttribute("aria-label")}: ${p}`);
+            }),
         );
         expect(bad).toEqual([]);
       }
       await zoom("0");
+    }
+  });
+
+  it("100% 배율에서는 최소 창에서도 본문을 스크롤하지 않고 보스 문이 보인다", async () => {
+    for (const [w, h, name] of [
+      [1100, 628, "boss-visible-1100x600"],
+      [1280, 828, "boss-visible-1280x800"],
+      [1920, 1108, "boss-visible-1920x1080"],
+    ] as const) {
+      await resize(w, h);
+      await go("설정");
+      await go("미션");
+      const cards = await browser.execute(() =>
+        [...document.querySelectorAll<HTMLElement>("section[aria-label]")]
+          .filter((c) => c.querySelector("progress"))
+          .map((c) => {
+            const ol = c.querySelector("ol")!;
+            const boss = ol.nextElementSibling!.getBoundingClientRect();
+            return {
+              name: c.getAttribute("aria-label"),
+              below: Math.max(0, Math.ceil(boss.bottom - innerHeight)),
+              rows: Math.floor(ol.clientHeight / ol.querySelector("li")!.offsetHeight),
+            };
+          }),
+      );
+      expect(cards.length).toBeGreaterThanOrEqual(5);
+      expect(cards.filter((c) => c.below > 0 || c.rows < 2)).toEqual([]);
+      await $(".zoom-toast").waitForExist({ reverse: true, timeout: 3000 });
+      await shot(name);
     }
   });
 

@@ -20,7 +20,7 @@ pub(crate) const HELP: &str = "
   sqlite3 파일 .tables        표 이름 보기 (.schema는 열 이름까지)
   sqlite3 파일 \"SQL 문장\"   묻기 (예: sqlite3 shop.db \"SELECT * FROM menu\")
   SQL 문장 전체를 큰따옴표로 감싸세요. 그 안의 글자 값은 작은따옴표로 적어요.
-  읽기(SELECT)만 돼요. 첫 줄은 열 이름이고 칸은 |로 나뉘어요.
+  읽기(SELECT)만 돼요. 칸은 |로 나뉘어요. 열 이름도 보려면 -header를 붙여요.
   ORDER BY, LIMIT, GROUP BY, COUNT(*)도 되고, -column 을 붙이면 표처럼 줄을 맞춰요.
 ";
 
@@ -29,10 +29,10 @@ impl Session {
         let Some(db) = &self.sqlite else {
             return CmdOut::default();
         };
-        // 첫 줄의 열 이름은 늘 보여 준다(-header는 받기만 한다). 빼려면 -noheader.
+        // 진짜 sqlite3처럼 열 이름은 -header를 붙여야 나온다(-column에서도).
         let (opts, rest): (Vec<&String>, Vec<&String>) =
             args.iter().partition(|a| a.starts_with('-'));
-        let (mut header, mut columns) = (true, false);
+        let (mut header, mut columns) = (false, false);
         for opt in opts {
             match opt.trim_start_matches('-') {
                 "header" => header = true,
@@ -62,7 +62,11 @@ impl Session {
             );
         }
         if query == ".tables" {
-            let names: Vec<&str> = db.tables.iter().map(|t| t.name.as_str()).collect();
+            // 진짜 sqlite3처럼 이름순으로, 가장 긴 이름의 폭에 맞춘다.
+            let mut names: Vec<&str> = db.tables.iter().map(|t| t.name.as_str()).collect();
+            names.sort_unstable();
+            let width = names.iter().map(|n| n.len()).max().unwrap_or(0);
+            let names: Vec<String> = names.iter().map(|n| format!("{n:<width$}")).collect();
             return CmdOut::ok(format!("{}\n", names.join("  ")));
         }
         if let Some(only) = query
@@ -100,7 +104,7 @@ impl Session {
             Err(_) => Query::parse(query).and_then(|q| q.run(&db.tables)),
         };
         match found {
-            Err(e) => CmdOut::fail(format!("Error: {}\n", e.0), 1),
+            Err(e) => CmdOut::fail(format!("Error: {}{}\n", e.stage(), e.0), 1),
             // 진짜 sqlite3는 아무것도 내지 않는다. 안내는 파이프에 섞이지 않게 화면으로만 보낸다.
             Ok(found) if found.rows.is_empty() => CmdOut {
                 err: "(맞는 줄이 없어요)\n".into(),
@@ -128,8 +132,8 @@ fn column_mode(found: &Rows, header: bool) -> String {
         .enumerate()
         .map(|(i, name)| {
             let values = found.rows.iter().map(|r| r[i].chars().count()).max();
-            let head = if header { name.chars().count() } else { 0 };
-            head.max(values.unwrap_or(0))
+            // 열 이름을 숨겨도 진짜 sqlite3는 그 길이를 폭에 넣는다.
+            name.chars().count().max(values.unwrap_or(0))
         })
         .collect();
     let mut out = String::new();
@@ -188,8 +192,9 @@ mod tests {
                 r#"sqlite3 -noheader shop.db "SELECT name FROM menu""#,
                 "latte\n",
             ),
+            (r#"sqlite3 shop.db "SELECT * FROM menu""#, "latte|5000\n"),
             (
-                r#"sqlite3 shop.db "SELECT * FROM menu""#,
+                r#"sqlite3 -header shop.db "SELECT * FROM menu""#,
                 "name|price\nlatte|5000\n",
             ),
             (

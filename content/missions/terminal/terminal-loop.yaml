@@ -1,0 +1,182 @@
+title: 열쇠 서른 개
+order: 9
+minutes: 10
+briefing: |
+  keys/에 열쇠 파일이 서른 개다. 먼저 `for`로 모두 `keyNN.txt.bak` 사본을 떠라. 하나씩 치면 해가 뜬다.
+  진짜는 `sha256sum` 값이 lock.txt와 같은 하나다. 그 **내용**을 ~/real.txt에 저장해라.
+  trash.list에 적힌 가짜들은 `xargs`로 지워라.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+  - { path: /home/rookie/keys, dir: true }
+  - path: /home/rookie/keys/key01.txt
+    content: |
+      HOOD-D54F-8176
+  - path: /home/rookie/keys/key02.txt
+    content: |
+      HOOD-98C6-4729
+  - path: /home/rookie/keys/key03.txt
+    content: |
+      HOOD-1855-D8C2
+  - path: /home/rookie/keys/key04.txt
+    content: |
+      HOOD-3610-E435
+  - path: /home/rookie/keys/key05.txt
+    content: |
+      HOOD-DD51-B21D
+  - path: /home/rookie/keys/key06.txt
+    content: |
+      HOOD-2DD5-2DF4
+  - path: /home/rookie/keys/key07.txt
+    content: |
+      HOOD-C7AD-B3C0
+  - path: /home/rookie/keys/key08.txt
+    content: |
+      HOOD-7138-5D7B
+  - path: /home/rookie/keys/key09.txt
+    content: |
+      HOOD-A4F3-A321
+  - path: /home/rookie/keys/key10.txt
+    content: |
+      HOOD-5019-B7EA
+  - path: /home/rookie/keys/key11.txt
+    content: |
+      HOOD-0F19-6E9B
+  - path: /home/rookie/keys/key12.txt
+    content: |
+      HOOD-7B54-F63F
+  - path: /home/rookie/keys/key13.txt
+    content: |
+      HOOD-F965-CC08
+  - path: /home/rookie/keys/key14.txt
+    content: |
+      HOOD-C58A-E01B
+  - path: /home/rookie/keys/key15.txt
+    content: |
+      HOOD-09E9-ACA1
+  - path: /home/rookie/keys/key16.txt
+    content: |
+      HOOD-5FCD-EDC5
+  - path: /home/rookie/keys/key17.txt
+    content: |
+      HOOD-D1AD-DBDA
+  - path: /home/rookie/keys/key18.txt
+    content: |
+      HOOD-6C03-D095
+  - path: /home/rookie/keys/key19.txt
+    content: |
+      HOOD-3A05-C539
+  - path: /home/rookie/keys/key20.txt
+    content: |
+      HOOD-430C-829E
+  - path: /home/rookie/keys/key21.txt
+    content: |
+      HOOD-AB57-60A3
+  - path: /home/rookie/keys/key22.txt
+    content: |
+      HOOD-FB61-83BC
+  - path: /home/rookie/keys/key23.txt
+    content: |
+      HOOD-A094-BE59
+  - path: /home/rookie/keys/key24.txt
+    content: |
+      HOOD-8C53-6420
+  - path: /home/rookie/keys/key25.txt
+    content: |
+      HOOD-5E70-D52B
+  - path: /home/rookie/keys/key26.txt
+    content: |
+      HOOD-6319-7D4B
+  - path: /home/rookie/keys/key27.txt
+    content: |
+      HOOD-B09B-70BD
+  - path: /home/rookie/keys/key28.txt
+    content: |
+      HOOD-0A95-FA96
+  - path: /home/rookie/keys/key29.txt
+    content: |
+      HOOD-5E47-8C9B
+  - path: /home/rookie/keys/key30.txt
+    content: |
+      HOOD-FDA1-299A
+  - path: /home/rookie/lock.txt
+    content: |
+      2861cd5f93d3618e4e663b0639d485b48f4940d6f33e5da32c99ad38582d7a05
+  - path: /home/rookie/trash.list
+    content: |
+      keys/key03.txt
+      keys/key11.txt
+      keys/key14.txt
+      keys/key25.txt
+      keys/key28.txt
+      keys/key29.txt
+goals:
+  - id: backup
+    text: "keys/의 열쇠 파일 서른 개 모두 이름.bak 사본 만들기"
+    check:
+      type: all
+      checks:
+        - { type: file_text, path: /home/rookie/keys/key01.txt.bak, equals: "HOOD-D54F-8176" }
+        - { type: file_text, path: /home/rookie/keys/key08.txt.bak, equals: "HOOD-7138-5D7B" }
+        - { type: file_text, path: /home/rookie/keys/key17.txt.bak, equals: "HOOD-D1AD-DBDA" }
+        - { type: file_text, path: /home/rookie/keys/key22.txt.bak, equals: "HOOD-FB61-83BC" }
+        - { type: file_text, path: /home/rookie/keys/key30.txt.bak, equals: "HOOD-FDA1-299A" }
+    hint:
+      direction: "같은 일을 파일마다 되풀이하는 말이 있다. `for 이름 in 목록; do 할 일; done`."
+      command: "`for f in keys/*.txt; do cp $f $f.bak; done`. `$f`가 파일 하나씩 바뀐다."
+      answer: ["for f in keys/*.txt; do cp $f $f.bak; done"]
+  - id: real
+    text: "lock.txt의 해시와 같은 열쇠 파일의 내용을 ~/real.txt에 저장하기"
+    check: { type: file_text, path: /home/rookie/real.txt, equals: "HOOD-D1AD-DBDA" }
+    hint:
+      direction: "`sha256sum`은 파일 여러 개를 한 번에 받는다. 찾을 값은 `$(cat lock.txt)`로 명령 안에 끼워 넣어라."
+      command: '`sha256sum keys/*.txt | grep "$(cat lock.txt)"`로 이름을 알아낸 뒤 `cat`으로 저장한다.'
+      answer:
+        - 'sha256sum keys/*.txt | grep "$(cat lock.txt)"'
+        - "cat keys/key17.txt > ~/real.txt"
+  - id: clean
+    text: "trash.list에 적힌 파일만 지우기"
+    check:
+      type: all
+      checks:
+        - { type: file_exists, path: /home/rookie/keys/key01.txt }
+        - { type: file_exists, path: /home/rookie/keys/key17.txt }
+        - { type: missing, path: /home/rookie/keys/key03.txt }
+        - { type: missing, path: /home/rookie/keys/key11.txt }
+        - { type: missing, path: /home/rookie/keys/key14.txt }
+        - { type: missing, path: /home/rookie/keys/key25.txt }
+        - { type: missing, path: /home/rookie/keys/key28.txt }
+        - { type: missing, path: /home/rookie/keys/key29.txt }
+    hint:
+      direction: "파일에 적힌 이름들을 다른 명령의 **인자**로 넘기는 도구가 `xargs`다."
+      command: "`cat trash.list | xargs rm`"
+      answer: ["cat trash.list | xargs rm"]
+mistakes:
+  - { command: rm, arg: keys/*, line: "진짜까지 쓸어 버릴 셈이냐? trash.list에 적힌 것만이다." }
+  - { command: trash.list, line: "목록 파일은 명령이 아니다. `cat trash.list | xargs rm`." }
+nudge: "서른 개를 손으로 열 생각인가? 후훗, 말리진 않겠다."
+success:
+  line: "…서른 번 칠 일을 세 줄로 끝냈군. 이제 손이 아니라 머리를 쓰는구나."
+  assisted: "반복문을 대신 써 줬다. `for … do … done`, 모양부터 외워라."
+  explain:
+    - "`for f in keys/*.txt; do … $f …; done`은 목록의 파일마다 같은 일을 한 번씩 한다."
+    - "`$(명령)`은 그 명령의 출력을 자리에 끼워 넣고, `xargs`는 입력 줄을 다음 명령의 인자로 바꾼다."
+    - "공격자도 반복으로 수백 번을 시도한다. 짧은 시간에 같은 동작이 몰리면 경보를 걸어야 한다."
+cards:
+  - id: terminal-loop
+    title: "반복과 $( )"
+    command: "for f in *; do … ; done"
+    figure:
+      - { text: "for f in keys/*.txt", label: "파일마다" }
+      - { text: "do", label: "시작" }
+      - { text: "cp $f $f.bak", label: "할 일", accent: true }
+      - { text: "done", label: "끝" }
+    body: |
+      **원리** 반복문 한 줄이면 수백 번의 시도도 순식간이다. 스캔·대입 공격이 이렇게 돈다.
+      **탐지** 짧은 시간에 몰리는 같은 요청. **방어** 시도 횟수 제한과 지연, 잠금.
+    more: shell-loops

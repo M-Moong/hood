@@ -134,7 +134,7 @@ success:
   explain:
     - "`cut -d' ' -f1`은 빈칸으로 나눈 첫째 칸, 곧 IP만 남겼다."
     - "`uniq`는 이어진 같은 줄만 합치므로 `sort`가 먼저 와야 했다."
-    - "`uniq -c`가 센 횟수를 `sort -rn`이 큰 것부터 세웠다."
+    - "`uniq -c`가 센 횟수를 `sort -rn`이 큰 것부터 세웠다. **많이 온 것**과 **수상한 것**은 다르니 무엇을 했는지 더 봐야 한다."
 cards:
   - id: log-rank-pipe
     title: "sort · uniq · cut"

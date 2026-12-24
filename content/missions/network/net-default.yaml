@@ -1,0 +1,90 @@
+title: 출고 때 그대로
+order: 9
+minutes: 8
+briefing: |
+  허락받은 카메라 두 대(cam1, cam2)를 점검한다. manual.txt에 출고 때 계정이 적혀 있다.
+  관리 포트 번호는 ~/port.txt, 기본 계정이 통하는 카메라가 알려 주는 serial 값은 ~/serial.txt,
+  비밀번호를 바꿔 **안 뚫리는** 카메라의 주소는 ~/safe.txt에 적어라.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+  - path: /home/rookie/manual.txt
+    content: |
+      HoodCam 2.1 설치 설명서 (발췌)
+      - 관리 접속은 전용 포트로 합니다. 접속하면 안내 문구가 나옵니다.
+      - 로그인: LOGIN <아이디> <비밀번호> 한 줄을 보냅니다.
+      - 출고 시 계정: admin / hoodcam
+      - 설치 직후 반드시 비밀번호를 바꾸세요.
+net:
+  iface: { name: eth0, addr: 10.10.0.5/24 }
+  hosts:
+    - name: cam1
+      addr: 10.10.0.51
+      ports:
+        - port: 9000
+          service: hoodcam-admin
+          version: "HoodCam 2.1"
+          banner: "HoodCam 2.1 admin. send: LOGIN <id> <password>\n"
+          talk:
+            - { on: LOGIN admin hoodcam, reply: "OK welcome admin\nserial HC-5120-77\n" }
+    - name: cam2
+      addr: 10.10.0.52
+      ports:
+        - port: 9000
+          service: hoodcam-admin
+          version: "HoodCam 2.1"
+          banner: "HoodCam 2.1 admin. send: LOGIN <id> <password>\n"
+          talk:
+            - { on: LOGIN admin hoodcam, reply: "FAIL wrong password\n" }
+goals:
+  - id: port
+    text: "cam1의 관리 포트 번호를 ~/port.txt에 적기"
+    check: { type: file_text, path: /home/rookie/port.txt, equals: "9000" }
+    hint:
+      direction: "설명서에 번호가 없다. 열린 문을 전부 훑어라."
+      command: "`nmap -p- cam1`"
+      answer: ["nmap -p- cam1", "echo 9000 > port.txt"]
+  - id: serial
+    text: "기본 계정으로 cam1에 로그인해 serial 값을 ~/serial.txt에 적기"
+    check: { type: file_text, path: /home/rookie/serial.txt, equals: "HC-5120-77" }
+    hint:
+      direction: "설명서의 로그인 한 줄을 `echo`로 만들어 `nc`에 흘려보내라."
+      command: "`echo 'LOGIN 아이디 비밀번호' | nc -w 3 cam1 포트`"
+      answer: ["echo 'LOGIN admin hoodcam' | nc -w 3 cam1 9000", "echo HC-5120-77 > serial.txt"]
+  - id: safe
+    text: "같은 기본 계정이 통하지 않는 카메라의 주소를 ~/safe.txt에 적기"
+    check: { type: file_text, path: /home/rookie/safe.txt, equals: "10.10.0.52" }
+    hint:
+      direction: "cam2에도 같은 줄을 보내 대답을 비교하고, 주소는 `getent`나 /etc/hosts에서 확인해라."
+      command: "`echo 'LOGIN …' | nc -w 3 cam2 9000`, 그다음 `getent hosts cam2`"
+      answer:
+        - "echo 'LOGIN admin hoodcam' | nc -w 3 cam2 9000"
+        - "getent hosts cam2"
+        - "echo 10.10.0.52 > safe.txt"
+mistakes:
+  - { command: ssh, line: "ssh가 아니다. 이 관리 포트는 `nc`로 한 줄 보내면 대답한다." }
+nudge: "설명서는 장식이 아니다. `cat manual.txt`."
+success:
+  line: "…설명서 한 장으로 남의 눈을 훔쳤군. 비밀번호를 안 바꾼 죄는 크다."
+  assisted: "로그인 줄까지 써 줬다. `echo 말 | nc 호스트 포트`."
+  explain:
+    - "장비는 모두 같은 출고 계정을 갖고 나온다. 설명서를 본 사람이면 누구나 안다."
+    - "cam1은 그대로라서 열렸고, cam2는 비밀번호를 바꿔 같은 줄이 거절됐다."
+    - "설치 직후 비밀번호를 바꾸고, 관리 포트는 꼭 필요한 곳에서만 닿게 해야 한다."
+cards:
+  - id: net-default
+    title: "기본 비밀번호"
+    command: "LOGIN admin hoodcam"
+    figure:
+      - { text: "echo", label: "한 줄 만들기" }
+      - { text: "'LOGIN admin hoodcam'", label: "출고 계정", accent: true }
+      - { text: "| nc cam1 9000", label: "관리 포트로 보내기" }
+    body: |
+      **원리** 출고 때 계정은 공개 정보다. **탐지** 관리 포트의 낯선 접속과 로그인 성공.
+      **방어** 설치 직후 변경, 관리 포트 접근 제한. 내 장비나 허락받은 장비에만 시험한다.
+    more: net-default-password

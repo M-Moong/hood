@@ -43,7 +43,9 @@ goals:
     check:
       type: file_text
       path: /home/rookie/error.txt
-      equals: "SQL 오류: 문법 오류: 문자열의 따옴표(')가 닫히지 않았어요."
+      equals: |
+        SQL error: unrecognized token: "'''"
+          → 문법 오류: 문자열의 따옴표(')가 닫히지 않았어요.
     hint:
       direction: "`q=` 뒤에 `'` 한 글자다. 주소를 작은따옴표로 감싸면 그 글자가 셸에 먹힌다. 큰따옴표로 감싸라."
       command: '`curl "hood.lab/search?q=값" > 파일` 꼴이다. 먼저 `-i`를 붙여 문장이 어떻게 깨졌는지 봐도 좋다.'
@@ -90,4 +92,5 @@ cards:
     body: |
       입력의 `'`가 값을 일찍 닫으면 그 뒤의 글자는 SQL로 읽힌다. 이것이 **SQL 인젝션**이다.
       허락받은 곳에서만 시험한다.
+      **탐지** 로그의 `'`·`UNION`, 500 오류 증가. **방어** 매개변수화 쿼리, 자세한 오류 감추기.
     more: sql-quote

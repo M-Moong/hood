@@ -265,7 +265,7 @@ pub(crate) fn help_of(name: &str) -> Option<&'static str> {
   -c 파일  받은 쿠키 저장   -b 파일  저장한 쿠키 보내기\n  -w '%{http_code}' 상태 코드 출력\n"
         }
         "sqlite3" => {
-            "Usage: sqlite3 [-header | -noheader] [-column] 파일 [.tables | .schema [표] | \"SELECT …\"]\n  -header  열 이름 (이 실습은 늘 첫 줄에 보여 줘요)   -noheader  열 이름 빼기   -column  표처럼 줄 맞춤\nSELECT에는 WHERE, AND, OR, LIKE, IN, IS NULL, ORDER BY, LIMIT, GROUP BY, COUNT SUM AVG MIN MAX, DISTINCT, UNION을 쓸 수 있어요.\n"
+            "Usage: sqlite3 [-header | -noheader] [-column] 파일 [.tables | .schema [표] | \"SELECT …\"]\n  -header  첫 줄에 열 이름 보이기   -noheader  열 이름 빼기(기본)   -column  표처럼 줄 맞춤\nSELECT에는 WHERE, AND, OR, LIKE, IN, IS NULL, ORDER BY, LIMIT, GROUP BY, COUNT SUM AVG MIN MAX, DISTINCT, UNION을 쓸 수 있어요.\n"
         }
         "ip" => "Usage: ip [-br] [-4] addr [show [dev 이름]]   (줄여서 ip a)\n내 컴퓨터의 네트워크 인터페이스와 주소를 보여 줘요. inet 줄의 10.10.0.5/24는 내 주소/대역이에요.\n  -br  한 줄씩 짧게   -4  IPv4만\n주소를 바꾸는 add·del과 route·link는 아직 없어요.\n",
         "ping" => "Usage: ping [-c 횟수] [-W 초] [-i 초] [-q] 호스트\n호스트가 답하는지 확인해요. 이 실습은 기다리지 않고 바로 결과를 보여 줘요.\n  -c 횟수  그만큼만 보내기(기본 4, 최대 100)   -q  요약만\n호스트는 /etc/hosts의 이름이나 숫자 주소예요. 답이 없으면 100% packet loss.\n",

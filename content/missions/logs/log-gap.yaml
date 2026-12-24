@@ -1,0 +1,106 @@
+title: 비어 버린 새벽
+order: 10
+minutes: 10
+briefing: |
+  incident/server/auth.log는 서버에 남은 기록, incident/logserver/auth.log는 따로 보내 둔 사본이다.
+  `diff`로 견줘 사라진 줄 수를 ~/count.txt, 그 시간에 로그인에 성공한 IP를 ~/ip.txt에 적어라.
+  incident/server/bash_history에서 기록을 지운 명령 줄은 ~/how.txt에 저장한다.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+  - { path: /home/rookie/incident, dir: true }
+  - { path: /home/rookie/incident/server, dir: true }
+  - { path: /home/rookie/incident/logserver, dir: true }
+  - path: /home/rookie/incident/server/auth.log
+    content: |
+      Dec 12 00:17:01 hood-server CRON[4101]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec 12 00:44:10 hood-server sshd[4110]: Accepted publickey for ops from 192.0.2.20 port 50110 ssh2
+      Dec 12 01:17:01 hood-server CRON[4125]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec 12 01:36:52 hood-server sshd[4131]: Failed password for ops from 192.0.2.20 port 50200 ssh2
+      Dec 12 04:17:01 hood-server CRON[4190]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec 12 04:52:13 hood-server sshd[4201]: Accepted publickey for ops from 192.0.2.20 port 50411 ssh2
+      Dec 12 05:17:01 hood-server CRON[4215]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec 12 06:17:01 hood-server CRON[4230]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+  - path: /home/rookie/incident/server/bash_history
+    content: |
+      whoami
+      ls -la
+      tail -n 20 /var/log/auth.log
+      sed -i '/^Dec 12 0[23]:/d' /var/log/auth.log
+      exit
+  - path: /home/rookie/incident/logserver/auth.log
+    content: |
+      Dec 12 00:17:01 hood-server CRON[4101]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec 12 00:44:10 hood-server sshd[4110]: Accepted publickey for ops from 192.0.2.20 port 50110 ssh2
+      Dec 12 01:17:01 hood-server CRON[4125]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec 12 01:36:52 hood-server sshd[4131]: Failed password for ops from 192.0.2.20 port 50200 ssh2
+      Dec 12 02:09:31 hood-server sshd[4140]: Failed password for deploy from 203.0.113.88 port 41811 ssh2
+      Dec 12 02:09:36 hood-server sshd[4140]: Failed password for deploy from 203.0.113.88 port 41811 ssh2
+      Dec 12 02:17:01 hood-server CRON[4152]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec 12 02:31:04 hood-server sshd[4160]: Accepted password for deploy from 203.0.113.88 port 41990 ssh2
+      Dec 12 02:31:04 hood-server sshd[4160]: pam_unix(sshd:session): session opened for user deploy(uid=1001) by (uid=0)
+      Dec 12 03:17:01 hood-server CRON[4171]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec 12 03:40:22 hood-server sshd[4160]: Received disconnect from 203.0.113.88 port 41990:11: disconnected by user
+      Dec 12 03:40:22 hood-server sshd[4160]: pam_unix(sshd:session): session closed for user deploy
+      Dec 12 04:17:01 hood-server CRON[4190]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec 12 04:52:13 hood-server sshd[4201]: Accepted publickey for ops from 192.0.2.20 port 50411 ssh2
+      Dec 12 05:17:01 hood-server CRON[4215]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+      Dec 12 06:17:01 hood-server CRON[4230]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+goals:
+  - id: count
+    text: "서버 기록에서 사라진 줄 수를 ~/count.txt에 적기"
+    check: { type: file_text, path: /home/rookie/count.txt, equals: "8" }
+    hint:
+      direction: "두 파일의 차이를 보여 주는 명령이 있다. 앞에 적은 파일에 없고 뒤에만 있는 줄은 `>`로 시작한다."
+      command: "`diff 서버파일 사본파일 | grep -c '^>'`"
+      answer:
+        - "diff incident/server/auth.log incident/logserver/auth.log | grep -c '^>' > ~/count.txt"
+  - id: ip
+    text: "사라진 구간에서 로그인에 성공한 IP를 ~/ip.txt에 적기"
+    check: { type: file_text, path: /home/rookie/ip.txt, equals: "203.0.113.88" }
+    hint:
+      direction: "사라진 줄 가운데 `Accepted`를 찾아라."
+      command: "`diff … | grep Accepted`"
+      answer:
+        - "diff incident/server/auth.log incident/logserver/auth.log | grep Accepted"
+        - "echo 203.0.113.88 > ~/ip.txt"
+  - id: how
+    text: "기록을 지운 명령 줄을 ~/how.txt에 저장하기"
+    check:
+      {
+        type: file_text,
+        path: /home/rookie/how.txt,
+        equals: "sed -i '/^Dec 12 0[23]:/d' /var/log/auth.log",
+      }
+    hint:
+      direction: "셸은 친 명령을 history 파일에 남긴다. 파일 속 줄을 고치는 명령을 찾아라."
+      command: "`grep 'sed -i' incident/server/bash_history > ~/how.txt`"
+      answer: ["grep 'sed -i' incident/server/bash_history > ~/how.txt"]
+mistakes:
+  - { command: rm, line: "증거를 지우면 너도 같은 놈이다. 조사할 때는 읽기만 해라." }
+nudge: "두 파일을 눈으로 견줄 셈인가? 차이를 말해 주는 명령이 있다."
+success:
+  line: "…지운 자리까지 읽었군. 없어진 것도 흔적이라는 걸 아는구나."
+  assisted: "차이 보는 법을 알려 줬다. `diff`, 그리고 `>` 줄."
+  explain:
+    - "매시 17분에 남던 CRON 줄이 2시와 3시에 통째로 비었다. 빈 시간도 증거다."
+    - "따로 보낸 사본과 `diff`로 견주니 지워진 줄이 그대로 나왔고, 그 안에 침입자의 로그인이 있었다."
+    - "로그는 **다른 서버로 보내고**, 원본의 쓰기 권한을 제한해야 지워도 남는다."
+cards:
+  - id: log-tamper
+    title: "지워진 로그"
+    command: "diff server logserver"
+    figure:
+      - { text: "diff", label: "차이를 보여 줘" }
+      - { text: "server/auth.log", label: "손댔을 수 있는 쪽" }
+      - { text: "logserver/auth.log", label: "따로 보관한 쪽" }
+      - { text: "> Accepted …", label: "지워진 줄", accent: true }
+    body: |
+      **원리** 침입자는 관리자 권한을 얻으면 자기 흔적이 든 줄을 지운다.
+      **탐지** 시간 구멍, 원격 사본과 비교, history. **방어** 로그를 밖으로 보내고 쓰기 권한 제한.
+    more: log-tampering
