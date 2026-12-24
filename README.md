@@ -21,7 +21,7 @@ macOS (Apple Silicon) · Windows (x64)
 
 ## 무엇을 배우나
 
-챕터 5개에 STAGE 47개와 보스 5명이에요. 보스는 STAGE를 모두 깨야 열려요. 처음이라면 Terminal부터 시작하세요. 다른 챕터의 STAGE 01도 바로 열 수 있어요.
+챕터 9개에 STAGE 62개와 보스 9명이에요. 보스는 STAGE를 모두 깨야 열려요. 처음이라면 Terminal부터 시작하세요. 다른 챕터의 STAGE 01도 바로 열 수 있어요.
 
 | 챕터 | 배우는 것 | 보스 |
 | --- | --- | --- |
@@ -30,10 +30,14 @@ macOS (Apple Silicon) · Windows (x64)
 | 3. Network | HoodMan 연구실 내부망을 뒤져 숨은 서버와 열린 포트를 찾아내요. | NETHOOD |
 | 4. Web | 브라우저와 서버가 무엇을 주고받는지 봐요. | WEBHOOD |
 | 5. SQL | 입력이 명령으로 바뀌는 순간을 잡아 막아요. | SQHOOD |
+| 6. Crypto | 잠근 척한 글을 풀고, 남겨 둔 비밀을 찾아내요. | CRYPTHOOD |
+| 7. Auth | 로그인 흐름의 빈틈을 찾고 고친 모습과 견줘요. | HOODAUTH |
+| 8. Server | 서버에 심어 둔 것을 찾고, 서버가 대신 해 주는 일을 따져 봐요. | SERVERHOOD |
+| 9. Foothold | 들어온 사람의 흔적을 따라가 다시 들어올 문을 찾아내요. | FOOTHOOD |
 
-**Chapter 6**은 업데이트 예정이에요.
+**Chapter 10**은 업데이트 예정이에요.
 
-<img src="docs/images/missions.png" alt="미션 화면: Terminal, Log, Network, Web, SQL 챕터 카드가 가로로 놓이고, 카드마다 STAGE 목록과 보스 문이 보여요">
+<img src="docs/images/missions.png" alt="미션 화면: 챕터 9개 중 Crypto, Auth, Server, Foothold 챕터 카드가 가로로 놓이고, 카드마다 STAGE 목록과 격파한 보스가 보여요">
 
 ## 이렇게 풀어요
 

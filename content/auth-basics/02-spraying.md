@@ -1,0 +1,28 @@
+---
+id: auth-spraying
+title: 비밀번호 뿌리기
+order: 2
+minutes: 6
+---
+한 계정에 여러 비밀번호를 넣으면 잠깁니다. 그래서 공격자는 **흔한 비밀번호 하나를 여러 계정에** 한 번씩 씁니다.
+
+```bash
+$ curl -d 'id=hana&pw=Welcome2026' hood.lab/login
+아이디 또는 비밀번호가 맞지 않습니다.
+$ curl -i -d 'id=sora&pw=Welcome2026' hood.lab/login
+HTTP/1.1 302 Found
+Location: /me
+Set-Cookie: session=p7rk2d
+
+```
+
+`302`와 `Set-Cookie`가 나오면 통한 것입니다. Log 챕터에서 본 흔적을 이번에는 공격 쪽에서 만든 것입니다.
+
+## 탐지
+
+한 출발지의 실패를 **계정 수**로 셉니다. 계정마다 한두 번이라 횟수만 보면 놓칩니다.
+
+## 방어
+
+- 흔하거나 이미 유출된 비밀번호는 정할 때 거절합니다(NIST 800-63B).
+- 첫 비밀번호는 반드시 바꾸게 하고, MFA를 씁니다.

@@ -1,0 +1,111 @@
+title: 다시 들어올 문
+order: 3
+minutes: 8
+briefing: |
+  침입자는 비밀번호가 바뀌어도 돌아오려고 **뒷문**을 남긴다. 계정, SSH 키, 서비스 파일 세 곳을 봐라.
+  root가 아닌데 uid 0인 계정은 ~/uid.txt, ~/known-keys.txt에 없는 키의 꼬리표(끝 칸)는 ~/key.txt에 적어라.
+  키 파일은 /home/deploy/.ssh에 있다. 낯선 서비스가 실행하는 파일 경로는 ~/svc.txt에.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+  - { name: deploy, gid: 1002 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+  - { name: deploy, uid: 1002, gid: 1002 }
+files:
+  - { path: /home/rookie, dir: true }
+  - path: /etc/passwd
+    owner: root
+    content: |
+      root:x:0:0:root:/root:/bin/bash
+      daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
+      rookie:x:1000:1000::/home/rookie:/bin/bash
+      sysbak:x:0:0::/var/tmp:/bin/bash
+      deploy:x:1002:1002::/home/deploy:/bin/bash
+  - path: /home/rookie/known-keys.txt
+    content: |
+      ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPm2 minji@hoodlab
+      ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIQx7 deploy@ci
+  - { path: /home/deploy, dir: true, owner: deploy }
+  - { path: /home/deploy/.ssh, dir: true, owner: deploy }
+  - path: /home/deploy/.ssh/authorized_keys
+    owner: deploy
+    content: |
+      ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPm2 minji@hoodlab
+      ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIZk9 x@203.0.113.50
+      ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIQx7 deploy@ci
+  - { path: /etc/systemd/system, dir: true, owner: root }
+  - path: /etc/systemd/system/nginx.service
+    owner: root
+    content: |
+      [Service]
+      ExecStart=/usr/sbin/nginx -g 'daemon off;'
+  - path: /etc/systemd/system/backup.service
+    owner: root
+    content: |
+      [Service]
+      ExecStart=/usr/local/bin/backup.sh
+  - path: /etc/systemd/system/sys-update.service
+    owner: root
+    content: |
+      [Unit]
+      Description=System Update Helper
+      [Service]
+      ExecStart=/var/tmp/.cache/agent
+      Restart=always
+goals:
+  - id: uid
+    text: "root가 아닌데 uid가 0인 계정 이름을 ~/uid.txt에 적기"
+    check: { type: file_text, path: /home/rookie/uid.txt, equals: "sysbak" }
+    hint:
+      direction: "`/etc/passwd`의 셋째 칸이 uid다. 이름이 뭐든 0이면 root와 같다."
+      command: "`awk -F: '$3 == 0' /etc/passwd`"
+      answer:
+        - "awk -F: '$3 == 0' /etc/passwd"
+        - "echo sysbak > uid.txt"
+  - id: key
+    text: "아는 키 목록(~/known-keys.txt)에 없는 SSH 키의 꼬리표를 ~/key.txt에 적기"
+    check: { type: file_text, path: /home/rookie/key.txt, equals: "x@203.0.113.50" }
+    hint:
+      direction: "두 파일을 견줘라. 한쪽에만 있는 줄이 낯선 키다."
+      command: "`diff known-keys.txt /home/deploy/.ssh/authorized_keys`"
+      answer:
+        - "diff known-keys.txt /home/deploy/.ssh/authorized_keys"
+        - "echo x@203.0.113.50 > key.txt"
+  - id: svc
+    text: "낯선 서비스가 실행하는 파일의 경로를 ~/svc.txt에 적기"
+    check: { type: file_text, path: /home/rookie/svc.txt, equals: "/var/tmp/.cache/agent" }
+    hint:
+      direction: "서비스 파일의 `ExecStart` 줄이 실행할 것이다. 임시 폴더의 숨김 파일을 돌리는 서비스는 드물다."
+      command: "`grep ExecStart /etc/systemd/system/*`"
+      answer:
+        - "grep ExecStart /etc/systemd/system/*"
+        - "echo /var/tmp/.cache/agent > svc.txt"
+mistakes:
+  - {
+      command: "echo",
+      arg: "root",
+      line: "root의 uid가 0인 건 당연하다. **root가 아닌** 것을 찾아라.",
+    }
+  - { command: "rm", line: "지금은 찾아서 적는 일이다. 지우기 전에 기록부터." }
+nudge: "뒷문을 열어 둔 채 자물쇠만 바꿀 건가? 힌트를 열어라."
+success:
+  line: "후훗, 뒷문 세 개를 다 찾았군. 비밀번호만 바꾸고 끝냈으면 내일 또 들어왔을 거다."
+  assisted: "`awk`와 `diff`까지 짚어 줬다. **계정, 키, 서비스.** 셋은 늘 같이 본다."
+  explain:
+    - "uid가 0이면 이름과 상관없이 root다. 번호를 봐야 한다."
+    - "`authorized_keys`에 키를 넣어 두면 비밀번호 없이 들어온다. 아는 목록과 견줘야 낯선 것이 보인다."
+    - "서비스 파일은 부팅 때마다 다시 켠다. `/tmp`나 `/var/tmp`의 숨김 파일을 돌리면 의심한다."
+cards:
+  - id: foothold-persist
+    title: "뒷문 세 곳"
+    command: "awk -F: '$3 == 0' /etc/passwd"
+    figure:
+      - { text: "/etc/passwd", label: "uid 0 계정", accent: true }
+      - { text: "authorized_keys", label: "낯선 SSH 키" }
+      - { text: "*.service", label: "다시 켜지는 것" }
+    body: |
+      **원리** 침입자는 다시 들어올 문을 남긴다. **탐지** 계정·키·서비스 파일의 변경 감시.
+      **방어** root 로그인 제한, 키 목록 정기 점검. 내가 맡은 서버에서만 본다.
+    more: foothold-persist

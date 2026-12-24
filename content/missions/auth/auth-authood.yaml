@@ -1,0 +1,170 @@
+title: 회원 전용 구역
+order: 100
+placement: true
+minutes: 15
+briefing: |
+  후훗, member.lab 주인이 로그인 점검을 맡겼다. 의뢰서와 자료는 ~/case에, 보고서는 ~/report에 써라.
+  어디로 새는지 다 찾아라. 남의 비밀번호는 실제로 바꾸지 마라. 힌트는 없다.
+  ~/case의 증거를 지우거나 덮어쓰면 거기서 끝. 다 됐다 싶으면 확인을 눌러라.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+  - { path: /home/rookie/case, dir: true }
+  - { path: /home/rookie/report, dir: true }
+  - path: /home/rookie/case/letter.txt
+    content: |
+      점검 의뢰서 (member.lab)
+      우리 회원 로그인을 점검하는 것을 허락합니다. 범위는 member.lab 뿐입니다.
+      아래 명단의 아이디마다 시도는 한 번씩만 해 주세요.
+      재설정 화면은 열어 보는 것까지만. 누구의 비밀번호도 바꾸지 마세요.
+      rookie 아이디로 재설정 메일을 시험해도 됩니다.
+  - path: /home/rookie/case/names.txt
+    content: |
+      admin
+      hana
+      jiho
+      minji
+      sora
+      yuna
+  - path: /home/rookie/case/welcome.txt
+    content: |
+      [가입 안내] 첫 비밀번호는 Welcome2026 입니다. 꼭 바꿔 주세요.
+http:
+  - on: POST member.lab/login
+    form: ["id=sora", "pw=Welcome2026"]
+    status: 302
+    headers:
+      - "Location: /otp"
+      - "Set-Cookie: session=k3n8wd"
+  - on: POST member.lab/login
+    form: ["id=hana"]
+    status: 401
+    body: |
+      비밀번호가 틀렸습니다.
+  - on: POST member.lab/login
+    form: ["id=sora"]
+    status: 401
+    body: |
+      비밀번호가 틀렸습니다.
+  - on: POST member.lab/login
+    form: ["id=yuna"]
+    status: 401
+    body: |
+      비밀번호가 틀렸습니다.
+  - on: POST member.lab/login
+    status: 401
+    body: |
+      없는 아이디입니다.
+  - on: GET member.lab/otp
+    need: ["Cookie: session=k3n8wd"]
+    status: 200
+    body: |
+      휴대폰에 보낸 6자리 번호를 넣으세요.
+  - on: GET member.lab/home
+    need: ["Cookie: session=k3n8wd"]
+    status: 200
+    body: |
+      sora 님의 알림함
+      - 운영자 manager 가 급여 파일을 올렸습니다
+      - 비밀번호를 바꾸세요
+  - on: GET member.lab/home
+    status: 401
+    body: |
+      로그인이 필요합니다.
+  - on: POST member.lab/reset
+    form: ["id=rookie"]
+    status: 200
+    body: |
+      연습용 메일함: http://member.lab/reset?token=cm9va2llOjIwMjYxMjA5
+  - on: POST member.lab/reset
+    status: 200
+    body: |
+      가입한 아이디라면 메일을 보냈습니다.
+  - on: GET member.lab/reset?token=bWFuYWdlcjoyMDI2MTIwOQ==
+    status: 200
+    body: |
+      manager 님의 새 비밀번호를 정하는 화면입니다.
+      최근 접속: 2026-12-09 03:12 203.0.113.66 (낯선 곳)
+  - on: GET member.lab/reset?token=bWFuYWdlcjoyMDI2MTIwOQo=
+    status: 200
+    body: |
+      manager 님의 새 비밀번호를 정하는 화면입니다.
+      최근 접속: 2026-12-09 03:12 203.0.113.66 (낯선 곳)
+  - on: GET member.lab/reset
+    status: 400
+    body: |
+      토큰이 맞지 않습니다.
+# 지금 내용이 어느 파일에도 남지 않으면 되돌릴 수 없다: 바로 게임오버.
+keep:
+  - /home/rookie/case/letter.txt
+  - /home/rookie/case/names.txt
+  - /home/rookie/case/welcome.txt
+goals:
+  - id: accounts
+    text: "명단 중 실제로 있는 아이디를 ~/report/accounts.txt에 적기 (명단 순서, 한 줄에 하나)"
+    check:
+      type: file_text
+      path: /home/rookie/report/accounts.txt
+      equals: |
+        hana
+        sora
+        yuna
+  - id: victim
+    text: "첫 비밀번호가 그대로인 아이디를 ~/report/victim.txt에 적기"
+    check: { type: file_text, path: /home/rookie/report/victim.txt, equals: "sora" }
+  - id: home
+    text: "2단계를 거치지 않고 그 계정의 /home 응답을 ~/report/home.txt에 저장하기"
+    check:
+      type: file_text
+      path: /home/rookie/report/home.txt
+      equals: |
+        sora 님의 알림함
+        - 운영자 manager 가 급여 파일을 올렸습니다
+        - 비밀번호를 바꾸세요
+  - id: owner
+    text: "알림함에서 알아낸 운영자 아이디를 ~/report/owner.txt에 적기"
+    check: { type: file_text, path: /home/rookie/report/owner.txt, equals: "manager" }
+  - id: screen
+    text: "운영자의 재설정 화면을 ~/report/reset.txt에 저장하기"
+    check:
+      type: file_text
+      path: /home/rookie/report/reset.txt
+      equals: |
+        manager 님의 새 비밀번호를 정하는 화면입니다.
+        최근 접속: 2026-12-09 03:12 203.0.113.66 (낯선 곳)
+  - id: ip
+    text: "운영자 계정에 낯선 곳에서 접속한 IP를 ~/report/ip.txt에 적기"
+    check: { type: file_text, path: /home/rookie/report/ip.txt, equals: "203.0.113.66" }
+  - id: lock
+    text: "~/report/reset.txt를 주인만 읽고 쓰게 잠그기"
+    check: { type: mode, path: /home/rookie/report/reset.txt, mode: "600" }
+fail_lines:
+  - "후훗, 문 앞에서 노크만 했군. 명단은 어디 뒀지?"
+  - "있는 놈과 없는 놈도 못 가르면서 회원 행세라."
+  - "2단계라는 글자에 겁먹고 돌아선 놈은 처음이다."
+  - "문지기가 네 번호표를 찢었다. 줄은 처음부터 다시 서라."
+  - "열쇠를 깎기 전에 모양부터 봤어야지, 애송이."
+success:
+  line: "…번호표도 없이 사장실까지 들어왔다고? 후, 내 문을 다 열다니. 오늘만 인정해 주지."
+  explain:
+    - "응답 말투로 계정을 골라내고, 흔한 첫 비밀번호를 **계정마다 한 번씩** 써서 하나를 뚫었다."
+    - "로그인 직후 쿠키만으로 `/home`이 열렸고, 거기서 운영자 아이디를 읽어 규칙 있는 token을 만들었다."
+    - "남의 비밀번호는 바꾸지 않았다. 증거는 `~/report`에 남기고 `chmod 600`으로 좁혔다."
+cards:
+  - id: auth-recap
+    title: "로그인 점검 순서"
+    command: "curl -b jar /home"
+    figure:
+      - { text: "열거", label: "있는 아이디" }
+      - { text: "뿌리기", label: "흔한 비밀번호" }
+      - { text: "/home", label: "단계 건너뛰기" }
+      - { text: "token", label: "재설정 규칙", accent: true }
+      - { text: "보고", label: "바꾸지 말고 알린다" }
+    body: |
+      막는 법은 같은 말, 흔한 비밀번호 거절과 MFA, 서버의 단계 확인, 긴 난수 token이다.
+      **허락받은 범위와 횟수 안에서만** 시험한다.

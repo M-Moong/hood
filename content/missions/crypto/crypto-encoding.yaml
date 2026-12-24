@@ -1,0 +1,75 @@
+title: 암호화했다는 착각
+order: 1
+minutes: 7
+briefing: |
+  후훗, 지난 담당자가 설정 파일 ~/vault/config.txt의 비밀번호를 "암호화"해 뒀단다.
+  wifi, admin, backup 셋을 원래 글로 되돌려 ~/wifi.txt, ~/admin.txt, ~/backup.txt에 적어라.
+  열쇠? 필요 없다. 그게 요점이다.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+  - { path: /home/rookie/vault, dir: true }
+  - path: /home/rookie/vault/config.txt
+    content: |
+      # 비밀번호는 모두 암호화해서 적었음. 안전함. - 지난 담당자
+      # wifi는 base64, admin은 hex(16진수), backup은 rot13
+      wifi: aG9vZC13aWZpLTIwMjYh
+      admin: 73773072642d6f662d686f6f64
+      backup: ZBBAYVTUG-77
+goals:
+  - id: wifi
+    text: "wifi 값(base64)을 원래 글로 되돌려 ~/wifi.txt에 적기"
+    check: { type: file_text, path: /home/rookie/wifi.txt, equals: "hood-wifi-2026!" }
+    hint:
+      direction: "base64는 잠금이 아니라 글자를 바꿔 적는 방식이다. 되돌리는 옵션이 있다."
+      command: "`echo 값 | base64 -d > 파일`"
+      answer:
+        - "cat vault/config.txt"
+        - "echo aG9vZC13aWZpLTIwMjYh | base64 -d > wifi.txt"
+  - id: admin
+    text: "admin 값(16진수)을 원래 글로 되돌려 ~/admin.txt에 적기"
+    check: { type: file_text, path: /home/rookie/admin.txt, equals: "sw0rd-of-hood" }
+    hint:
+      direction: "16진수 두 글자가 글자 하나다. 16진수를 되돌리는 명령이 있다."
+      command: "`echo 값 | xxd -r -p > 파일`"
+      answer:
+        - "echo 73773072642d6f662d686f6f64 | xxd -r -p > admin.txt"
+  - id: backup
+    text: "backup 값(rot13)을 원래 글로 되돌려 ~/backup.txt에 적기"
+    check: { type: file_text, path: /home/rookie/backup.txt, equals: "MOONLIGHT-77" }
+    hint:
+      direction: "rot13은 알파벳을 13칸 밀어 놓은 것이다. 한 번 더 13칸 밀면 돌아온다."
+      command: "`echo 값 | tr 'A-Za-z' 'N-ZA-Mn-za-m' > 파일`"
+      answer:
+        - "echo ZBBAYVTUG-77 | tr 'A-Za-z' 'N-ZA-Mn-za-m' > backup.txt"
+mistakes:
+  - {
+      command: "base64",
+      arg: "vault/config.txt",
+      line: "파일 통째로 넣으면 주석까지 읽으려다 실패한다. 값 하나만 `echo`로 넘겨라.",
+    }
+nudge: "암호화했다는 말을 그대로 믿었나? 열쇠 없이 되돌아오면 암호화가 아니다."
+success:
+  line: "후훗, 셋 다 열쇠 없이 풀렸군. 지난 담당자는 잠근 게 아니라 옮겨 적었을 뿐이다."
+  assisted: "base64도 16진수도 rot13도 **규칙만 알면 누구나** 되돌린다. 다음엔 모양을 보고 알아채라."
+  explain:
+    - "base64, 16진수, rot13은 모두 열쇠 없이 되돌리는 **인코딩**이다. 숨긴 것이 아니다."
+    - "`=`로 끝나거나 영문·숫자가 빽빽하면 base64, `0-9a-f`뿐이면 16진수를 의심한다."
+    - "비밀번호는 암호화(열쇠 필요)나 해시(되돌릴 수 없음)로 저장해야 한다."
+cards:
+  - id: crypto-encoding
+    title: "인코딩은 잠금이 아니다"
+    command: "base64 -d"
+    figure:
+      - { text: "aG9vZC13aWZp…", label: "base64 글자" }
+      - { text: "| base64 -d", label: "열쇠 없이 되돌리기", accent: true }
+      - { text: "hood-wifi…", label: "원래 글" }
+    body: |
+      **원리** 인코딩은 글자를 옮겨 적는 규칙일 뿐이라 누구나 되돌린다. **탐지** 설정·코드에서 긴 base64·16진수를 찾아 풀어 본다.
+      **방어** 비밀번호는 해시로, 나머지 비밀은 열쇠로 암호화하고 저장소 밖에 둔다.
+    more: crypto-encoding

@@ -23,12 +23,12 @@ DB는 문장의 모양을 먼저 정하고 값을 나중에 받습니다. 값 �
 ## 눈으로 보기
 
 ```bash
-$ curl -i "hood.lab/v1/search?q=' OR name = 'mocha"
+$ curl -i -G --data-urlencode "q=' OR name = 'mocha" hood.lab/v1/search
 HTTP/1.1 200 OK
 X-Debug-Query: SELECT name, price FROM menu WHERE name = '' OR name = 'mocha'
 
 mocha | 5500
-$ curl -i "hood.lab/v2/search?q=' OR name = 'mocha"
+$ curl -i -G --data-urlencode "q=' OR name = 'mocha" hood.lab/v2/search
 HTTP/1.1 200 OK
 X-Debug-Query: SELECT name, price FROM menu WHERE name = ?
 X-Debug-Values: ' OR name = 'mocha

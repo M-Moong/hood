@@ -60,6 +60,12 @@ fn describe(n: &Node) -> String {
         1 => return "very short file (no magic)".into(),
         _ => {}
     }
+    // 글에 없는 제어 문자가 섞이면 진짜 file도 `data`라고 한다.
+    if t.bytes()
+        .any(|b| matches!(b, 0..=6 | 14..=26 | 28..=31 | 127))
+    {
+        return "data".into();
+    }
     let text = if t.is_ascii() {
         "ASCII text"
     } else {

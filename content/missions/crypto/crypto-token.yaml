@@ -1,0 +1,130 @@
+title: 손님이 쓰는 출입증
+order: 4
+minutes: 10
+briefing: |
+  ~/account.txt로 hood.lab에 로그인하면 token을 준다. 풀어서 ~/token.txt에 적고, 등급을 admin으로 바꿔
+  /admin 응답을 ~/admin.txt에 저장해라. 서명을 확인하는 /v2/admin에도 보내 ~/v2.txt에 남겨라.
+user: rookie
+cwd: /home/rookie
+groups:
+  - { name: rookie, gid: 1000 }
+users:
+  - { name: rookie, uid: 1000, gid: 1000 }
+files:
+  - { path: /home/rookie, dir: true }
+  - path: /home/rookie/account.txt
+    content: |
+      hood.lab 점검용 계정
+      id=rookie
+      pw=hood1234
+http:
+  - on: POST hood.lab/login
+    form: ["id=rookie", "pw=hood1234"]
+    status: 200
+    headers:
+      - "Set-Cookie: token=eyJ1c2VyIjoicm9va2llIiwicm9sZSI6Im1lbWJlciJ9"
+    body: |
+      로그인했습니다. 내 화면은 /me 입니다.
+  - on: POST hood.lab/login
+    status: 401
+    body: |
+      아이디나 비밀번호가 맞지 않습니다. (칸 이름은 id 와 pw)
+  - on: GET hood.lab/me
+    need: ["Cookie: token=eyJ1c2VyIjoicm9va2llIiwicm9sZSI6Im1lbWJlciJ9"]
+    status: 200
+    body: |
+      rookie 님 (등급 member)
+      관리자 화면은 /admin 입니다.
+  - on: GET hood.lab/admin
+    need: ["Cookie: token=eyJ1c2VyIjoicm9va2llIiwicm9sZSI6ImFkbWluIn0="]
+    status: 200
+    body: |
+      관리자 화면
+      오늘 매출 912000원
+      서버 점검 코드 NIGHT-4471
+  - on: GET hood.lab/admin
+    need: ["Cookie: token=eyJ1c2VyIjoicm9va2llIiwicm9sZSI6ImFkbWluIn0K"]
+    status: 200
+    body: |
+      관리자 화면
+      오늘 매출 912000원
+      서버 점검 코드 NIGHT-4471
+  - on: GET hood.lab/admin
+    need: ["Cookie: token=eyJ1c2VyIjoicm9va2llIiwicm9sZSI6Im1lbWJlciJ9"]
+    status: 403
+    body: |
+      member 등급은 들어올 수 없습니다.
+  - on: GET hood.lab/admin
+    status: 401
+    body: |
+      토큰이 없거나 읽을 수 없습니다.
+  - on: GET hood.lab/v2/admin
+    need: ["Cookie: token=eyJ1c2VyIjoicm9va2llIiwicm9sZSI6ImFkbWluIn0="]
+    status: 401
+    body: |
+      서명이 맞지 않는 토큰입니다.
+  - on: GET hood.lab/v2/admin
+    need: ["Cookie: token=eyJ1c2VyIjoicm9va2llIiwicm9sZSI6ImFkbWluIn0K"]
+    status: 401
+    body: |
+      서명이 맞지 않는 토큰입니다.
+  - on: GET hood.lab/v2/admin
+    status: 401
+    body: |
+      로그인이 필요합니다.
+goals:
+  - id: read
+    text: "로그인해 받은 token을 풀어 ~/token.txt에 저장하기"
+    check:
+      type: file_text
+      path: /home/rookie/token.txt
+      equals: '{"user":"rookie","role":"member"}'
+    hint:
+      direction: "`-i`로 받은 `Set-Cookie:`의 token 값은 base64다. 되돌려 봐라."
+      command: "`curl -i -d 'id=…&pw=…' hood.lab/login`, `echo 값 | base64 -d > 파일`"
+      answer:
+        - "curl -i -d 'id=rookie&pw=hood1234' hood.lab/login"
+        - "echo eyJ1c2VyIjoicm9va2llIiwicm9sZSI6Im1lbWJlciJ9 | base64 -d > token.txt"
+  - id: forge
+    text: "role을 admin으로 바꾼 token으로 /admin을 열어 응답을 ~/admin.txt에 저장하기"
+    check:
+      type: file_text
+      path: /home/rookie/admin.txt
+      equals: |
+        관리자 화면
+        오늘 매출 912000원
+        서버 점검 코드 NIGHT-4471
+    hint:
+      direction: "풀어 본 글에서 `member`만 바꿔 다시 base64로 만들고, 쿠키로 붙여라."
+      command: "`echo -n '{…}' | base64`, `curl -b 'token=값' 주소 > 파일`"
+      answer:
+        - 'echo -n ''{"user":"rookie","role":"admin"}'' | base64'
+        - "curl -b 'token=eyJ1c2VyIjoicm9va2llIiwicm9sZSI6ImFkbWluIn0=' hood.lab/admin > admin.txt"
+  - id: signed
+    text: "같은 위조 token을 /v2/admin에 보낸 응답을 ~/v2.txt에 저장하기"
+    check: { type: file_text, path: /home/rookie/v2.txt, equals: "서명이 맞지 않는 토큰입니다." }
+    hint:
+      direction: "주소만 `/v2/admin`으로 바꿔 같은 쿠키를 보내라. 서버가 무엇을 더 확인할까?"
+      command: "`curl -b 'token=위조값' hood.lab/v2/admin > 파일`"
+      answer:
+        - "curl -b 'token=eyJ1c2VyIjoicm9va2llIiwicm9sZSI6ImFkbWluIn0=' hood.lab/v2/admin > v2.txt"
+nudge: "손님 손에 있는 출입증이다. 거기 적힌 글을 손님이 못 고칠 이유가 있나?"
+success:
+  line: "후훗, 출입증에 네 손으로 '사장'이라 적고 들어갔군. 서버가 참 순진하다."
+  assisted: "base64 토큰은 손님이 읽고 고칠 수 있다. **서명이 없으면 적힌 대로 믿게 된다.**"
+  explain:
+    - 'token은 `{"user":…,"role":…}`를 base64로 적은 것뿐이라, 풀어서 `role`을 고칠 수 있었다.'
+    - "`/admin`은 서명 없이 적힌 `role`을 믿었고, `/v2/admin`은 서명이 맞지 않아 거절했다."
+    - "권한은 손님이 들고 있는 글이 아니라 **서버가 가진 세션**이나 검증된 서명에서 읽어야 한다."
+cards:
+  - id: crypto-token
+    title: "위조되는 토큰"
+    command: "curl -b 'token=…' /admin"
+    figure:
+      - { text: "eyJ1c2Vy…", label: "base64 토큰" }
+      - { text: "base64 -d", label: "읽기" }
+      - { text: "role: admin", label: "고치기 (서명 없으면 통과)", accent: true }
+    body: |
+      **원리** 서명 없는 토큰을 믿으면 손님이 권한을 적는다. **탐지** 서버가 발급한 적 없는 등급, 서명 실패가 잦은 요청.
+      **방어** 세션을 서버에 두거나 서명(HMAC)을 검증한다. 허락 없이 실제 서비스의 토큰을 고치는 것은 불법이다.
+    more: crypto-token

@@ -104,7 +104,7 @@ fn without_cookies(mut headers: Vec<String>) -> Vec<String> {
     headers
 }
 
-/// 주소창 방식(`%27`, `+`)으로 보낸 값만 푼다. 빈칸을 그대로 친 값은 글자 그대로다(`LIKE '%72'`).
+/// 주소창 방식(`%27`, `+`)으로 보낸 값만 푼다. 빈칸을 그대로 친 `-d` 본문은 글자 그대로다(`LIKE '%72'`).
 fn decode(value: &str) -> String {
     if value.contains(' ') {
         return value.to_string();
@@ -201,6 +201,7 @@ pub(crate) const HELP: &str = "
   curl -o 파일 주소   응답을 파일에 저장 (> 파일 도 돼요)
   curl -c 파일 주소   받은 쿠키를 파일에 저장 (보낼 때는 -b 파일)
   -X 메서드, -s, -f, -G, --data-urlencode, -w '%{http_code}'도 돼요 (curl --help).
+  주소에는 빈칸을 못 넣어요: %20으로 쓰거나 curl -G --data-urlencode 'q=값' 주소
   주소에 ?나 &가 있으면 따옴표로 감싸세요: curl 'hood.lab/search?q=latte'
 ";
 
@@ -484,6 +485,13 @@ impl Session {
                 url.push(if url.contains('?') { '&' } else { '?' });
                 url.push_str(&data);
             }
+        }
+        // 진짜 curl처럼 빈칸·제어 문자가 든 주소는 보내지 않는다(`-G -d`로 붙인 값도 마찬가지).
+        if url.contains(|c: char| c == ' ' || c.is_control()) {
+            return CmdOut::fail(
+                "curl: (3) URL rejected: Malformed input to a URL function\n  → 주소에는 빈칸을 넣을 수 없어요. 빈칸을 %20으로 바꾸거나 curl -G --data-urlencode '이름=값' 주소 로 보내세요.\n".into(),
+                3,
+            );
         }
         let (mut out, mut err, mut last) = (String::new(), String::new(), 0);
         for hop in 0.. {
@@ -869,7 +877,11 @@ mod tests {
         for (line, want) in [
             (r#"curl "t.lab/v1?q=latte""#, "latte\n"),
             (r#"curl "t.lab/v1?q=tea""#, "none\n"),
-            (r#"curl "t.lab/v1?q=' OR 1=1 --""#, "latte\nmocha\n"),
+            (r#"curl "t.lab/v1?q='%20OR%201=1%20--""#, "latte\nmocha\n"),
+            (
+                r#"curl -G --data-urlencode "q=' OR 1=1 --" t.lab/v1"#,
+                "latte\nmocha\n",
+            ),
             (
                 r#"curl "t.lab/v1?q='""#,
                 "SQL error: unrecognized token: \"'''\"\n  → 문법 오류: 문자열의 따옴표(')가 닫히지 않았어요.\n",
@@ -927,18 +939,56 @@ mod tests {
         }];
         let mut s = Session::new(&def, Limits::default()).unwrap();
         assert_eq!(
-            s.run(r#"curl -i "t.lab/in?q=' OR 1=1 --""#).text,
+            s.run(r#"curl -i -G --data-urlencode "q=' OR 1=1 --" t.lab/in"#)
+                .text,
             "HTTP/1.1 200 OK\nSet-Cookie: k=1\n\nlatte\n"
         );
         for q in ["tea", "'"] {
             let text = s.run(&format!(r#"curl -i "t.lab/in?q={q}""#)).text;
             assert!(!text.contains("Set-Cookie"), "{text}");
         }
-        let text = s.run(r#"curl "t.lab/in?q=' OR substr(name,1,1)='l""#).text;
+        let text = s
+            .run(r#"curl "t.lab/in?q='%20OR%20substr(name,1,1)='l""#)
+            .text;
         assert!(
             text.contains("실습 안내") && text.contains("함수"),
             "{text}"
         );
+    }
+
+    #[test]
+    fn urls_with_spaces_are_rejected_like_curl() {
+        let mut def: LabDef = crate::tests::lab();
+        def.http = vec![RouteDef {
+            on: "GET t.lab/s".into(),
+            need: vec![],
+            form: vec![],
+            status: 200,
+            headers: vec![],
+            body: "ok".into(),
+            sql: None,
+        }];
+        let mut s = Session::new(&def, Limits::default()).unwrap();
+        for line in [
+            r#"curl "t.lab/s?q=a b""#,
+            r#"curl "t.lab/a b""#,
+            r#"curl " t.lab/s""#,
+            "curl -G -d 'q=a b' t.lab/s",
+        ] {
+            let r = s.run(line);
+            assert!(
+                r.failed && r.text.starts_with("curl: (3) URL rejected") && r.text.contains("%20"),
+                "{line}: {}",
+                r.text
+            );
+        }
+        for line in [
+            "curl t.lab/s?q=a%20b",
+            "curl -G --data-urlencode 'q=a b' t.lab/s",
+            "curl -d 'q=a b' t.lab/s",
+        ] {
+            assert!(!s.run(line).text.contains("(3)"), "{line}");
+        }
     }
 
     #[test]
