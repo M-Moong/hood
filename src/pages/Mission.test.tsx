@@ -24,6 +24,7 @@ HTMLDialogElement.prototype.showModal = function () {
 const reply = (extra: Partial<api.MissionReply> = {}): api.MissionReply => ({
   output: "",
   clear: false,
+  screens: [],
   prompt: "$ ",
   done: [false, false],
   failed: false,

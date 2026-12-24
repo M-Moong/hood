@@ -124,8 +124,16 @@ fn session() -> Session {
     Session::new(&lab(), Limits::default()).unwrap()
 }
 
+/// 화면으로 연 내용(`less` 등)까지, 사용자가 보게 되는 글.
+pub(crate) fn shown(out: crate::Output) -> String {
+    out.screens.into_iter().fold(out.text, |all, s| match s {
+        crate::Screen::Less { text, .. } | crate::Screen::More { text } => all + &text,
+        crate::Screen::Nano { .. } => all,
+    })
+}
+
 fn run(s: &mut Session, line: &str) -> String {
-    s.run(line).text
+    shown(s.run(line))
 }
 
 #[test]

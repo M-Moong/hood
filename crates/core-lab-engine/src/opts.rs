@@ -211,10 +211,13 @@ pub(crate) fn help_of(name: &str) -> Option<&'static str> {
             "Usage: tee [-a] [FILE]...\n받은 글을 화면에 보여 주면서 파일에도 저장해요.\n  -a  덮어쓰지 않고 이어 쓰기\n예: grep Failed auth.log | tee fails.txt\n"
         }
         "less" => {
-            "Usage: less [-N] [FILE]...\n파일 내용을 봐요. 이 터미널은 위로 스크롤할 수 있어서, 전부 보여 주고 바로 끝나요(q 필요 없음).\n  -N  줄 번호\n"
+            "Usage: less [-N] [-S] [FILE]...\n파일을 한 화면씩 봐요. q 로 나가요.\n  Space·b 다음·이전 화면   j·k 한 줄   g·G 처음·끝\n  /글  ?글 찾기   n·N 다음·이전 결과   h 도움말\n  -N  줄 번호   -S  긴 줄 자르기\n"
         }
         "more" => {
-            "Usage: more [FILE]...\n파일 내용을 봐요. 이 터미널은 위로 스크롤할 수 있어서, 전부 보여 주고 바로 끝나요(q 필요 없음).\n"
+            "Usage: more [FILE]...\n파일을 봐요. 화면보다 길면 --More-- 에서 멈춰요.\n  Space 다음 화면   Enter 한 줄   q 그만\n"
+        }
+        "nano" => {
+            "Usage: nano [FILE]\n글을 고치는 편집기예요. 아래 두 줄에 단축키가 있어요(^ 는 Ctrl).\n  Ctrl+O 저장   Ctrl+X 나가기   Ctrl+W 찾기\n  Ctrl+K 줄 자르기   Ctrl+U 붙이기   Ctrl+G 도움말\n"
         }
         "man" => {
             "Usage: man 명령\n명령의 우리말 설명을 보여 줘요. help 명령, 명령 --help 와 같은 글이에요.\n"

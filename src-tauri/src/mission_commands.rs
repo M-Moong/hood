@@ -2,7 +2,7 @@
 //! 실제 셸·프로세스·파일·네트워크를 쓰지 않는다 (ADR 0002).
 use crate::commands::{AppState, storage};
 use core_content::{Card, Mission, Track};
-use core_lab_env::{Completion as TabCompletion, EnvConfig, EnvError, LabEnv, View};
+use core_lab_env::{Completion as TabCompletion, EnvConfig, EnvError, LabEnv, SAVE, Screen, View};
 use core_progress::Completion;
 use serde::{Deserialize, Serialize};
 use std::hash::{BuildHasher, RandomState};
@@ -241,6 +241,7 @@ pub struct MissionResult {
 pub struct MissionReply {
     output: String,
     clear: bool,
+    screens: Vec<Screen>,
     prompt: String,
     done: Vec<bool>,
     failed: bool,
@@ -401,11 +402,17 @@ fn start(
     let mut used = Vec::new();
     // 계정 이름이 student이던 때의 기록. 옛 홈 경로의 `cd`가 실패하면 뒤 명령이 다른 폴더에서 돈다.
     let mut stale = false;
+    let mut saves = 0;
     for line in &saved.lines {
         let Ok(r) = inner.env.input(&session, line) else {
             break;
         };
         done = r.goals;
+        // nano의 저장은 파일만 되살리고 화면에는 그리지 않는다.
+        if line.starts_with(SAVE) {
+            saves += 1;
+            continue;
+        }
         stale |= r.failed && line.contains("student");
         note_used(&mut inner.env, &session, &mut used, line)?;
         log.push(LogEntry {
@@ -417,7 +424,7 @@ fn start(
     }
     // 콘텐츠가 바뀌어 다시 실행할 수 없거나 이미 끝나는 기록은 버리고 처음부터.
     if stale
-        || log.len() != saved.lines.len()
+        || log.len() + saves != saved.lines.len()
         || saved.hints.len() != m.goals.len()
         || saved.hints.iter().any(|&l| l > ANSWER)
         || (!m.placement && done.iter().all(|&d| d))
@@ -496,6 +503,7 @@ fn input(
         return Ok(MissionReply {
             output: r.output,
             clear: r.clear,
+            screens: r.screens,
             prompt: r.prompt,
             done: vec![false; m.goals.len()],
             failed: r.failed,
@@ -539,7 +547,10 @@ fn input(
             save_failed,
         }
     });
-    let mistake = m.mistake(line, progressed).map(str::to_string);
+    let mistake = m
+        .mistake(line, progressed)
+        .filter(|_| !line.starts_with(SAVE))
+        .map(str::to_string);
     let mut output = r.output;
     // 끝낸 화면의 HoodMan 칸은 클리어 대사가 차지하므로, 깬 한마디는 터미널에 남긴다.
     if progressed
@@ -551,6 +562,7 @@ fn input(
     Ok(MissionReply {
         output,
         clear: r.clear,
+        screens: r.screens,
         prompt: r.prompt,
         done: r.goals,
         failed: r.failed,

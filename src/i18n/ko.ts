@@ -27,7 +27,8 @@ const commands: Record<"terminal" | "logs" | "web" | "sqli" | "network", Record<
     ],
     "파일 다루기": [
       ["cat 파일", "파일 내용 보기"],
-      ["less / more 파일", "파일 내용 보기(q 없이 바로 끝남)"],
+      ["less / more 파일", "파일을 한 화면씩 보기(q로 나가기)"],
+      ["nano 파일", "편집기(저장 Ctrl+O, 나가기 Ctrl+X)"],
       ["echo 글자", "글자 출력"],
       ["printf 형식 값", "형식대로 출력"],
       ["mkdir [-p] 폴더", "폴더 만들기", [["-p", "중간 폴더까지"]]],

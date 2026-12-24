@@ -287,7 +287,7 @@ function MissionView({ missionId }: { missionId: string }) {
       return { ...r, cleared: { quip, done: () => setSummary(true) } };
     } catch (e) {
       if (!expired(e)) setLost(ko.mission.connectionLost);
-      return { output: `${ko.mission.inputError}\n`, clear: false };
+      return { output: `${ko.mission.inputError}\n`, clear: false, failed: true };
     }
   };
 

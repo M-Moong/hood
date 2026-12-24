@@ -1834,7 +1834,7 @@ fn stage_two_refuses_and_stops() {
         ("more b.txt", "bee"),
         ("tee out", "파이프로 넘겨"),
     ] {
-        let out = session(true).run(line).text;
+        let out = crate::tests::shown(session(true).run(line));
         assert!(out.contains(want), "{line}\n{out}");
     }
     let max = Limits::default().max_output + 200;
@@ -1852,7 +1852,7 @@ fn stage_two_commands_match_ubuntu() {
     let wrong: Vec<String> = TOOLS
         .iter()
         .filter_map(|(line, want)| {
-            let got = plain(&session(true).run(line).text);
+            let got = plain(&crate::tests::shown(session(true).run(line)));
             (got != *want).then(|| format!("{line}\n  want {want:?}\n  got  {got:?}"))
         })
         .collect();
