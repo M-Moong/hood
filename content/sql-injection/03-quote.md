@@ -33,12 +33,27 @@ SQL error: near "s": syntax error
   → 문법 오류: 문자열의 따옴표(')가 닫히지 않았어요.
 ```
 
+## 주소에는 빈칸을 못 넣는다
+
+서버에 보내는 요청의 첫 줄은 `GET /search?q=mocha HTTP/1.1`처럼 **빈칸으로 칸을 나눕니다**. 그래서 주소 안에 빈칸이 있으면 `curl`은 보내지도 않습니다.
+
+```bash
+$ curl "hood.lab/search?q=iced latte"
+curl: (3) URL rejected: Malformed input to a URL function
+  → 주소에는 빈칸을 넣을 수 없어요. 빈칸을 %20으로 바꾸거나 curl -G --data-urlencode '이름=값' 주소 로 보내세요.
+```
+
+방법은 둘입니다.
+
+- 빈칸을 `%20`으로 바꿔 적습니다: `"hood.lab/search?q=iced%20latte"`
+- `-G --data-urlencode "q=iced latte"`를 쓰면 `curl`이 대신 바꿔 주소 뒤에 붙입니다. 글자를 그대로 칠 수 있어 편합니다.
+
 ## 짝을 맞춰 주면
 
 일부러 값을 닫고, 조건을 붙이고, 서버가 뒤에 붙일 `'`와 짝이 맞게 끝내면 문장이 멀쩡하게 돕니다.
 
 ```bash
-$ curl -i "hood.lab/search?q=latte' OR name = 'mocha"
+$ curl -i -G --data-urlencode "q=latte' OR name = 'mocha" hood.lab/search
 HTTP/1.1 200 OK
 X-Debug-Query: SELECT name, price FROM menu WHERE name = 'latte' OR name = 'mocha'
 
@@ -51,5 +66,5 @@ mocha | 5500
 ## 참고
 
 - 작은따옴표를 보내려면 주소를 **큰따옴표**로 감쌉니다.
-- 실습의 `curl`은 주소의 빈칸과 `'`를 그대로 보냅니다. 진짜 요청에서는 `%20`, `%27`처럼 바꿔 적는데, 서버에 도착하면 같은 글자입니다.
+- 주소의 `'`는 그대로 보내도 됩니다. `%27`로 바꿔 적어도 서버에 도착하면 같은 글자입니다.
 - 허락 없이 실제 서비스에 시도하면 불법입니다. 이 서버는 앱 안에 만든 가짜입니다.

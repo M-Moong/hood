@@ -161,6 +161,7 @@ const commands: Record<
       ["curl -H '이름: 값'", "요청 헤더 바꾸기"],
       ["curl -d '이름=값'", "폼 값을 POST로 보내기"],
       ["curl -b '이름=값'", "쿠키 붙이기"],
+      ["curl -G --data-urlencode 'q=값' 주소", "빈칸이 든 검색어 보내기"],
       ["curl -L / -o 파일", "옮긴 주소 따라가기, 저장"],
       ["curl -c 파일 / -b 파일", "받은 쿠키 저장, 보내기"],
     ],
@@ -176,6 +177,7 @@ const commands: Record<
       ["curl -i 주소", "상태 코드·응답 헤더 보기"],
       ["curl -d '이름=값'", "폼 값을 POST로 보내기"],
       ["curl -b '이름=값'", "쿠키 붙이기"],
+      ["curl -G --data-urlencode 'q=값' 주소", "빈칸이 든 검색어 보내기"],
     ],
   },
   network: {
