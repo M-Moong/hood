@@ -62,6 +62,7 @@ const commands: Record<
     ],
     "권한과 나": [
       ["chmod 모드 파일", "권한 바꾸기"],
+      ["sudo 명령", "그대로 실행 (권한은 안 올라감)"],
       ["whoami, id", "나는 누구인가"],
       ["ps [aux]", "프로세스 목록(가짜)"],
       ["date", "hoodlab의 시각(고정)"],
@@ -446,6 +447,7 @@ export const ko = {
     achieved: "달성",
     notAchieved: "아직",
     bossGoals: (n: number) => `목표 ${n}개`,
+    bossGoalsNote: "보스전에서는 목표를 이뤄도 체크되지 않아요. 다 했다 싶으면 확인을 누르세요.",
     bossCheck: "확인",
     bossScore: (total: number, met: number) => `목표 ${total}개 중 ${met}개 달성.`,
     bossCheckNote: "목표를 하나라도 못 채웠으면 새 환경에서 처음부터예요.",

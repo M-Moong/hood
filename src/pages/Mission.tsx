@@ -423,7 +423,7 @@ function MissionView({ missionId }: { missionId: string }) {
                   ref={goalsHeading}
                   tabIndex={-1}
                   className={cn(
-                    "mt-4 mb-1 font-semibold",
+                    "mt-7 mb-1 text-[1.125rem] font-semibold",
                     !result && "@min-[30rem]:@max-[56rem]:mt-0",
                   )}
                 >
@@ -431,6 +431,9 @@ function MissionView({ missionId }: { missionId: string }) {
                     ? ko.mission.bossGoals(done.length)
                     : ko.mission.goalsCount(doneCount, done.length)}
                 </h2>
+                {boss && !completed && (
+                  <p className="mb-2 text-[0.875rem] text-muted">{ko.mission.bossGoalsNote}</p>
+                )}
                 <ul className="text-[0.9375rem]">
                   {mission.goals.map((g, i) => (
                     <li
