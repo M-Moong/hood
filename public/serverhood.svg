@@ -10,6 +10,6 @@
 <g fill="none" stroke="#ffe3e4" stroke-width="6" stroke-linejoin="round"><use href="#body"/></g>
 <use href="#body" fill="#1c1824"/>
 <path d="M64 29C81 36 92 51 92 70C92 89 79 100 64 100C49 100 36 89 36 70C36 51 47 36 64 29Z" fill="#060508"/>
-<g filter="url(#glow)" fill="#ff4d4f"><path d="M45 61L60 68L48 72Z M83 61L68 68L80 72Z"/></g><g fill="none" stroke="#ffe3e4" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"><path d="M56 114H96M84 114v9M93 114v7"/><circle cx="43" cy="114" r="13" fill="#1c1824"/></g><g filter="url(#glow)" fill="#ff4d4f"><circle cx="43" cy="114" r="5"/></g>
+<g fill="#1c1824" stroke="#ffe3e4" stroke-width="2.6"><rect x="44" y="48" width="40" height="11" rx="3"/><rect x="44" y="63" width="40" height="11" rx="3"/><rect x="44" y="78" width="40" height="11" rx="3"/></g><g fill="none" stroke="#ffe3e4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" opacity=".55"><path d="M62 53.5H77M62 68.5H77M62 83.5H77"/></g><g filter="url(#glow)" fill="#ff4d4f"><circle cx="51" cy="53.5" r="3.2"/><circle cx="51" cy="68.5" r="3.2"/><circle cx="51" cy="83.5" r="3.2"/></g><g fill="none" stroke="#ffe3e4" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" opacity=".35"><path d="M50 110Q64 118 78 110"/><path d="M42 118Q64 132 86 118"/></g>
 </g>
 </svg>

@@ -395,7 +395,6 @@ export const ko = {
     /**
      * 챕터 id별 보스 이름. 정해지지 않은 챕터는 비워 둔다.
      * 아이콘은 이름에서 정해진다(public/<소문자>.svg, <소문자>-cutout.svg).
-     * crypto·auth·server·foothold는 오너가 고르기 전의 추천안: 바꾸려면 여기와 그 두 파일만.
      */
     boss: {
       terminal: "HOODINAL",
@@ -404,8 +403,8 @@ export const ko = {
       web: "WEBHOOD",
       sqli: "SQHOOD",
       crypto: "CRYPTHOOD",
-      auth: "AUTHOOD",
-      server: "SERVHOOD",
+      auth: "HOODAUTH",
+      server: "SERVERHOOD",
       foothold: "FOOTHOOD",
     } as Record<string, string>,
   },

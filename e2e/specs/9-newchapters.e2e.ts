@@ -51,7 +51,7 @@ const chapters = [
   {
     title: "Auth",
     first: "auth-enum",
-    boss: "AUTHOOD",
+    boss: "HOODAUTH",
     stages: [
       [
         "curl -d 'id=nobody&pw=x' hood.lab/login > no.txt",
@@ -97,7 +97,7 @@ chapters.push(
   {
     title: "Server",
     first: "server-webshell",
-    boss: "SERVHOOD",
+    boss: "SERVERHOOD",
     stages: [
       [
         "grep cmd= access.log",

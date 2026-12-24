@@ -7,10 +7,9 @@
 </defs>
 <g clip-path="url(#tile)">
 <rect width="128" height="128" fill="url(#bg)"/>
-<g fill="#1c1824" stroke="#ffe3e4" stroke-width="5" stroke-linejoin="round"><path d="M36 34C24 30 17 19 19 6C27 17 37 18 47 23Z"/><path d="M92 34C104 30 111 19 109 6C101 17 91 18 81 23Z"/></g>
 <g fill="none" stroke="#ffe3e4" stroke-width="6" stroke-linejoin="round"><use href="#body"/></g>
 <use href="#body" fill="#1c1824"/>
 <path d="M64 29C81 36 92 51 92 70C92 89 79 100 64 100C49 100 36 89 36 70C36 51 47 36 64 29Z" fill="#060508"/>
-<g filter="url(#glow)" fill="#ff4d4f"><path d="M45 61L60 68L48 72Z M83 61L68 68L80 72Z"/></g><g fill="none" stroke="#ffe3e4" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"><path d="M45 110H83M45 121H83"/></g><g filter="url(#glow)" fill="#ff4d4f"><circle cx="50" cy="110" r="3.4"/><circle cx="50" cy="121" r="3.4"/></g>
+<g fill="none" stroke="#ff4d4f" stroke-linecap="round" stroke-width="3.6" filter="url(#glow)"><path d="M46 80C43 62 49 47 64 47S86 61 82 79"/><path d="M53 87C50 72 52 56 64 56S77 68 74 86"/><path d="M61 91C59 78 58 66 64 65S70 74 66 90"/></g><g fill="none" stroke="#ffe3e4" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" opacity=".35"><path d="M50 110Q64 118 78 110"/><path d="M42 118Q64 132 86 118"/></g>
 </g>
 </svg>

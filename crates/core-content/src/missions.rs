@@ -1564,7 +1564,7 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
     }
 
     #[test]
-    fn authood_can_be_solved() {
+    fn hoodauth_can_be_solved() {
         boss_solves(
             "auth-authood",
             &[
