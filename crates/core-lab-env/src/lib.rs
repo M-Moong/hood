@@ -4,6 +4,7 @@
 //! 환경은 메모리에만 있고, 정리할 호스트 파일·프로세스가 없다. 앱이 끝나면 함께 사라진다.
 pub use core_lab_engine::{Completion, Exchange, WebAction, WebReply};
 use core_lab_engine::{LabDef, LabError, LabSession, Limits, Session};
+pub use core_lab_engine::{SAVE, Screen};
 use std::{
     collections::HashMap,
     time::{Duration, Instant},
@@ -74,6 +75,7 @@ pub struct Reply {
     pub lab_id: String,
     pub output: String,
     pub clear: bool,
+    pub screens: Vec<Screen>,
     /// 실패한 명령이 있었다.
     pub failed: bool,
     pub prompt: String,
@@ -206,7 +208,13 @@ impl LabEnv {
 
     /// 명령 한 줄을 실행한다.
     pub fn input(&mut self, session: &str, line: &str) -> Result<Reply, EnvError> {
-        if line.len() > self.cfg.limits.max_line {
+        // nano의 저장 요청은 파일 내용을 담는다. 크기는 가상 디스크 한도로 막는다.
+        let max = if line.starts_with(SAVE) {
+            self.cfg.limits.max_bytes
+        } else {
+            self.cfg.limits.max_line
+        };
+        if line.len() > max {
             return Err(EnvError::InvalidInput("명령이 너무 깁니다"));
         }
         let e = self.entry(session)?;
@@ -226,6 +234,7 @@ impl LabEnv {
             lab_id,
             output: out.text,
             clear: out.clear,
+            screens: out.screens,
             failed: out.failed,
             prompt,
             goals,

@@ -5,6 +5,7 @@ use crate::def::{Accounts, Check, LabDef, LabError, parse_mode};
 use crate::expand::Var;
 use crate::opts::wants_help;
 use crate::parse::{self, Compound, INCOMPLETE, Link, Pipeline, Redirect, Script, Stage, Word};
+use crate::screen::{SAVE, Screen};
 use crate::script::Ctl;
 use crate::vfs::{self, Comps, Cred, Data, Errno, Vfs};
 use std::collections::BTreeMap;
@@ -46,6 +47,8 @@ pub struct Output {
     pub clear: bool,
     /// 줄 안의 명령 중 하나라도 실패했거나 해석하지 못했다.
     pub failed: bool,
+    /// 이 줄이 연 전체 화면 프로그램(차례대로).
+    pub screens: Vec<Screen>,
 }
 
 pub struct Session {
@@ -87,6 +90,7 @@ pub struct Session {
     pub(crate) screen: String,
     pub(crate) failed: bool,
     clear: bool,
+    pub(crate) screens: Vec<Screen>,
     pub(crate) cut: bool,
     subs: usize,
     /// 이번 줄에서 `>`가 명령보다 먼저 비운, 그 명령이 읽을 파일: (이유, 비우기 전 내용).
@@ -161,6 +165,7 @@ impl Session {
             screen: String::new(),
             failed: false,
             clear: false,
+            screens: Vec::new(),
             cut: false,
             subs: 0,
             clobbered: None,
@@ -252,8 +257,8 @@ impl Session {
     pub fn run(&mut self, line: &str) -> Output {
         let msg = |t: String| Output {
             text: t,
-            clear: false,
             failed: true,
+            ..Output::default()
         };
         let too_long = || {
             msg(format!(
@@ -264,6 +269,10 @@ impl Session {
         self.ran.clear();
         self.ran_from = 0;
         self.clobbered = None;
+        self.screens.clear();
+        if let Some(request) = line.strip_prefix(SAVE) {
+            return self.save(request);
+        }
         // Ctrl+C: 이어 치던 것을 버린다.
         if line == "\x03" {
             self.pending = None;
@@ -334,6 +343,7 @@ impl Session {
             out.text = format!("{l}\n{}", out.text);
         }
         self.update_goals();
+        out.screens = std::mem::take(&mut self.screens);
         out
     }
 
@@ -485,7 +495,7 @@ impl Session {
         }
     }
 
-    fn path_of(&self, name: &str) -> Result<Comps, Errno> {
+    pub(crate) fn path_of(&self, name: &str) -> Result<Comps, Errno> {
         vfs::normalize(&self.cwd, name, self.limits.max_depth)
     }
 
@@ -664,6 +674,15 @@ impl Session {
             stdin = self.inherited_input(name, args);
         }
         self.stdin_file = from_file;
+        if to_screen
+            && matches!(fd1, Dest::Out)
+            && let Some((code, err)) = self.open_screen(name, args, stdin.as_deref())
+        {
+            self.status = code;
+            self.failed |= code != 0;
+            self.route(fd2, &err, true, to_screen, out);
+            return Ok(());
+        }
         let mut r = self.exec(name, args, stdin.as_deref());
         self.clear |= r.clear;
         self.status = r.code;

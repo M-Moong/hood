@@ -1509,8 +1509,7 @@ mod tests {
     }
 
     fn out(s: &mut Session, line: &str) -> String {
-        let r = s.run(line);
-        r.text
+        crate::tests::shown(s.run(line))
     }
 
     /// 줄마다 성공 여부가 맞고 출력에 `want`가 모두 들어 있다.

@@ -288,7 +288,7 @@ impl Session {
         };
         match help_of(name).filter(|_| self.knows(name)) {
             Some(text) => CmdOut::ok(format!(
-                "{}(1) — Hood 실습 설명서\n\n{text}\n실제 리눅스의 man은 q를 눌러 나오지만, 이 터미널은 바로 끝나요.\n",
+                "{}(1) — Hood 실습 설명서\n\n{text}\n",
                 name.to_uppercase()
             )),
             None => CmdOut::fail(

@@ -74,6 +74,7 @@ pub const COMMANDS: &[&str] = &[
     "less",
     "more",
     "man",
+    "nano",
     "true",
     "false",
     "test",
@@ -134,7 +135,8 @@ Hood 실습 터미널 — 쓸 수 있는 명령
   chmod [-R -v] 모드 파일            권한 바꾸기 (예: chmod 600 파일, chmod u+x 파일)
   grep [-E -F -i -v -n -c -w -x -o -l -q -r -e -A -B -C] 패턴 [파일...]   줄 찾기 (정규식)
   find [폴더] [-name '*.log' -type f -perm -o+w -exec 명령 {} \\;]   파일 찾기
-  less 파일, more 파일   파일 내용 보기 (전부 보여 주고 바로 끝나요)
+  less 파일, more 파일   파일을 한 화면씩 보기 (q 로 나가요)
+  nano 파일           편집기 (저장 Ctrl+O, 나가기 Ctrl+X)
   head [-n N | -c N] [파일]  앞쪽 N줄      tail [-n N | -n +N | -c N] [파일]  뒤쪽
   wc [-l -w -c -m -L] [파일...]  줄·낱말·바이트·글자 수
   sort [-n -r -u -h -V -f -k 칸 -t 글자] [파일]   줄 정렬 (예: sort -t: -k2,2n)
@@ -338,8 +340,8 @@ pub(crate) fn apply_mode(spec: &str, cur: u16, dir: bool) -> Option<u16> {
 fn instead(name: &str) -> Option<&'static str> {
     Some(match name {
         "info" => "명령 설명은 man 명령 또는 명령 --help 로 볼 수 있어요.",
-        "vi" | "vim" | "nano" | "emacs" => {
-            "편집기는 없어요. echo 글 > 파일 (덮어쓰기), >> (이어 쓰기)로 저장하세요."
+        "vi" | "vim" | "emacs" => {
+            "이 편집기는 없어요. 대신 nano 파일 로 열어 고치세요. 저장 Ctrl+O, 나가기 Ctrl+X"
         }
         "whereis" => "명령이 있는지는 which 명령 또는 type 명령 으로 볼 수 있어요.",
         "exit" | "logout" => "이 터미널은 닫지 않아요. 다 했으면 미션 화면에서 나가면 돼요.",
@@ -473,6 +475,11 @@ impl Session {
             "tr" => self.cmd_tr(args, stdin),
             "tee" => self.cmd_tee(args, stdin),
             "less" | "more" => self.cmd_pager(name, args, stdin),
+            // 화면으로 여는 것은 `open_screen`이 먼저 받는다. 여기로 오면 터미널이 아니다.
+            "nano" => CmdOut::fail(
+                "Standard output is not a terminal\n  → nano는 혼자 쳐서 여세요. 예: nano memo.txt\n".into(),
+                1,
+            ),
             "man" => self.cmd_man(args),
             "test" | "[" => self.cmd_test(name, args),
             "env" | "printenv" => self.cmd_env(name, args),

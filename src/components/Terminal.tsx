@@ -3,13 +3,17 @@ import { Terminal as XTerm } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import { useEffect, useRef, useState } from "react";
 import { ko } from "@/i18n/ko";
-import { missionComplete, type LogEntry } from "@/lib/api";
+import { missionComplete, saveLine, type LogEntry, type Screen } from "@/lib/api";
+import { openScreen, type FullScreen } from "@/lib/fullscreen";
 import { clearSteps, introSteps, type Step } from "@/lib/intro";
 import { emptyEditor, erase, feed, paintPrompt, repaint, toEnd } from "@/lib/lineEditor";
 
 export interface TerminalReply {
   output: string;
   clear: boolean;
+  /** 출력에 앞서 전체 화면으로 열 것(less, more, nano). */
+  screens?: Screen[];
+  failed?: boolean;
   /** 없으면 이전 프롬프트를 그대로 쓴다. */
   prompt?: string;
   /** 스테이지를 클리어했다: 연출을 보여 주고(그동안 입력 잠금) 끝나면 `done`을 부른다. */
@@ -128,12 +132,15 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
       if (composing || e.type !== "keydown") return false;
       e.stopPropagation();
       if (e.key === "Escape") focusAfter(el);
+      else if (app) app.key("\t");
       else void complete();
       return false;
     });
 
     let disposed = false;
     let busy = false;
+    // 떠 있는 전체 화면 프로그램. 있으면 키는 모두 여기로 간다.
+    let app: FullScreen | null = null;
     let current = paintPrompt(prompt);
     const past = log
       .map((e) => e.line.trim())
@@ -146,6 +153,10 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
       if (refitting) return;
       const size = fit.proposeDimensions();
       if (!size || (size.cols === term.cols && size.rows === term.rows)) return;
+      if (app) {
+        fit.fit();
+        return app.draw();
+      }
       if (busy || !(editor.line || editor.search)) return fit.fit();
       refitting = true;
       term.write(erase(editor, current, term.cols), () => {
@@ -258,9 +269,30 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
       }
     };
 
+    /** 화면들을 차례로 연다. nano 저장으로 클리어하면 그 연출은 닫은 뒤에 한다. */
+    const showScreens = async (screens: Screen[]) => {
+      let cleared: TerminalReply["cleared"];
+      const save = async (name: string, text: string) => {
+        const out = await latest.current(saveLine(name, text));
+        cleared = out.cleared ?? cleared;
+        return out.failed ? out.output.trim() : null;
+      };
+      for (const screen of screens) {
+        if (disposed) break;
+        await new Promise<void>((done) => {
+          app = openScreen(term, screen, save, () => {
+            app = null;
+            done();
+          });
+        });
+      }
+      return cleared;
+    };
+
     const data = term.onData(async (input) => {
       // 조합 완료·붙여넣기가 여기로 온다.
       if (HANGUL.test(input)) return warnHangul();
+      if (app) return app.key(input);
       if (busy || steps.length || ended) return;
       const r = feed(editor, input, current, term.cols);
       editor = r.editor;
@@ -278,6 +310,10 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
           out = await latest.current(cancel ? "\x03" : r.line);
         } catch {
           out = { output: "", clear: false };
+        }
+        if (out.screens?.length) {
+          const cleared = await showScreens(out.screens);
+          out = { ...out, cleared: out.cleared ?? cleared };
         }
         busy = false;
         if (disposed) return;

@@ -93,8 +93,9 @@
 | 명령 | 되는 것 | 안 되는 것(안내가 나온다) |
 |---|---|---|
 | `find` | `-name -iname -type f/d -size -perm -user -empty -maxdepth -mindepth`, `! -not -a -o \( \)`, `-print -delete`, `-exec … {} \;`, `-exec … {} +` | `-mtime -path -regex -printf -ls -prune -print0 -execdir -ok` 등 |
-| `less`, `more` | 파일·파이프 내용을 전부 보여 주고 바로 끝난다. `less -N` | 화면 넘기기, 안에서 검색, `q` |
-| `man` | `man 명령`: `help 명령`, `명령 --help`와 같은 우리말 설명 | 실제 man 페이지 |
+| `less`, `more` | 화면에 낼 때 한 화면씩 본다. `less`는 `Space`·`b`·화살표·`j`·`k`·`d`·`u`·`g`·`G`, `/`·`?` 검색과 `n`·`N`, `h`, `q`, `-N`, `-S`. `more`는 화면보다 길면 `--More--`(`Space`, `Enter`, `q`). 파이프·`>`로 보내면 내용을 그대로 넘긴다 | 여러 파일 사이 이동(`:n`, 이어 붙여 보여 준다), `F`(따라가기), `v`, 표시(mark), `more`의 `/` 검색 |
+| `man` | `less` 화면으로 연다. 내용은 `help 명령`, `명령 --help`와 같은 우리말 설명 | 실제 man 페이지 |
+| `nano` | 열기·새 파일, 입력과 이동, `^O` 저장, `^X` 나가기, `^W` 찾기, `^K`·`^U`, `^C` 위치, `^G` 도움말. 권한이 없으면 저장에 실패한다 | 여러 버퍼, 되돌리기, 바꾸기(`^\`), 표시 선택, 옵션, 다른 파일에 덮어쓸 때 되묻기, 한글 직접 입력 |
 | `true`, `false`, `test`, `[` | `-e -f -d -s -r -w -x -z -n`, `= != < >`, `-eq -ne -lt -le -gt -ge -nt -ot`, `! -a -o \( \)` | `[[ ]]` |
 | `sed` | `s///`(`g`, `i`, 숫자, `p`, `&`, `\1`), `p d q`, 줄 번호·`$`·`/정규식/` 주소, 범위, `!`, `-n -E -i -i.bak -e`, `;` | `a i c y r w N`, hold space, `{ }`, `\U` |
 | `awk` | `$1 $0 $NF`, `-F -v`, 조건·`/정규식/`·범위, `BEGIN END`, `NR FNR NF FS OFS ORS FILENAME`, 변수·산술·배열, `if`, `for`, `next exit`, `print printf`, `length substr index split toupper tolower int sprintf` | `system()`, `print \| "명령"`, `print > 파일`, `getline`, `while`, `sub gsub match`, 사용자 함수 |
@@ -144,6 +145,7 @@
 - `sort`는 C 로캘(대문자가 먼저)이다. `en_US.UTF-8` 리눅스와 순서가 다를 수 있다.
 - `cut -c`는 글자 단위다(GNU는 바이트라 한글이 깨진다).
 - 한 명령의 오류는 출력보다 먼저 보인다(`cat a 없는파일 b`, `2>&1` 포함).
+- `less`·`nano` 아래 줄의 나가기 안내와 `^G`·`h` 도움말의 분량은 실제와 다르다.
 - `cp -i`, `rm -i`는 되물을 수 없어 하지 않는다. 지금 있는 폴더는 지우거나 옮길 수 없다.
 - 입력 없는 `cat > f`는 파일을 비우지 않고 방법을 알려 준다.
 - `sqlite3`의 오류는 실제의 영어 첫 줄 뒤에 SQL 위치 표시(`^--- error here`) 대신 우리말 안내를 붙인다. 웹 서버 응답의 SQL 오류도 같다.
@@ -178,5 +180,11 @@
 | 키보드에서 받는 `read`, `select` | 명령이 도는 동안 입력을 받지 않는다 |
 | `[[ ]]`, 배열, `${x/a/b}`, `${x:2:3}`, `set`, `trap` | 초보 미션 범위 밖. `test`, `sed`, `cut`으로 된다 |
 | 하드 링크(`ln`에 `-s` 없이) | 가상 파일시스템에 inode 공유가 없다 |
-| `vim`, `nano`, `top`, `ssh`, `wget`, `nc`, `ping` | 전체 화면 프로그램이거나 진짜 네트워크가 필요하다 |
+| `vim`, `top`, `ssh`, `wget`, `nc`, `ping` | 전체 화면 프로그램이거나 진짜 네트워크가 필요하다 |
 | `python`, `perl`, `node`, `gcc`, `apt` | 진짜 프로그램을 실행하지 않는다 |
+
+## 줄 편집 단축키
+
+bash(readline) 기본값과 같다: `^A` `^E` `^B` `^F` `Alt+B` `Alt+F`(macOS는 Option, Option·Ctrl+화살표도), `^D`(빈 줄에서는 아무것도 안 한다), `^H`, `^K` `^U` `^W` `Alt+Backspace` `Alt+D` `^Y`, `^P` `^N` `^R`(`^G` 취소), `^L`, `^C`.
+
+없는 것: `^T`, `^_`(되돌리기), `Alt+.`, `Alt+Y`, `^S` 정방향 검색. 운영체제·앱과 겹치는 것: macOS는 `Ctrl+←/→`를 화면(Spaces) 전환이 먼저 가져갈 수 있고, `Ctrl+-`·`Cmd+-`는 화면 축소다. Windows·Linux에서 `^V`는 붙여넣기가 아닐 수 있다(확인 안 함).

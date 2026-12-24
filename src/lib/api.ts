@@ -109,6 +109,7 @@ export interface MissionResult {
 export interface MissionReply {
   output: string;
   clear: boolean;
+  screens: Screen[];
   prompt: string;
   done: boolean[];
   failed: boolean;
@@ -139,6 +140,15 @@ export const getMissions = () => invoke<Overview>("get_missions");
 export const markIntroSeen = () => invoke<void>("mark_intro_seen");
 export const startMission = (missionId: string) =>
   invoke<MissionStarted>("start_mission", { missionId });
+/** 전체 화면으로 열 것. */
+export type Screen =
+  | { kind: "less"; name: string | null; text: string; numbers: boolean; chop: boolean }
+  | { kind: "more"; text: string }
+  | { kind: "nano"; name: string | null; text: string; message: string };
+
+/** nano의 저장은 `\0이름\0내용` 줄로 보낸다. 채점과 진행 저장이 다른 명령과 같다. */
+export const saveLine = (name: string, text: string) => `\0${name}\0${text}`;
+
 export const missionInput = (session: string, line: string) =>
   invoke<MissionReply>("mission_input", { session, line });
 /** Tab 완성: 커서 자리에 넣을 글자와, 후보가 여럿일 때 보여 줄 이름. */

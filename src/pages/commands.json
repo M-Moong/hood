@@ -249,8 +249,12 @@
       "output": "우유 사기\n"
     },
     "less / more 파일": {
-      "command": "less memo.txt",
+      "command": "less memo.txt | head -n 5",
       "output": "우유 사기\n"
+    },
+    "nano 파일": {
+      "command": "nano memo.txt",
+      "output": ""
     },
     "echo 글자": {
       "command": "echo hello hood",
