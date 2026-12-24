@@ -11,13 +11,10 @@ minutes: 3
 ```bash
 $ touch old.txt
 $ ls
-Documents
-Downloads
-old.txt
+Documents  Downloads  old.txt
 $ rm old.txt
 $ ls
-Documents
-Downloads
+Documents  Downloads
 ```
 
 ## 폴더는 -r
@@ -33,6 +30,5 @@ rm: cannot remove 'practice': Is a directory
   → 폴더를 지우려면 rm -r를 쓰세요.
 $ rm -r practice
 $ ls
-Documents
-Downloads
+Documents  Downloads
 ```

@@ -6,8 +6,7 @@ minutes: 6
 ---
 ```bash
 $ ls /var/log
-auth.log
-README.txt
+auth.log  README.txt
 ```
 
 실제 서버에는 파일이 훨씬 많습니다. 자주 보는 것들입니다.

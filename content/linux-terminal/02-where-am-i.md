@@ -17,18 +17,14 @@ $ pwd
 
 ```bash
 $ ls
-Documents
-Downloads
+Documents  Downloads
 ```
 
 이름이 `.`으로 시작하는 파일은 숨김 파일입니다. `-a` 옵션을 붙이면 함께 보입니다. `ls` 뒤에 폴더 이름을 적으면 그 폴더를 들여다봅니다.
 
 ```bash
 $ ls -a Downloads
-.
-..
-photo-list.txt
-.whisper
+.  ..  photo-list.txt  .whisper
 ```
 
 여기서 `.`은 현재 폴더, `..`은 한 단계 위 폴더입니다.

@@ -1732,6 +1732,8 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
         }
     }
 
+    include!("../tests/support/columns.rs");
+
     /// "더 보기" 본문의 `$` 예시는 연결된 미션의 처음 상태에서 적힌 출력 그대로 나온다.
     #[test]
     fn lesson_examples_match_the_simulator() {
@@ -1777,8 +1779,9 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
                 assert!(!examples.is_empty(), "{}: 예시가 없다", lesson.id);
                 for m in linked {
                     let mut s = session(m);
+                    s.mark_listings();
                     for (cmd, want) in &examples {
-                        let got = s.run(cmd).text;
+                        let got = columns(&s.run(cmd).text);
                         assert_eq!(&got, want, "{} / {}: $ {cmd}", lesson.id, m.id);
                     }
                 }

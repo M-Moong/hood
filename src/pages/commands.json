@@ -222,7 +222,7 @@
     },
     "ls [-l -a -t]": {
       "command": "ls -a",
-      "output": ".\n..\naccess.log\napp.bin\ndocs\nempty\nfruit.txt\nfruit2.txt\nmemo.txt\nmenu.txt\nnums.txt\n.secret\nshop.db\n"
+      "output": ".           empty       nums.txt\n..          fruit.txt   .secret\naccess.log  fruit2.txt  shop.db\napp.bin     memo.txt\ndocs        menu.txt\n"
     },
     "cd 폴더": {
       "command": "cd docs && pwd",
@@ -270,15 +270,15 @@
     },
     "rmdir 폴더": {
       "command": "rmdir empty && ls",
-      "output": "access.log\napp.bin\ndocs\nfruit.txt\nfruit2.txt\nmemo.txt\nmenu.txt\nnums.txt\nshop.db\n"
+      "output": "access.log  fruit.txt   menu.txt\napp.bin     fruit2.txt  nums.txt\ndocs        memo.txt    shop.db\n"
     },
     "touch 파일": {
       "command": "touch new.txt && ls",
-      "output": "access.log\napp.bin\ndocs\nempty\nfruit.txt\nfruit2.txt\nmemo.txt\nmenu.txt\nnew.txt\nnums.txt\nshop.db\n"
+      "output": "access.log  fruit.txt   new.txt\napp.bin     fruit2.txt  nums.txt\ndocs        memo.txt    shop.db\nempty       menu.txt\n"
     },
     "mv 원본 대상": {
       "command": "mv memo.txt note.txt && ls",
-      "output": "access.log\napp.bin\ndocs\nempty\nfruit.txt\nfruit2.txt\nmenu.txt\nnote.txt\nnums.txt\nshop.db\n"
+      "output": "access.log  fruit.txt   nums.txt\napp.bin     fruit2.txt  shop.db\ndocs        menu.txt\nempty       note.txt\n"
     },
     "cp [-r] 원본 대상": {
       "command": "cp -r docs backup && ls backup",
@@ -286,7 +286,7 @@
     },
     "rm [-r] 대상": {
       "command": "rm -r docs && ls",
-      "output": "access.log\napp.bin\nempty\nfruit.txt\nfruit2.txt\nmemo.txt\nmenu.txt\nnums.txt\nshop.db\n"
+      "output": "access.log  fruit.txt   menu.txt\napp.bin     fruit2.txt  nums.txt\nempty       memo.txt    shop.db\n"
     },
     "ln -s 원본 링크": {
       "command": "ln -s memo.txt m && ls -l m",
@@ -358,7 +358,7 @@
     },
     "*, ?, [abc], {1..5}": {
       "command": "ls *.txt",
-      "output": "fruit.txt\nfruit2.txt\nmemo.txt\nmenu.txt\nnums.txt\n"
+      "output": "fruit.txt   memo.txt  nums.txt\nfruit2.txt  menu.txt\n"
     },
     "a && b, a || b, a ; b": {
       "command": "cat none || echo 없다",

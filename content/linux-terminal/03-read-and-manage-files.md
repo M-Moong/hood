@@ -46,6 +46,5 @@ $ tail -n 1 practice/memo.txt
 $ cp practice/memo.txt practice/memo.bak
 $ mv practice/memo.bak practice/old.txt
 $ ls practice
-memo.txt
-old.txt
+memo.txt  old.txt
 ```
