@@ -41,12 +41,11 @@ mod tests {
         "terminal", "network", "auth", "web", "sqli", "logs", "crypto", "server", "foothold",
     ];
 
-    /// 백틱·굵은 글씨 안의 글(명령, 강조)은 말투가 달라도 같아야 한다.
-    fn marked(text: &str) -> Vec<&str> {
-        let mut found: Vec<&str> = text.split('`').skip(1).step_by(2).collect();
-        found.extend(text.split("**").skip(1).step_by(2));
-        found.sort_unstable();
-        found
+    /// 백틱 안의 명령·경로는 말투가 달라도 같아야 한다. 굵은 글씨는 말끝이 달라질 수 있어 개수만 본다.
+    fn marked(text: &str) -> (Vec<&str>, usize) {
+        let mut code: Vec<&str> = text.split('`').skip(1).step_by(2).collect();
+        code.sort_unstable();
+        (code, text.matches("**").count())
     }
 
     /// 파일 이름·경로·명령·숫자처럼 문제를 푸는 데 쓰는 영문·숫자 낱말.

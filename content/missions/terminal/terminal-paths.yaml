@@ -46,11 +46,7 @@ goals:
       command: "`cd`에 절대 경로를 붙인다."
       answer: ["cd /tmp"]
 mistakes:
-  - {
-      command: cd,
-      arg: downloads,
-      line: "downloads? 대문자 D도 못 보나. 이름은 대소문자를 가린다.",
-    }
+  - { command: cd, arg: downloads, line: "downloads? 대문자 D를 잊었군. 이름은 대소문자를 가린다." }
   - { command: cd, arg: Download, line: "끝의 s는 어디 팔아먹었나. Downloads다." }
   - { command: cd.., line: "붙여 쓰면 모르는 명령이 된다. `cd ..` 처럼 띄워라." }
   - { command: cat, arg: whisper, line: "점(.)까지가 이름이다. 숨김 파일을 우습게 보지 마라." }

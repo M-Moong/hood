@@ -85,7 +85,7 @@ goals:
       command: "`grep 'sed -i' incident/server/bash_history > ~/how.txt`"
       answer: ["grep 'sed -i' incident/server/bash_history > ~/how.txt"]
 mistakes:
-  - { command: rm, line: "증거를 지우면 너도 같은 놈이다. 조사할 때는 읽기만 해라." }
+  - { command: rm, line: "증거를 지우면 침입자와 다를 게 없다. 조사할 때는 읽기만 해라." }
 nudge: "두 파일을 눈으로 견줄 셈인가? 차이를 말해 주는 명령이 있다."
 success:
   line: "…지운 자리까지 읽었군. 없어진 것도 흔적이라는 걸 아는구나."
