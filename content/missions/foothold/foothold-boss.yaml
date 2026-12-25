@@ -30,6 +30,8 @@ files:
       Dec  9 02:50:11 pay sshd[801]: Failed password for root from 192.0.2.66 port 40022 ssh2
       Dec  9 02:50:14 pay sshd[801]: Failed password for root from 192.0.2.66 port 40025 ssh2
       Dec  9 03:12:40 pay sshd[822]: Accepted password for deploy from 198.51.100.61 port 51514 ssh2
+      Dec  9 03:14:05 pay sudo:   deploy : TTY=pts/0 ; PWD=/home/deploy ; USER=root ; COMMAND=/usr/sbin/useradd -o -u 0 -g 0 -M -d /var/tmp -s /bin/bash support
+      Dec  9 03:14:05 pay useradd[825]: new user: name=support, UID=0, GID=0, home=/var/tmp, shell=/bin/bash, from=/dev/pts/0
       Dec  9 03:40:02 pay sshd[830]: Accepted publickey for deploy from 192.0.2.10 port 50010 ssh2
       Dec  9 04:05:19 pay sshd[844]: Accepted publickey for support from 198.51.100.61 port 51990 ssh2
   - path: /home/rookie/case/known-keys.txt

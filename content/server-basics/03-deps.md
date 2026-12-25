@@ -13,8 +13,8 @@ $ nmap -sV -p 8080 web
 Starting Nmap 7.94 ( https://nmap.org ) at 2026-12-09 09:00 KST
 Nmap scan report for web (10.30.0.20)
 Host is up (0.00044s latency).
-PORT     STATE SERVICE  VERSION
-8080/tcp open  http-alt CafeAdmin 1.2.0
+PORT     STATE SERVICE VERSION
+8080/tcp open  http    CafeAdmin 1.2.0
 
 Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
 Nmap done: 1 IP address (1 host up) scanned in 5.03 seconds

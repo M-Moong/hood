@@ -11,7 +11,7 @@ minutes: 7
 ```bash
 $ cat clean.sha256
 80ee99fb69b0dad2b13ec89c69f26e56ea0b72fc467c6f4a12e73bdb702d3f90  app/config.ini
-75464a0752bb3dad9000a286c9ed3f4308af548775446fb954fd23ee90ea9032  app/login.sh
+ed3182b70b97b72e54b27cfef5dbe8fed38c888ab3253ada8bca5d6cddda99cd  app/login.sh
 e76b1f6995c375fdcc6a485418cd53370b4fdbd98c8ce18e8e3d78aed1980af1  app/start.sh
 ```
 
@@ -21,9 +21,9 @@ e76b1f6995c375fdcc6a485418cd53370b4fdbd98c8ce18e8e3d78aed1980af1  app/start.sh
 $ sha256sum app/* > now.sha256
 $ diff clean.sha256 now.sha256
 2c2
-< 75464a0752bb3dad9000a286c9ed3f4308af548775446fb954fd23ee90ea9032  app/login.sh
+< ed3182b70b97b72e54b27cfef5dbe8fed38c888ab3253ada8bca5d6cddda99cd  app/login.sh
 ---
-> 1f0b2266f86616e72eb9b78d90fcb10e8c47ac6eef22bf83b9719562acebb797  app/login.sh
+> a0870731bb65491be89b36484a81c0cbc8401a644cc29df80b307d53685d9295  app/login.sh
 ```
 
 다른 줄의 파일이 바뀐 것입니다. 실제 리눅스에서는 `sha256sum -c clean.sha256` 한 번으로도 견줄 수 있지만, 이 실습 터미널은 아직 `-c`를 지원하지 않습니다.

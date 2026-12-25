@@ -4,7 +4,7 @@ minutes: 10
 briefing: |
   incident/server/auth.log는 서버에 남은 기록, incident/logserver/auth.log는 따로 보내 둔 사본이다.
   `diff`로 견줘 사라진 줄 수를 ~/count.txt, 그 시간에 로그인에 성공한 IP를 ~/ip.txt에 적어라.
-  incident/server/bash_history에서 기록을 지운 명령 줄은 ~/how.txt에 저장한다.
+  침입자가 root로 친 명령 기록 incident/server/bash_history에서 기록을 지운 명령 줄은 ~/how.txt에 저장한다.
 user: rookie
 cwd: /home/rookie
 groups:
@@ -22,6 +22,8 @@ files:
       Dec 12 00:44:10 hood-server sshd[4110]: Accepted publickey for ops from 192.0.2.20 port 50110 ssh2
       Dec 12 01:17:01 hood-server CRON[4125]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
       Dec 12 01:36:52 hood-server sshd[4131]: Failed password for ops from 192.0.2.20 port 50200 ssh2
+      Dec 12 03:40:22 hood-server sshd[4160]: Received disconnect from 203.0.113.88 port 41990:11: disconnected by user
+      Dec 12 03:40:22 hood-server sshd[4160]: pam_unix(sshd:session): session closed for user deploy
       Dec 12 04:17:01 hood-server CRON[4190]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
       Dec 12 04:52:13 hood-server sshd[4201]: Accepted publickey for ops from 192.0.2.20 port 50411 ssh2
       Dec 12 05:17:01 hood-server CRON[4215]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
@@ -32,6 +34,7 @@ files:
       ls -la
       tail -n 20 /var/log/auth.log
       sed -i '/^Dec 12 0[23]:/d' /var/log/auth.log
+      systemctl restart rsyslog
       exit
   - path: /home/rookie/incident/logserver/auth.log
     content: |
@@ -54,7 +57,7 @@ files:
 goals:
   - id: count
     text: "서버 기록에서 사라진 줄 수를 ~/count.txt에 적기"
-    check: { type: file_text, path: /home/rookie/count.txt, equals: "8" }
+    check: { type: file_text, path: /home/rookie/count.txt, equals: "6" }
     hint:
       direction: "두 파일의 차이를 보여 주는 명령이 있다. 앞에 적은 파일에 없고 뒤에만 있는 줄은 `>`로 시작한다."
       command: "`diff 서버파일 사본파일 | grep -c '^>'`"

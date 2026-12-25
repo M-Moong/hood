@@ -42,7 +42,7 @@ net:
       addr: 10.30.0.20
       ports:
         - { port: 80, service: http, version: "nginx 1.24.0" }
-        - { port: 8080, service: http-alt, version: "CafeAdmin 1.2.0" }
+        - { port: 8080, service: http, version: "CafeAdmin 1.2.0" }
 goals:
   - id: ver
     text: "web 8080 포트의 관리 도구 버전(숫자만)을 ~/ver.txt에 적기"
@@ -81,7 +81,7 @@ goals:
         reqlet==2.9.0
         logpipe==1.4.2
     hint:
-      direction: "두 줄의 버전만 바꾸면 된다. Log에서 배운 글 바꾸기가 파일도 고칠 수 있다."
+      direction: "두 줄의 버전만 바꾸면 된다. `sed`는 글을 바꾸는 명령이고, `-i`를 붙이면 파일을 고친다."
       command: "`sed -i 's/옛글/새글/' 파일`"
       answer:
         - "sed -i 's/imgkit==4.2.1/imgkit==4.3.0/' requirements.txt"
