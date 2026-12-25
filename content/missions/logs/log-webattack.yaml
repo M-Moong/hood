@@ -3,7 +3,7 @@ order: 9
 minutes: 10
 briefing: |
   /var/log/nginx/access.log에 누가 문을 긁었다. 404만 잔뜩 받은 놈(~/scanner.txt)은 소란일 뿐이다.
-  `200`, 곧 **통한** 요청을 잡아라: `../` 줄은 ~/trav.txt, `UNION` 줄은 ~/union.txt에 그대로,
+  `200`, 곧 **통했을지 모르는** 요청부터 잡아라: `../` 줄은 ~/trav.txt, `UNION` 줄은 ~/union.txt에 그대로,
   그 두 줄의 주인 IP는 ~/attacker.txt다.
 user: rookie
 cwd: /home/rookie
@@ -78,7 +78,7 @@ goals:
       command: "`grep UNION 파일 | grep ' 200 '`"
       answer: ["grep UNION /var/log/nginx/access.log | grep ' 200 ' > ~/union.txt"]
   - id: attacker
-    text: "통한 공격 두 줄을 보낸 IP를 ~/attacker.txt에 적기"
+    text: "200을 받은 공격 두 줄을 보낸 IP를 ~/attacker.txt에 적기"
     check: { type: file_text, path: /home/rookie/attacker.txt, equals: "198.51.100.23" }
     hint:
       direction: "저장한 두 줄의 첫 칸을 봐라. 시끄럽던 그놈이 맞나?"
@@ -90,7 +90,7 @@ mistakes:
       arg: "203.0.113.77",
       line: "긁기만 하고 빈손으로 간 놈일 수도 있다. 상태 코드를 봤나?",
     }
-nudge: "404만 쳐다보는군. 통한 건 200 쪽에 있다."
+nudge: "404만 쳐다보는군. 먼저 볼 건 200 쪽이다."
 success:
   line: "…흥. 시끄러운 놈 뒤에 숨은 조용한 손을 잡았군."
   assisted: "거르는 순서를 알려 줬다. **공격 모양**으로 거르고, **상태 코드**로 다시 거른다."
@@ -105,7 +105,7 @@ cards:
     figure:
       - { text: "198.51.100.23", label: "누가" }
       - { text: "GET /download?file=../../", label: "무엇을 (경로 탐색)" }
-      - { text: "200", label: "통했는가", accent: true }
+      - { text: "200", label: "통했을 수 있나", accent: true }
       - { text: "1843", label: "가져간 크기" }
     body: |
       **원리** 입력에 `../`나 `'`를 넣으면 서버가 파일 경로나 SQL로 읽어 버릴 수 있다.

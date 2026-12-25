@@ -2,7 +2,7 @@ title: 안 거쳐도 되는 문
 order: 4
 minutes: 8
 briefing: |
-  "2단계 인증이 있으니 안전해." ~/coworker.txt의 동료 계정으로 확인해 주겠다.
+  "2단계 인증이 있으니 안전해." ~/coworker.txt의 허락받은 시험 계정으로 확인해 주겠다.
   로그인 응답이 가라는 주소는 ~/step.txt, 번호 입력 없이 연 /home 응답은 ~/home.txt에 저장해라.
   고친 /v2에서 같은 짓을 했을 때의 /v2/home 상태 코드는 ~/v2.txt에 적어라.
 user: rookie
@@ -15,7 +15,8 @@ files:
   - { path: /home/rookie, dir: true }
   - path: /home/rookie/coworker.txt
     content: |
-      점검 허락: mina (동료). hood.lab 에서만 씁니다.
+      점검 승인: hood.lab 서비스 운영자. 범위는 hood.lab 뿐입니다.
+      시험 계정: mina (본인 동의)
       id=mina
       pw=mina-pass-7
 http:
@@ -130,5 +131,5 @@ cards:
       - { text: "GET /home", label: "서버가 단계를 확인해야 할 곳", accent: true }
     body: |
       **원리** 앞 단계를 확인하지 않는 화면은 주소를 직접 부르면 열린다. **탐지** 번호 확인 없이 바로 내부 화면으로 가는 요청.
-      **방어** 서버가 세션에 "2단계 완료"를 기록하고 요청마다 확인한다. 허락받은 계정만 시험한다.
+      **방어** 서버가 세션에 "2단계 완료"를 기록하고 요청마다 확인한다. 서비스 운영자가 승인한 시스템과 계정만 시험한다.
     more: auth-two-factor

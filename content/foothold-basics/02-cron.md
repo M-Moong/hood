@@ -16,6 +16,8 @@ $ cat /etc/cron.d/cleanup
 
 `*/5`는 "5분마다"입니다. 여섯째 칸이 `root`면 그 스크립트의 내용이 곧 root의 명령입니다.
 
+이 실습은 `/etc/cron.d/`를 봅니다. 실제 점검에서는 `/etc/crontab`, `/etc/cron.daily/` 같은 폴더, 계정별 `crontab -l`, `systemctl list-timers`도 모두 봅니다. 공격자는 계정의 crontab에도 작업을 심습니다.
+
 ## 파일 권한
 
 ```bash
@@ -27,7 +29,7 @@ $ ls -l /opt/jobs/cleanup.sh
 
 ## 폴더 권한
 
-파일이 잠겨 있어도 **폴더**에 쓸 수 있으면 파일을 지우고 같은 이름으로 새로 만들 수 있습니다. 폴더 자체는 `ls -ld`로 봅니다.
+파일이 잠겨 있어도 **폴더**에 쓸 수 있으면 파일을 지우고 같은 이름으로 새로 만들 수 있습니다. 폴더 자체는 `ls -ld`로 봅니다. 단, 권한 끝이 `t`(sticky)인 폴더(`/tmp`)에서는 남의 파일을 지우거나 이름을 바꿀 수 없습니다.
 
 ```bash
 $ ls -ld /srv/tools

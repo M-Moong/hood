@@ -23,7 +23,7 @@ files:
   - path: /home/rookie/welcome-mail.txt
     content: |
       [신규 직원 안내] 첫 비밀번호는 Welcome2026 입니다.
-      첫 로그인 때 꼭 바꿔 주세요. (점검 범위: hood.lab 의 위 계정만, 한 번씩)
+      첫 로그인 때 꼭 바꿔 주세요. (점검 범위: hood.lab 의 위 계정만, 비밀번호 추측은 한 번씩)
 http:
   - on: POST hood.lab/login
     form: ["id=sora", "pw=Welcome2026"]
