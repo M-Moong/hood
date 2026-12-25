@@ -37,7 +37,9 @@ mod tests {
     use crate::{ROOT_DENIED, bundled_fail_lines, bundled_tracks};
 
     /// 두 말투를 다 쓴 챕터. 챕터를 채우면 여기에 더한다.
-    const DONE: &[&str] = &["terminal", "network", "auth", "web", "sqli"];
+    const DONE: &[&str] = &[
+        "terminal", "network", "auth", "web", "sqli", "logs", "crypto", "server", "foothold",
+    ];
 
     /// 백틱·굵은 글씨 안의 글(명령, 강조)은 말투가 달라도 같아야 한다.
     fn marked(text: &str) -> Vec<&str> {
