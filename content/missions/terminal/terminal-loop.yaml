@@ -134,7 +134,7 @@ goals:
     text: "lock.txt의 해시와 같은 열쇠 파일의 내용을 ~/real.txt에 저장하기"
     check: { type: file_text, path: /home/rookie/real.txt, equals: "HOOD-D1AD-DBDA" }
     hint:
-      direction: "`sha256sum`은 파일 여러 개를 한 번에 받는다. 찾을 값은 `$(cat lock.txt)`로 명령 안에 끼워 넣어라."
+      direction: "`sha256sum`은 파일 여러 개를 한 번에 받는다. 찾을 값은 `$(cat lock.txt)`로 명령 안에 끼워 넣는다."
       command: '`sha256sum keys/*.txt | grep "$(cat lock.txt)"`로 이름을 알아낸 뒤 `cat`으로 저장한다.'
       answer:
         - 'sha256sum keys/*.txt | grep "$(cat lock.txt)"'

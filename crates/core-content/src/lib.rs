@@ -4,7 +4,7 @@
 //! 미션은 `content/missions/`(`missions.rs`). 레슨 본문은 개념 카드의 "더 보기"로 쓴다.
 mod missions;
 mod tones;
-pub use core_lab_engine::LabDef;
+pub use core_lab_engine::{LabDef, ROOT_DENIED};
 use core_lab_engine::{LabSession, Limits};
 pub use missions::{
     Card, Hint, Mission, MissionGoal, Piece, Success, Track, bundled_fail_lines, bundled_tracks,

@@ -36,7 +36,7 @@ goals:
         09:07 fail stranger
         09:11 fail stranger
     hint:
-      direction: 원하는 줄만 걸러서, 화면 대신 파일로 보내라.
+      direction: 원하는 줄만 걸러서, 화면 대신 파일로 보낸다.
       command: "`grep 글자 파일`로 거르고 `>`로 저장한다."
       answer: ["grep fail ~/visitors.log > ~/fails.txt"]
   - id: count-fails
@@ -44,7 +44,7 @@ goals:
     required_files: [/home/rookie/visitors.log]
     check: { type: file_text, path: /home/rookie/count.txt, equals: "3" }
     hint:
-      direction: 거른 결과를 줄 세는 명령에 그대로 넘겨라.
+      direction: 거른 결과를 줄 세는 명령에 그대로 넘긴다.
       command: "`|`로 `grep`과 `wc -l`을 잇고 `>`로 저장한다."
       answer: ["grep fail ~/visitors.log | wc -l > ~/count.txt"]
   - id: append-memo

@@ -57,7 +57,7 @@ goals:
     text: "latte를 검색할 때 서버가 뒤지는 표의 이름을 ~/table.txt에 적기"
     check: { type: file_text, path: /home/rookie/table.txt, equals: "menu" }
     hint:
-      direction: "응답 헤더까지 받아라. 질문 문장에서 `FROM` 바로 뒤가 뒤질 표다. 주소에 `?`가 있으면 따옴표로 감싼다."
+      direction: "응답 헤더까지 받는다. 질문 문장에서 `FROM` 바로 뒤가 뒤질 표다. 주소에 `?`가 있으면 따옴표로 감싼다."
       command: "`curl -i 'hood.lab/search?q=latte'`로 보고 `echo 이름 > 파일`로 적는다."
       answer: ["curl -i 'hood.lab/search?q=latte'", "echo menu > ~/table.txt"]
   - id: query
@@ -67,14 +67,14 @@ goals:
       path: /home/rookie/query.txt
       equals: "X-Debug-Query: SELECT name, price FROM menu WHERE name = 'mocha'"
     hint:
-      direction: "주소의 `q=` 뒤만 바꾸고, 응답에서 한 줄만 건져라. 줄 건지는 명령은 아는 것이다."
+      direction: "주소의 `q=` 뒤만 바꾸고, 응답에서 한 줄만 건진다. 줄 건지는 명령은 아는 것이다."
       command: "`curl -i '주소' | grep 글자 > 파일` 꼴이다."
       answer: ["curl -i 'hood.lab/search?q=mocha' | grep X-Debug-Query > ~/query.txt"]
   - id: owner
     text: "1번 회원의 별명을 ~/owner.txt에 적기"
     check: { type: file_text, path: /home/rookie/owner.txt, equals: "hood_owner" }
     hint:
-      direction: "네 페이지를 먼저 열어 봐라. 주소의 숫자가 그대로 `WHERE id =` 뒤로 들어간다. 그 숫자는 누가 정하지?"
+      direction: "내 페이지를 먼저 열어 본다. 주소의 숫자가 그대로 `WHERE id =` 뒤로 들어간다. 그 숫자는 누가 정할까?"
       command: "`curl -i 'hood.lab/member?id=2'`에서 `id=` 뒤를 바꾼다."
       answer:
         [

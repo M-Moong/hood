@@ -53,7 +53,7 @@ goals:
     text: "root가 돌리는 스크립트 중 누구나 내용을 고칠 수 있는 것의 경로를 ~/file.txt에 적기"
     check: { type: file_text, path: /home/rookie/file.txt, equals: "/opt/jobs/cleanup.sh" }
     hint:
-      direction: "cron 파일에서 스크립트 경로를 모으고, 하나씩 권한 글자를 봐라. 마지막 세 글자에 `w`가 있으면 누구나 쓴다."
+      direction: "cron 파일에서 스크립트 경로를 모으고, 하나씩 권한 글자를 본다. 마지막 세 글자에 `w`가 있으면 누구나 쓴다."
       command: "`cat /etc/cron.d/*` 뒤에 `ls -l 경로…`"
       answer:
         - "cat /etc/cron.d/*"
@@ -63,7 +63,7 @@ goals:
     text: "파일은 잠겼지만 폴더가 열려 바꿔치기할 수 있는 스크립트의 경로를 ~/dir.txt에 적기"
     check: { type: file_text, path: /home/rookie/dir.txt, equals: "/srv/tools/backup.sh" }
     hint:
-      direction: "폴더에 쓸 수 있으면 안의 파일을 지우고 같은 이름으로 새로 만들 수 있다. 폴더 **자체**의 권한을 봐라. 끝이 `t`면 남의 파일은 못 지운다."
+      direction: "폴더에 쓸 수 있으면 안의 파일을 지우고 같은 이름으로 새로 만들 수 있다. 폴더 **자체**의 권한을 본다. 끝이 `t`면 남의 파일은 못 지운다."
       command: "`ls -ld 폴더`"
       answer:
         - "ls -ld /opt/jobs /srv/tools /usr/local/bin"

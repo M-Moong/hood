@@ -107,21 +107,21 @@ goals:
     text: "로그인 실패가 몰린 IP를 ~/suspect.txt에 적기"
     check: { type: file_text, path: /home/rookie/suspect.txt, equals: "203.0.113.77" }
     hint:
-      direction: "실패 줄만 거른 다음, 어느 IP가 줄줄이 나오는지 봐라."
+      direction: "실패 줄만 거른 다음, 어느 IP가 줄줄이 나오는지 본다."
       command: "`grep Failed 파일`로 보고 `echo IP > 파일`로 적는다."
       answer: ["grep Failed /var/log/auth.log", "echo 203.0.113.77 > ~/suspect.txt"]
   - id: count
     text: "그 IP의 Failed 줄 수를 ~/count.txt에 적기"
     check: { type: file_text, path: /home/rookie/count.txt, equals: "34" }
     hint:
-      direction: "두 번 거른 다음 줄 수를 세라. 눈으로 세지 마라."
+      direction: "두 번 거른 다음 줄 수를 센다. 눈으로 세지 않는다."
       command: "`grep Failed 파일 | grep IP | wc -l` 꼴이다."
       answer: ["grep Failed /var/log/auth.log | grep 203.0.113.77 | wc -l > ~/count.txt"]
   - id: account
     text: "그 IP가 로그인에 성공한 계정을 ~/account.txt에 적기"
     check: { type: file_text, path: /home/rookie/account.txt, equals: "deploy" }
     hint:
-      direction: "두드리기만 했나, 들어왔나? 성공 기록에서 같은 IP를 찾아라."
+      direction: "두드리기만 했을까, 들어왔을까? 성공 기록에서 같은 IP를 찾는다."
       command: "`grep Accepted 파일 | grep IP` 꼴이다."
       answer: ["grep Accepted /var/log/auth.log | grep 203.0.113.77", "echo deploy > ~/account.txt"]
 mistakes:

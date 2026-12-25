@@ -48,7 +48,7 @@ goals:
     text: "404를 가장 많이 받은 IP를 ~/scanner.txt에 적기"
     check: { type: file_text, path: /home/rookie/scanner.txt, equals: "203.0.113.77" }
     hint:
-      direction: "상태 코드가 404인 줄만 남기고, IP 칸을 세어라."
+      direction: "상태 코드가 404인 줄만 남기고, IP 칸을 센다."
       command: "`awk '$9 == 404 {print $1}'` 다음에 `sort | uniq -c | sort -rn`."
       answer:
         - "awk '$9 == 404 {print $1}' /var/log/nginx/access.log | sort | uniq -c | sort -rn"
@@ -62,7 +62,7 @@ goals:
         equals: '198.51.100.23 - - [12/Dec/2026:09:21:19 +0900] "GET /download?file=../../../etc/passwd HTTP/1.1" 200 1843 "-" "Mozilla/5.0"',
       }
     hint:
-      direction: "`../`는 '한 칸 위 폴더'다. 점은 `grep`에서 '아무 글자'라서 `\\.`로 적거나 `-F`를 쓴다. 상태 코드로 한 번 더 걸러라."
+      direction: "`../`는 '한 칸 위 폴더'다. 점은 `grep`에서 '아무 글자'라서 `\\.`로 적거나 `-F`를 쓴다. 상태 코드로 한 번 더 거른다."
       command: "`grep -F '../' 파일 | grep ' 200 '`"
       answer: ["grep -F '../' /var/log/nginx/access.log | grep ' 200 ' > ~/trav.txt"]
   - id: union
@@ -74,14 +74,14 @@ goals:
         equals: '198.51.100.23 - - [12/Dec/2026:09:30:02 +0900] "GET /products?id=1%27%20UNION%20SELECT%20id,pw%20FROM%20users-- HTTP/1.1" 200 5120 "-" "Mozilla/5.0"',
       }
     hint:
-      direction: "`%27`은 작은따옴표, `%20`은 빈칸이다. 따옴표만으로는 손님의 `devil's`도 걸리니 SQL 낱말로 좁혀라."
+      direction: "`%27`은 작은따옴표, `%20`은 빈칸이다. 따옴표만으로는 손님의 `devil's`도 걸리니 SQL 낱말로 좁힌다."
       command: "`grep UNION 파일 | grep ' 200 '`"
       answer: ["grep UNION /var/log/nginx/access.log | grep ' 200 ' > ~/union.txt"]
   - id: attacker
     text: "200을 받은 공격 두 줄을 보낸 IP를 ~/attacker.txt에 적기"
     check: { type: file_text, path: /home/rookie/attacker.txt, equals: "198.51.100.23" }
     hint:
-      direction: "저장한 두 줄의 첫 칸을 봐라. 시끄럽던 그놈이 맞나?"
+      direction: "저장한 두 줄의 첫 칸을 본다. 시끄럽던 그 IP가 맞을까?"
       command: "`cut -d' ' -f1 ~/trav.txt ~/union.txt`"
       answer: ["cut -d' ' -f1 ~/trav.txt ~/union.txt", "echo 198.51.100.23 > ~/attacker.txt"]
 mistakes:

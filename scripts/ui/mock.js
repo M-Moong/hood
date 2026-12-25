@@ -35,7 +35,7 @@
     return {
       session: "s1",
       missionId: id,
-      briefing: m.placement ? say(m.briefing) : m.briefing,
+      briefing: say(m.briefing),
       goals: m.goals.map((g) => ({ id: g.id, text: g.text })),
       done: [...st.done],
       prompt,

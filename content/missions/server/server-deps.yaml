@@ -62,7 +62,7 @@ goals:
         imgkit
         yamlite
     hint:
-      direction: "두 파일을 나란히 놓고 **이름만 보지 말고 버전까지** 견줘라. 공지 버전 이상이면 이미 고친 것이다."
+      direction: "두 파일을 나란히 놓고 **이름만 보지 말고 버전까지** 견준다. 공지 버전 이상이면 이미 고친 것이다."
       command: "`cat deps.txt advisories.txt`로 견주고 `echo 이름 > 파일`, 둘째는 `>>`."
       answer:
         - "cat deps.txt advisories.txt"

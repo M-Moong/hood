@@ -35,8 +35,8 @@ goals:
     required_files: [/home/rookie/share/plan.txt]
     check: { type: file_text, path: /home/rookie/answer.txt, equals: plan.txt }
     hint:
-      direction: 자세한 목록의 첫 10글자를 봐라. 맨 뒤 세 글자가 '그 외 모두'의 권한이다.
-      command: "`ls -l`로 보고 `echo 이름 > ~/answer.txt`로 적어라."
+      direction: 자세한 목록의 첫 10글자를 본다. 맨 뒤 세 글자가 '그 외 모두'의 권한이다.
+      command: "`ls -l`로 보고 `echo 이름 > ~/answer.txt`로 적는다."
       answer: ["ls -l ~/share", "echo plan.txt > ~/answer.txt"]
   - id: find-owner
     text: master.key의 주인 이름을 ~/owner.txt에 적기
@@ -54,7 +54,7 @@ mistakes:
   - { command: echo, arg: menu.txt, line: "`r--`는 읽기만이다. 고치려면 `w`가 있어야지." }
 nudge: 글자 열 개를 못 읽어서 쩔쩔매는군. 힌트를 원하나?
 success:
-  line: "호오, 암호문 같던 글자를 읽어냈군. 조금은 사람 구실을 하겠어."
+  line: "호오, 암호문 같던 글자를 읽어냈군. 조금은 쓸 만해졌군."
   assisted: "답안지를 베껴 냈군. 열 글자 읽는 법은 카드로 외워 둬라."
   explain:
     - "`ls -l`의 첫 글자는 종류, 다음 아홉 글자는 소유자·그룹·그 외의 권한이다."

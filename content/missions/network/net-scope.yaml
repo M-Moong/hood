@@ -44,7 +44,7 @@ goals:
     text: "의뢰서에서 제외한 주소를 ~/exclude.txt에 적기"
     check: { type: file_text, path: /home/rookie/exclude.txt, equals: "10.10.0.30" }
     hint:
-      direction: "의뢰서를 끝까지 읽어라. 대상 범위 안에 있어도 빠지는 곳이 있다."
+      direction: "의뢰서를 끝까지 읽는다. 대상 범위 안에 있어도 빠지는 곳이 있다."
       command: "`cat roe.txt` 또는 `grep 제외 roe.txt`"
       answer: ["cat roe.txt", "echo 10.10.0.30 > exclude.txt"]
   - id: targets
@@ -58,7 +58,7 @@ goals:
         10.10.0.20
         10.10.0.40
     hint:
-      direction: "`/24`는 앞 세 칸이 같은 주소들이다. 그 안의 것만 고르고, 제외 주소는 다시 빼라."
+      direction: "`/24`는 앞 세 칸이 같은 주소들이다. 그 안의 것만 고르고, 제외 주소는 다시 뺀다."
       command: "`grep '^10\\.10\\.0\\.' assets.txt | grep -v '\\.30$'`"
       answer: ["grep '^10\\.10\\.0\\.' assets.txt | grep -v '\\.30$' > targets.txt"]
   - id: contact

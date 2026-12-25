@@ -154,10 +154,10 @@ goals:
     text: "~/report/code.txt를 주인만 읽고 쓰게 잠그기"
     check: { type: mode, path: /home/rookie/report/code.txt, mode: "600" }
 fail_lines:
-  - "후훗, SELECT애송이 FROM 패배자. 1행 반환."
+  - "후훗, SELECT 실수 FROM 애송이. 1행 반환."
   - "따옴표 하나 못 닫고 문을 닫았군."
   - "SQHOOD가 네 이름 뒤에 `--`를 붙였다. 너는 이제 주석이다."
-  - "UNION은 했는데 머리와는 연결이 안 됐나?"
+  - "UNION은 했는데 보고서와는 연결이 안 됐나?"
   - "예? 아니오? SQHOOD의 대답은 '아니오'다, 애송이."
 success:
   line: "…대답 없는 금고까지 열어 버렸다고? 후, SQHOOD를 주석 처리하다니. 오늘만 인정해 주지."

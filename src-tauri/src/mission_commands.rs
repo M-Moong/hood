@@ -1,7 +1,7 @@
 //! 미션 IPC command. 얇은 어댑터: 입력 검증·진행도 기록만 하고 시뮬레이션은 `core-lab-env`가 맡는다.
 //! 실제 셸·프로세스·파일·네트워크를 쓰지 않는다 (ADR 0002).
 use crate::commands::{AppState, storage};
-use core_content::{Card, Mission, Track, Voices};
+use core_content::{Card, Mission, ROOT_DENIED, Track, Voices};
 use core_lab_env::{
     Completion as TabCompletion, EnvConfig, EnvError, LabEnv, Reply, SAVE, Screen, View,
 };
@@ -104,6 +104,13 @@ impl MissionState {
         }
         .map_or(line, String::as_str)
         .to_string()
+    }
+
+    /// 터미널 출력에 섞인 HoodMan의 말(`/` 권한 거절)을 `tone`의 말로 바꾼다.
+    fn voiced(&self, tone: Tone, output: String) -> String {
+        ROOT_DENIED
+            .iter()
+            .fold(output, |out, line| out.replace(line, &self.say(tone, line)))
     }
 
     fn mission(&self, id: &str) -> Result<&Mission, String> {
@@ -464,12 +471,7 @@ fn begin(
     Ok(MissionStarted {
         session: v.session,
         mission_id: v.lab_id,
-        // 일반 미션의 briefing은 미션 설명이라 말투를 타지 않는다.
-        briefing: if m.placement {
-            missions.say(tone, &m.briefing)
-        } else {
-            m.briefing.clone()
-        },
+        briefing: missions.say(tone, &m.briefing),
         goals: m
             .goals
             .iter()
@@ -498,7 +500,8 @@ fn start(
     let mut inner = missions.lock();
     let v = inner.env.start(mission_id).map_err(code)?;
     let session = v.session.clone();
-    let mut started = begin(missions, &mut inner, v, tone(app))?;
+    let tone = tone(app);
+    let mut started = begin(missions, &mut inner, v, tone)?;
     // 못 읽거나 깨진 기록은 없는 것으로 본다.
     let Some(saved) = app
         .store()
@@ -532,7 +535,7 @@ fn start(
         log.push(LogEntry {
             prompt: std::mem::replace(&mut prompt, r.prompt),
             line: line.clone(),
-            output: r.output,
+            output: missions.voiced(tone, r.output),
             clear: r.clear,
         });
     }
@@ -545,7 +548,7 @@ fn start(
     {
         let _ = app.store().delete_run(mission_id);
         let v = inner.env.reset(&session).map_err(code)?;
-        return begin(missions, &mut inner, v, tone(app));
+        return begin(missions, &mut inner, v, tone);
     }
     // 보스는 "확인" 전까지 달성 여부를 알려 주지 않는다.
     if m.placement {
@@ -615,7 +618,7 @@ fn input(
             }
         }
         return Ok(MissionReply {
-            output: r.output,
+            output: missions.voiced(tone(app), r.output),
             clear: r.clear,
             screens: r.screens,
             prompt: r.prompt,
@@ -664,7 +667,7 @@ fn input(
         .mistake(line, progressed, &r.output)
         .filter(|_| !line.starts_with(SAVE))
         .map(|quip| missions.say(tone(app), quip));
-    let mut output = r.output;
+    let mut output = missions.voiced(tone(app), r.output);
     // 끝낸 화면의 HoodMan 칸은 클리어 대사가 차지하므로, 깬 한마디는 터미널에 남긴다.
     if progressed
         && result.is_some()
@@ -884,6 +887,28 @@ mod tests {
     }
 
     #[test]
+    fn root_denied_in_the_terminal_follows_the_tone_and_replays() {
+        let (app, ms) = state();
+        let settings = core_progress::Settings {
+            tone: Tone::Senior,
+            ..Default::default()
+        };
+        app.store().set_settings(settings).unwrap();
+        let s = start(&app, &ms, FIRST).unwrap();
+        let out = input(&app, &ms, &s.session, "mkdir /nope").unwrap().output;
+        let replay = start(&app, &ms, FIRST).unwrap().log.pop().unwrap().output;
+        for text in [out, replay] {
+            assert!(
+                ROOT_DENIED
+                    .iter()
+                    .any(|l| text.contains(&ms.say(Tone::Senior, l))),
+                "{text}"
+            );
+            assert!(ROOT_DENIED.iter().all(|l| !text.contains(l)), "{text}");
+        }
+    }
+
+    #[test]
     fn tone_applies_at_once_and_missing_lines_stay_original() {
         let (app, ms) = state();
         let say = |tone| {
@@ -899,8 +924,7 @@ mod tests {
         let original = say(Tone::Hoodman);
         let senior = say(Tone::Senior);
         let host = say(Tone::Host);
-        // 일반 미션의 설명은 그대로다.
-        assert!(original.0 == senior.0 && original.0 == host.0);
+        assert!(original.0 != senior.0 && senior.0 != host.0);
         assert!(original.1 != senior.1 && senior.1 != host.1);
         assert!(original.2 != senior.2 && senior.2 != host.2);
         assert_eq!(ms.say(Tone::Host, "없는 대사"), "없는 대사");

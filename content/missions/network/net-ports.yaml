@@ -74,7 +74,7 @@ goals:
     text: "files에서 방화벽이 막은(filtered) 포트 번호를 ~/blocked.txt에 적기"
     check: { type: file_text, path: /home/rookie/blocked.txt, equals: "23" }
     hint:
-      direction: "서버 한 대의 문들을 한 번에 훑어라. 열림·닫힘 말고 세 번째 상태가 하나 있다."
+      direction: "서버 한 대의 문들을 한 번에 훑는다. 열림·닫힘 말고 세 번째 상태가 하나 있다."
       command: "`nmap files`. `STATE` 칸이 `filtered`인 줄의 `PORT` 앞 숫자다."
       answer: ["nmap files", "echo 23 > ~/blocked.txt"]
   - id: pick

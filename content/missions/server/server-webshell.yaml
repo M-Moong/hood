@@ -53,7 +53,7 @@ goals:
     text: "올려 놓고 불러 쓴 웹셸의 파일 이름을 ~/shell.txt에 적기"
     check: { type: file_text, path: /home/rookie/shell.txt, equals: "avatar.php" }
     hint:
-      direction: "올린 뒤에는 불러야 한다. `POST /upload.php` 다음에 **같은 IP**가 무엇을 요청했는지 봐라."
+      direction: "올린 뒤에는 불러야 한다. `POST /upload.php` 다음에 **같은 IP**가 무엇을 요청했는지 본다."
       command: "`grep 낱말 access.log`로 좁히고 이름만 `echo`로 적는다."
       answer:
         - "grep 203.0.113.50 access.log"
@@ -62,7 +62,7 @@ goals:
     text: "그 파일을 올린 IP를 ~/ip.txt에 적기"
     check: { type: file_text, path: /home/rookie/ip.txt, equals: "203.0.113.50" }
     hint:
-      direction: "올리기는 `POST`다. 누가 `upload.php`에 보냈나?"
+      direction: "올리기는 `POST`다. 누가 `upload.php`에 보냈을까?"
       command: "`grep POST access.log`"
       answer:
         - "grep POST access.log"
@@ -72,7 +72,7 @@ goals:
     check:
       { type: file_text, path: /home/rookie/hidden.txt, equals: "/var/www/shop/assets/.thumb.php" }
     hint:
-      direction: "이름은 속여도 하는 일은 같다. 첫 웹셸을 열어 보고, 같은 글자가 든 파일을 웹 폴더에서 통째로 뒤져라."
+      direction: "이름은 속여도 하는 일은 같다. 첫 웹셸을 열어 보고, 같은 글자가 든 파일을 웹 폴더에서 통째로 뒤진다."
       command: "`grep -rl '낱말(' 폴더` — `-l`은 파일 이름만 보여 준다."
       answer:
         - "grep -rl 'system(' /var/www/shop"

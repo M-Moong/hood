@@ -76,7 +76,7 @@ goals:
     text: "따옴표가 든 진짜 메뉴 devil's latte를, 그걸 찾아 주는 쪽 서버에서 받아 ~/devil.txt에 저장하기"
     check: { type: file_text, path: /home/rookie/devil.txt, equals: "devil's latte | 6660" }
     hint:
-      direction: "두 서버에 `devil's latte`를 그대로 검색해 봐라. 한쪽은 이름 속의 따옴표에 문장이 깨지고, 한쪽은 그냥 글자로 본다."
+      direction: "두 서버에 `devil's latte`를 그대로 검색해 본다. 한쪽은 이름 속의 따옴표에 문장이 깨지고, 한쪽은 그냥 글자로 본다."
       command: '`curl -G --data-urlencode "q=devil''s latte" hood.lab/v?/search > 파일`에서 되는 쪽 번호를 넣는다.'
       answer:
         - curl -G --data-urlencode "q=devil's latte" hood.lab/v2/search > ~/devil.txt

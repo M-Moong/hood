@@ -39,14 +39,14 @@ goals:
     text: "/staff의 상태 코드(숫자 세 자리)를 ~/staff.txt에 적기"
     check: { type: file_text, path: /home/rookie/staff.txt, equals: "403" }
     hint:
-      direction: "그냥 받으면 본문만 온다. 응답의 첫 줄까지 달라고 해라. 숫자는 HTTP/1.1 바로 뒤다."
+      direction: "그냥 받으면 본문만 온다. 응답의 첫 줄까지 달라고 한다. 숫자는 HTTP/1.1 바로 뒤다."
       command: "`curl -i 주소`로 보고 `echo 숫자 > 파일`로 적는다."
       answer: ["curl -i hood.lab/staff", "echo 403 > ~/staff.txt"]
   - id: event
     text: "/event의 상태 코드를 ~/event.txt에 적기"
     check: { type: file_text, path: /home/rookie/event.txt, equals: "404" }
     hint:
-      direction: "본문은 /staff와 똑같아 보인다. 속지 말고 첫 줄을 봐라."
+      direction: "본문은 /staff와 똑같아 보인다. 속지 말고 첫 줄을 본다."
       command: "이번에도 `curl -i`다."
       answer: ["curl -i hood.lab/event", "echo 404 > ~/event.txt"]
   - id: coupon

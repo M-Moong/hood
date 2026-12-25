@@ -258,19 +258,19 @@ export const ko = {
   navShort: { home: "홈", missions: "미션", codex: "도감", commands: "명령어", settings: "설정" },
   common: {
     loading: "불러오는 중…",
-    loadError: "불러오지 못했습니다.",
+    loadError: "불러오지 못했어요.",
     retry: "다시 시도",
     minutes: (n: number) => `약 ${n}분`,
   },
   home: {
     tagline: "터미널에 직접 명령을 치면서 배우는 해킹",
-    /** HoodMan 등급. 순서는 lib/missions.ts의 rank(): 처음, 시작함, 보스 1·2·3개, 전부. */
+    /** 악당 말투의 HoodMan 등급(다른 말투는 tones.ts). 순서는 lib/missions.ts의 rank(): 처음, 시작함, 보스 1·2·3개, 전부. */
     hoodman: ["애송이", "애송이", "풋내기", "수습", "조수", "해커"],
     daily: {
       title: "오늘의 한 문제",
       ask: "이 명령을 치면 뭐가 나올까?",
       right: "정답",
-      wrong: "틀렸다",
+      wrong: "오답",
     },
     steps: {
       terminal: {
@@ -310,12 +310,12 @@ export const ko = {
         text: "낮은 권한으로 둘러보고, 예약 작업과 몰래 만든 계정, 바뀐 파일을 찾아 증거를 남긴다.",
       },
     },
-    safety: "모든 실습은 앱 안의 시뮬레이션입니다. 외부 네트워크와 실제 파일에는 접근하지 않아요.",
+    safety: "모든 실습은 앱 안의 시뮬레이션이에요. 외부 네트워크와 실제 파일에는 접근하지 않아요.",
     resume: "이어하기",
     allDone: "열린 미션을 모두 마쳤어요.",
   },
   commandPage: {
-    note: "따로 표시가 없는 명령은 모든 미션에서 됩니다.",
+    note: "따로 표시가 없는 명령은 모든 미션에서 돼요.",
     sheet: {
       search: "명령 검색",
       placeholder: "명령이나 뜻으로 찾기 (예: 삭제, grep)",
@@ -371,7 +371,7 @@ export const ko = {
     start: "첫 미션 시작",
   },
   legal:
-    "직접 허락받지 않은 시스템에는 절대 쓰지 마세요. 허락 없이 남의 시스템에 접속을 시도하면 불법입니다.",
+    "직접 허락받지 않은 시스템에는 절대 쓰지 마세요. 허락 없이 남의 시스템에 접속을 시도하면 불법이에요.",
   track: {
     soon: "준비 중",
     placementNote: "STAGE를 모두 깨면 열려요.",
@@ -413,7 +413,7 @@ export const ko = {
   codex: {
     count: (total: number, owned: number) => `${owned}/${total} 수집`,
     countLabel: (total: number, owned: number) => `${total}개 중 ${owned}개 수집`,
-    empty: "아직 카드가 없어요. 첫 미션을 끝내면 생깁니다.",
+    empty: "아직 카드가 없어요. 첫 미션을 끝내면 생겨요.",
     // 숫자를 읽은 끝소리에 받침이 없으면(이·사·오·구) "를".
     unlock: (n: number) =>
       `STAGE ${String(n).padStart(2, "0")}${[2, 4, 5, 9].includes(n % 10) ? "를" : "을"} 깨면 열림`,
@@ -427,9 +427,9 @@ export const ko = {
     more: "더 보기",
   },
   mission: {
-    safety: "앱 안의 시뮬레이션입니다. 외부 네트워크와 실제 파일에는 접근하지 않아요.",
+    safety: "앱 안의 시뮬레이션이에요. 외부 네트워크와 실제 파일에는 접근하지 않아요.",
     starting: "실습 환경을 준비하는 중…",
-    startError: "실습 환경을 시작하지 못했습니다.",
+    startError: "실습 환경을 시작하지 못했어요.",
     panel: "미션 안내",
     resize: "미션 안내 폭 조절",
     stage: (n: number) => `STAGE ${String(n).padStart(2, "0")}`,
@@ -451,12 +451,12 @@ export const ko = {
     bossCheck: "확인",
     bossScore: (total: number, met: number) => `목표 ${total}개 중 ${met}개 달성.`,
     bossCheckNote: "목표를 하나라도 못 채웠으면 새 환경에서 처음부터예요.",
-    bossCheckError: "확인하지 못했습니다.",
+    bossCheckError: "확인하지 못했어요.",
     bossAsk: "정말 끝났다고? 틀리면 처음부터다, 애송이.",
     bossAskDo: "채점",
     bossAskCancel: "계속하기",
     bossCleared: "혼자 격파",
-    bossResetConfirm: "바꾼 파일이 처음으로 돌아갑니다. 다시 시작할까요?",
+    bossResetConfirm: "바꾼 파일이 처음으로 돌아가요. 다시 시작할까요?",
     gameOver: "GAME OVER",
     gameOverLine: "후훗, 증거를 네 손으로 날렸군. 되돌릴 방법은 없다, 애송이.",
     gameOverRetry: "처음부터 다시",
@@ -517,36 +517,36 @@ export const ko = {
     footholdCommandHelp: Object.values(commands.foothold).flat(),
     hintNote: "힌트를 쓰면 '훈수 받음'으로 남아요. 벌점은 없어요.",
     lostFile: "후훗, 원본을 날렸군. 다시하기를 눌러라, 애송이.",
-    hintError: "힌트를 불러오지 못했습니다.",
+    hintError: "힌트를 불러오지 못했어요.",
     cards: "개념 카드",
     cardsCount: (n: number) => `${n}장`,
     explain: "방금 한 일과 왜 됐는지",
     newCards: "개념 도감에 추가됨",
     again: "다시 도전",
     reset: "다시하기",
-    resetConfirm: "바꾼 파일과 열어 본 힌트가 처음으로 돌아갑니다. 다시 시작할까요?",
+    resetConfirm: "바꾼 파일과 열어 본 힌트가 처음으로 돌아가요. 다시 시작할까요?",
     resetDo: "초기화",
     cancel: "취소",
-    resetError: "초기화하지 못했습니다.",
-    saveError: "완료를 저장하지 못했습니다.",
-    connectionLost: "실습 환경과 연결이 끊겼습니다. 다시 시작해 주세요.",
+    resetError: "초기화하지 못했어요.",
+    saveError: "완료를 저장하지 못했어요.",
+    connectionLost: "실습 환경과 연결이 끊겼어요. 다시 시작해 주세요.",
     restart: "다시 시작",
-    inputError: "명령을 처리하지 못했습니다.",
+    inputError: "명령을 처리하지 못했어요.",
     expired: "30분 동안 쓰지 않아 실습 환경이 만료됐어요. 다시 시작해 주세요.",
   },
   reset: {
     button: "전체 초기화",
-    hint: "미션 진행 기록, 개념 도감, 설정을 모두 지웁니다. 되돌릴 수 없어요.",
-    confirm1: "미션 진행 기록, 개념 도감, 설정을 모두 지웁니다. 계속할까요?",
-    confirm2: "마지막 확인입니다. 지운 데이터는 되돌릴 수 없습니다.",
+    hint: "미션 진행 기록, 개념 도감, 설정을 모두 지워요. 되돌릴 수 없어요.",
+    confirm1: "미션 진행 기록, 개념 도감, 설정을 모두 지워요. 계속할까요?",
+    confirm2: "마지막 확인이에요. 지운 데이터는 되돌릴 수 없어요.",
     cancel: "취소",
     continue: "계속",
     deleteAll: "모두 삭제",
-    error: "초기화하지 못했습니다.",
+    error: "초기화하지 못했어요.",
   },
   settings: {
     zoomHint: `확대·축소: ${mod} +/-, 초기화: ${mod} 0`,
-    saveError: "설정을 저장하지 못했습니다.",
+    saveError: "설정을 저장하지 못했어요.",
     tone: "HoodMan 말투",
     /** 예시는 같은 상황(한참 멈췄을 때)의 대사. */
     tones: {
@@ -554,29 +554,36 @@ export const ko = {
         name: "무뚝뚝한 악당",
         sample: "화면만 노려본다고 답이 나오나? 힌트 버튼은 장식이 아니다.",
       },
-      senior: { name: "친절한 선배", sample: "어디서 막혔어? 힌트 버튼 눌러도 괜찮아." },
-      host: { name: "게임 진행자", sample: "잠시 정지 상태! 힌트 버튼이 대기 중입니다." },
+      senior: {
+        name: "친절한 선배",
+        sample:
+          "어디서 막혔어? 남은 목표를 위에서부터 보고, 떠오르는 명령이 없으면 힌트 버튼을 눌러 봐.",
+      },
+      host: {
+        name: "게임 진행자",
+        sample: "진행이 잠시 멈췄습니다. 힌트 버튼을 누르면 한 단계씩 공개됩니다.",
+      },
     },
     data: "내 데이터",
     export: "JSON 내보내기",
     exported: "저장한 파일:",
-    exportError: "내보내지 못했습니다.",
+    exportError: "내보내지 못했어요.",
     import: "JSON 가져오기",
     importConfirm: (name: string) =>
-      `${name} 파일의 내용으로 지금의 미션 완료 기록과 설정을 덮어씁니다. 계속할까요?`,
+      `${name} 파일의 내용으로 지금의 미션 완료 기록과 설정을 덮어써요. 계속할까요?`,
     importDo: "덮어쓰기",
-    imported: "가져왔습니다.",
-    importInvalid: "Hood에서 내보낸 진행 기록 파일이 아니에요. 기존 기록은 그대로입니다.",
-    importVersion: "이 앱이 읽을 수 없는 버전의 파일이에요. 기존 기록은 그대로입니다.",
-    importError: "가져오지 못했습니다. 기존 기록은 그대로입니다.",
+    imported: "가져왔어요.",
+    importInvalid: "Hood에서 내보낸 진행 기록 파일이 아니에요. 기존 기록은 그대로예요.",
+    importVersion: "이 앱이 읽을 수 없는 버전의 파일이에요. 기존 기록은 그대로예요.",
+    importError: "가져오지 못했어요. 기존 기록은 그대로예요.",
     logDir: "로그 폴더:",
   },
   startup: {
-    recovered: "저장 파일이 손상되어 새로 시작했어요. 원래 파일은 지우지 않고 여기에 옮겼습니다:",
+    recovered: "저장 파일이 손상되어 새로 시작했어요. 원래 파일은 지우지 않고 여기에 옮겼어요:",
     newer:
-      "저장 파일이 더 새 버전의 Hood에서 만들어졌어요. 앱을 업데이트해 주세요. 파일은 그대로입니다:",
+      "저장 파일이 더 새 버전의 Hood에서 만들어졌어요. 앱을 업데이트해 주세요. 파일은 그대로예요:",
     unavailable:
-      "저장 파일을 열지 못했어요. 파일은 그대로입니다. 다른 Hood 창을 닫고 다시 실행해 주세요:",
+      "저장 파일을 열지 못했어요. 파일은 그대로예요. 다른 Hood 창을 닫고 다시 실행해 주세요:",
     dismiss: "확인",
   },
   about: {
@@ -585,7 +592,7 @@ export const ko = {
     issuesUrl: "https://github.com/M-Moong/hood/issues",
   },
   routeError: {
-    title: "화면을 표시하지 못했습니다.",
+    title: "화면을 표시하지 못했어요.",
     reload: "다시 불러오기",
   },
   update: {

@@ -43,13 +43,13 @@ goals:
     text: reports 안의 memo.txt에 done 이라고 적기
     check: { type: file_text, path: /home/rookie/Documents/reports/memo.txt, equals: done }
     hint:
-      direction: 화면에 나올 글자를 파일로 돌려 담아라.
+      direction: 화면에 나올 글자를 파일로 돌려 담는다.
       command: "`echo 글자 > 파일` 꼴이다."
       answer: ["echo done > ~/Documents/reports/memo.txt"]
 mistakes:
   - { command: mkdir, arg: reports, line: "거긴 Documents가 아니다. 어디 서 있는지 보고 만들어라." }
   - { command: mkdir, arg: documents/reports, line: "documents는 없다. D는 대문자다." }
-  - { command: cd, arg: documents, line: "documents? 대문자 D다. 눈은 두 개 아니었나." }
+  - { command: cd, arg: documents, line: "documents? 대문자 D다. 대소문자도 못 가리나." }
   - { command: cp, line: "복사는 옮긴 게 아니다. 원본이 그대로 뒹굴고 있지 않나." }
 nudge: 청소 하나에 이렇게 오래 걸려서야. 힌트가 필요한가?
 success:

@@ -52,12 +52,12 @@ test("고른 답은 그날 다시 켜도 남고, 다음 날에는 새 문제다"
   const q = daily.questions[day % 30]!;
   const wrong = q.choices[(q.answer + 1) % 3]!;
   fireEvent.click(screen.getByText(wrong, { selector: "button code", normalizer: (s) => s }));
-  expect(screen.getByRole("status")).toHaveTextContent(`틀렸다${q.why}`);
+  expect(screen.getByRole("status")).toHaveTextContent(`오답${q.why}`);
   // 한 번 고른 답은 바뀌지 않는다.
   fireEvent.click(
     screen.getByText(q.choices[q.answer]!, { selector: "button code", normalizer: (s) => s }),
   );
-  expect(screen.getByRole("status")).toHaveTextContent(`틀렸다${q.why}`);
+  expect(screen.getByRole("status")).toHaveTextContent(`오답${q.why}`);
 
   view.unmount();
   view = open();

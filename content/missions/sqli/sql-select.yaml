@@ -37,7 +37,7 @@ goals:
     text: "shop.db 안에 어떤 표가 있는지 보기"
     check: { type: ran, command: sqlite3, arg: .tables }
     hint:
-      direction: "DB는 표의 묶음이다. 안을 뒤지기 전에 표의 이름부터 물어라."
+      direction: "DB는 표의 묶음이다. 안을 뒤지기 전에 표의 이름부터 묻는다."
       command: "`sqlite3 파일 .tables` 꼴이다. 파일은 shop.db다."
       answer: ["sqlite3 shop.db .tables"]
   - id: all

@@ -37,7 +37,7 @@ goals:
     text: "player.bin에 박힌 license_key 값을 ~/key.txt에 적기"
     check: { type: file_text, path: /home/rookie/key.txt, equals: "HK-7Q2-LUNA" }
     hint:
-      direction: "실행 파일 속에도 읽을 수 있는 글자는 남는다. 그것만 뽑아내라."
+      direction: "실행 파일 속에도 읽을 수 있는 글자는 남는다. 그것만 뽑아낸다."
       command: "`strings 파일 | grep key`로 찾은 뒤 값만 `echo`로 적는다."
       answer:
         - "strings usb/player.bin | grep license"
@@ -51,7 +51,7 @@ goals:
         equals: '<rdf:Description exif:GPSLatitude="37,33.99N" exif:GPSLongitude="126,58.68E"/>',
       }
     hint:
-      direction: "이 사진은 편집 프로그램이 촬영 위치를 **글로도** 적어 뒀다. 뽑아서 GPS가 든 줄만 골라라."
+      direction: "이 사진은 편집 프로그램이 촬영 위치를 **글로도** 적어 뒀다. 뽑아서 GPS가 든 줄만 고른다."
       command: "`strings 파일 | grep GPS > 파일`"
       answer:
         - "strings usb/holiday.jpg | grep GPS > gps.txt"
@@ -81,5 +81,5 @@ cards:
       - { text: "xxd", label: "16진수로 보기" }
     body: |
       **원리** 파일 속에 그대로 넣은 글은 실행 파일이든 사진이든 남는다. **탐지** 배포 전 `strings`로 키·주소가 박혔는지 훑는다.
-      **방어** 키는 프로그램에 박지 않고, 사진의 촬영 정보는 `exiftool` 같은 도구로 확인해 지운 뒤 올린다. 허락 없이 남의 파일을 뒤지지 마라.
+      **방어** 키는 프로그램에 박지 않고, 사진의 촬영 정보는 `exiftool` 같은 도구로 확인해 지운 뒤 올린다. 허락 없이 남의 파일을 뒤지지 않는다.
     more: crypto-file-contents

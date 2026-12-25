@@ -28,7 +28,7 @@ goals:
     required_files: [/home/rookie/secret.txt]
     check: { type: mode, path: /home/rookie/secret.txt, mode: "600" }
     hint:
-      direction: 읽기 4, 쓰기 2를 더해 소유자·그룹·그 외 순서로 세 자리를 만들어라.
+      direction: 읽기 4, 쓰기 2를 더해 소유자·그룹·그 외 순서로 세 자리를 만든다.
       command: "`chmod 숫자 파일` 꼴이다."
       answer: ["chmod 600 ~/secret.txt"]
   - id: protect-plan
@@ -37,7 +37,7 @@ goals:
     check: { type: mode, path: /home/rookie/plan.txt, mode: "644" }
     hint:
       direction: 주인은 읽고 쓰고, 나머지는 읽기만.
-      command: "`chmod`로 숫자를 주거나 `go-w`로 쓰기를 빼라."
+      command: "`chmod`로 숫자를 주거나 `go-w`로 쓰기를 뺀다."
       answer: ["chmod 644 ~/plan.txt"]
   - id: run-script
     text: hello.sh에 주인 실행 권한만 더하기

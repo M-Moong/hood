@@ -67,7 +67,7 @@ goals:
     text: "사라진 구간에서 로그인에 성공한 IP를 ~/ip.txt에 적기"
     check: { type: file_text, path: /home/rookie/ip.txt, equals: "203.0.113.88" }
     hint:
-      direction: "사라진 줄 가운데 `Accepted`를 찾아라."
+      direction: "사라진 줄 가운데 `Accepted`를 찾는다."
       command: "`diff … | grep Accepted`"
       answer:
         - "diff incident/server/auth.log incident/logserver/auth.log | grep Accepted"
@@ -81,7 +81,7 @@ goals:
         equals: "sed -i '/^Dec 12 0[23]:/d' /var/log/auth.log",
       }
     hint:
-      direction: "셸은 친 명령을 history 파일에 남긴다. 파일 속 줄을 고치는 명령을 찾아라."
+      direction: "셸은 친 명령을 history 파일에 남긴다. 파일 속 줄을 고치는 명령을 찾는다."
       command: "`grep 'sed -i' incident/server/bash_history > ~/how.txt`"
       answer: ["grep 'sed -i' incident/server/bash_history > ~/how.txt"]
 mistakes:

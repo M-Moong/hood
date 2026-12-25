@@ -44,7 +44,7 @@ goals:
     text: "/order 폼에 숨은 price 칸의 값을 ~/price.txt에 적기"
     check: { type: file_text, path: /home/rookie/price.txt, equals: "4500" }
     hint:
-      direction: '폼도 페이지다. 받아서 `type="hidden"`인 줄의 value를 읽어라.'
+      direction: '폼도 페이지다. 받아서 `type="hidden"`인 줄의 value를 읽는다.'
       command: "`curl hood.lab/order`로 보고 `echo 값 > 파일`로 적는다."
       answer: ["curl hood.lab/order", "echo 4500 > ~/price.txt"]
   - id: order
@@ -54,14 +54,14 @@ goals:
       path: /home/rookie/receipt.txt
       equals: "주문 완료: americano 2잔, 합계 9000원"
     hint:
-      direction: "주문 버튼이 하는 일을 네가 한다. input의 name과 value를 짝지어 세 쌍을 보내라."
+      direction: "주문 버튼이 하는 일을 직접 한다. input의 name과 value를 짝지어 세 쌍을 보낸다."
       command: "`curl -d '이름=값&이름=값&이름=값' 주소 > 파일` 꼴이다."
       answer: ["curl -d 'menu=americano&count=2&price=4500' hood.lab/order > ~/receipt.txt"]
   - id: trick
     text: "price를 1로 바꿔 다시 주문하고, 영수증 코드를 ~/code.txt에 적기"
     check: { type: file_text, path: /home/rookie/code.txt, equals: "TRUST-NO-ONE" }
     hint:
-      direction: "숨은 칸은 눈에만 숨었다. 보내는 건 너고, 값을 정하는 것도 너다."
+      direction: "숨은 칸은 눈에만 숨었다. 보내는 것도, 값을 정하는 것도 나다."
       command: "방금 명령에서 `price=` 뒤만 바꾼다."
       answer:
         [

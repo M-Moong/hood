@@ -78,14 +78,14 @@ goals:
           ]
         }
     hint:
-      direction: "문서도 그냥 주소다. 받아서 파일에 담아라."
+      direction: "문서도 그냥 주소다. 받아서 파일에 담는다."
       command: "`curl 주소 > 파일`"
       answer: ["curl hood.lab/api/docs > docs.json"]
   - id: admin
     text: "옛 창구에서 role이 admin인 사람의 email을 ~/admin.txt에 적기"
     check: { type: file_text, path: /home/rookie/admin.txt, equals: "hana.admin@hood.lab" }
     hint:
-      direction: "문서의 `deprecated`를 봐라. 방식은 POST, 값은 `id=번호`다. 번호를 바꿔 가며 물어라."
+      direction: "문서의 `deprecated`를 본다. 방식은 POST, 값은 `id=번호`다. 번호를 바꿔 가며 묻는다."
       command: "`curl -d 'id=1' hood.lab/api/v1/users`, `for`로 1부터 3까지."
       answer:
         - 'for n in 1 2 3; do curl -d "id=$n" hood.lab/api/v1/users; done'

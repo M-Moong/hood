@@ -81,7 +81,7 @@ goals:
     text: "3번 보내 돌아온 응답 수를 ~/replied.txt에 적기"
     check: { type: file_text, path: /home/rookie/replied.txt, equals: "3" }
     hint:
-      direction: "끝에 나오는 통계 줄을 봐라. 보낸 수와 받은 수가 나란히 있다."
+      direction: "끝에 나오는 통계 줄을 본다. 보낸 수와 받은 수가 나란히 있다."
       command: "`3 packets transmitted, 3 received`에서 `received` 앞의 숫자다."
       answer: ["ping -c 3 gateway", "echo 3 > ~/replied.txt"]
   - id: silent
@@ -105,7 +105,7 @@ success:
   explain:
     - "`ping -c 3 gateway`는 3번 두드려 3번 답을 받았다. `0% packet loss`는 하나도 안 잃었다는 뜻이다."
     - "`100% packet loss`는 아무도 대답하지 않았다는 뜻이다. 꺼졌거나, 선이 끊겼거나, 대답을 막아 둔 것이다."
-    - "`-c`가 없으면 `ping`은 끝없이 보낸다. 실제 리눅스에서는 `Ctrl-C`로 멈추니 `-c`를 습관으로 붙여라."
+    - "`-c`가 없으면 `ping`은 끝없이 보낸다. 실제 리눅스에서는 `Ctrl-C`로 멈추니 `-c`를 습관으로 붙인다."
 cards:
   - id: net-ping
     title: ping으로 확인

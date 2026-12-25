@@ -107,14 +107,14 @@ goals:
     text: "로그 폴더 /var/log로 이동하기"
     check: { type: cwd, path: /var/log }
     hint:
-      direction: "리눅스는 로그를 한 폴더에 모은다. 거기로 걸어 들어가라."
+      direction: "리눅스는 로그를 한 폴더에 모은다. 거기로 걸어 들어간다."
       command: "`cd 폴더` 명령이다."
       answer: ["cd /var/log"]
   - id: readme
     text: "README.txt 읽기"
     check: { type: ran, command: cat, arg: README.txt }
     hint:
-      direction: "파일 내용을 화면에 쏟는 명령을 안내문에 써라."
+      direction: "파일 내용을 화면에 쏟는 명령을 안내문에 쓴다."
       command: "`cat 파일이름` 꼴이다."
       answer: ["cat /var/log/README.txt"]
   - id: group
@@ -138,7 +138,7 @@ success:
   explain:
     - "`/var/log`는 프로그램들이 남기는 기록이 모이는 폴더다."
     - "`ls -l`의 셋째·넷째 칸은 주인과 그룹이고, `auth.log`는 `adm` 그룹만 읽게 열려 있다."
-    - "너는 `adm` 그룹에 들어 있어서 이 로그를 읽을 수 있다."
+    - "내 계정은 `adm` 그룹에 들어 있어서 이 로그를 읽을 수 있다."
 cards:
   - id: log-what
     title: "로그"

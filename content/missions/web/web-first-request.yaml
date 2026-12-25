@@ -48,14 +48,14 @@ goals:
         라떼 5000
         오늘의 특선: DEVIL-CHOCO
     hint:
-      direction: "서버 이름 뒤에 경로를 붙이면 그 페이지다. 받은 글을 파일로 돌리는 법은 배웠지."
+      direction: "서버 이름 뒤에 경로를 붙이면 그 페이지다. 받은 글을 파일로 돌리는 법은 앞에서 배웠다."
       command: "`curl 서버이름/경로 > 파일` 꼴이다."
       answer: ["curl hood.lab/menu > ~/menu.txt"]
   - id: special
     text: "오늘의 특선 이름을 ~/special.txt에 적기"
     check: { type: file_text, path: /home/rookie/special.txt, equals: "DEVIL-CHOCO" }
     hint:
-      direction: "방금 저장한 메뉴를 열어 마지막 줄을 읽어라."
+      direction: "방금 저장한 메뉴를 열어 마지막 줄을 읽는다."
       command: "`cat 파일`로 읽고 `echo 이름 > 파일`로 적는다."
       answer: ["cat ~/menu.txt", "echo DEVIL-CHOCO > ~/special.txt"]
 mistakes:

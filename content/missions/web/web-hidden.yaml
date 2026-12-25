@@ -46,7 +46,7 @@ goals:
     text: "첫 페이지의 주석이 흘린 페이지에 가서, 신메뉴 코드를 ~/cake.txt에 적기"
     check: { type: file_text, path: /home/rookie/cake.txt, equals: "DRAGON-CAKE" }
     hint:
-      direction: "첫 페이지를 끝까지 읽어라. `<!--`와 `-->` 사이는 브라우저 화면에 안 나오는 글이다."
+      direction: "첫 페이지를 끝까지 읽는다. `<!--`와 `-->` 사이는 브라우저 화면에 안 나오는 글이다."
       command: "`curl hood.lab`로 경로를 찾고, `curl hood.lab/경로`로 간다."
       answer: ["curl hood.lab", "curl hood.lab/test-kitchen", "echo DRAGON-CAKE > ~/cake.txt"]
   - id: robots
@@ -58,7 +58,7 @@ goals:
         User-agent: *
         Disallow: /backstage
     hint:
-      direction: "이것도 그냥 페이지다. 경로가 /robots.txt일 뿐이지."
+      direction: "이것도 그냥 페이지다. 경로가 /robots.txt일 뿐이다."
       command: "`curl 주소 > 파일` 꼴이다."
       answer: ["curl hood.lab/robots.txt > ~/robots.txt"]
   - id: safe

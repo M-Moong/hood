@@ -90,7 +90,7 @@ goals:
         198.51.100.61
         203.0.113.77
     hint:
-      direction: "IP 칸만 오려 내고, 줄을 세운 뒤, 이어진 같은 줄을 합쳐라."
+      direction: "IP 칸만 오려 내고, 줄을 세운 뒤, 이어진 같은 줄을 합친다."
       command: "`cut -d' ' -f1 파일 | sort | uniq` 꼴이다."
       answer: ["cut -d' ' -f1 /var/log/access.log | sort | uniq > ~/ips.txt"]
   - id: rank
@@ -106,14 +106,14 @@ goals:
               4 198.51.100.23
               3 192.0.2.80
     hint:
-      direction: "합치면서 몇 번인지 세고, 그 숫자 크기로 거꾸로 다시 줄 세워라."
+      direction: "합치면서 몇 번인지 세고, 그 숫자 크기로 거꾸로 다시 줄 세운다."
       command: "`uniq -c` 뒤에 `sort -rn`을 잇는다."
       answer: ["cut -d' ' -f1 /var/log/access.log | sort | uniq -c | sort -rn > ~/rank.txt"]
   - id: top
     text: "가장 많이 접속한 IP를 ~/top.txt에 적기"
     check: { type: file_text, path: /home/rookie/top.txt, equals: "192.0.2.14" }
     hint:
-      direction: "순위의 맨 윗줄을 봐라."
+      direction: "순위의 맨 윗줄을 본다."
       command: "`head -n 1 파일`로 보고 `echo IP > 파일`로 적는다."
       answer: ["head -n 1 ~/rank.txt", "echo 192.0.2.14 > ~/top.txt"]
 mistakes:

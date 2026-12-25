@@ -113,7 +113,7 @@ goals:
         Dec  9 00:17:01 hood-server CRON[1135]: pam_unix(cron:session): session closed for user root
         Dec  9 01:17:01 hood-server CRON[1163]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
     hint:
-      direction: "앞부분만 잘라 보는 명령이 있다. 결과는 화면 대신 파일로 보내라."
+      direction: "앞부분만 잘라 보는 명령이 있다. 결과는 화면 대신 파일로 보낸다."
       command: "`head -n 줄수 파일 > 저장할파일` 꼴이다."
       answer: ["head -n 3 /var/log/auth.log > ~/first.txt"]
   - id: last

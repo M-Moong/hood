@@ -170,7 +170,7 @@ goals:
         203.0.113.77 [09/Dec 03:25:12] "GET /menu.html" 200
         203.0.113.77 [09/Dec 03:26:00] "GET /logo.png" 200
     hint:
-      direction: "먼저 로그인 성공 줄을 담고, 웹 기록은 덮어쓰지 말고 뒤에 붙여라."
+      direction: "먼저 로그인 성공 줄을 담고, 웹 기록은 덮어쓰지 말고 뒤에 붙인다."
       command: "`grep ... > 파일` 다음에 `grep ... >> 파일`이다."
       answer:
         [
@@ -181,7 +181,7 @@ goals:
     text: "그 IP가 가져간 백업 파일의 경로를 ~/stolen.txt에 적기"
     check: { type: file_text, path: /home/rookie/stolen.txt, equals: "/backup/db-2026-12-08.sql" }
     hint:
-      direction: "이은 기록에서 백업처럼 보이는 파일을 받아 간 줄을 찾아라. 뒤의 숫자 200은 성공이다."
+      direction: "이은 기록에서 백업처럼 보이는 파일을 받아 간 줄을 찾는다. 뒤의 숫자 200은 성공이다."
       command: "`cat ~/timeline.txt`로 읽고 `echo 경로 > 파일`로 적는다."
       answer: ["cat ~/timeline.txt", "echo /backup/db-2026-12-08.sql > ~/stolen.txt"]
 mistakes:

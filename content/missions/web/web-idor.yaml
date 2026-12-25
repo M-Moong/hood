@@ -114,7 +114,7 @@ goals:
         주문자: rookie
         아메리카노 2잔 9000원
     hint:
-      direction: "로그인 응답의 `Set-Cookie:` 값을 다음 요청에 붙여라. 영수증 주소는 /me가 알려 준다."
+      direction: "로그인 응답의 `Set-Cookie:` 값을 다음 요청에 붙인다. 영수증 주소는 /me가 알려 준다."
       command: "`curl -i -d 'id=…&pw=…' hood.lab/login`, 그다음 `curl -b 'session=값' 주소 > 파일`."
       answer:
         - "curl -i -d 'id=rookie&pw=hood1234' hood.lab/login"
@@ -124,7 +124,7 @@ goals:
     text: "hood_owner의 영수증에 적힌 금고 메모(VAULT-…)를 ~/memo.txt에 적기"
     check: { type: file_text, path: /home/rookie/memo.txt, equals: "VAULT-4417" }
     hint:
-      direction: "내 번호가 1042면 앞 번호는 누구 것일까? 주소의 숫자만 바꿔 봐라."
+      direction: "내 번호가 1042면 앞 번호는 누구 것일까? 주소의 숫자만 바꿔 본다."
       command: "`for n in $(seq 1038 1041); do curl -b '쿠키' hood.lab/receipts/$n; done`처럼 한 번에 훑을 수 있다."
       answer:
         - "for n in $(seq 1038 1041); do curl -b 'session=m4q8zt' hood.lab/receipts/$n; done"
@@ -133,7 +133,7 @@ goals:
     text: "쿠키 없이 /receipts/1040을 달라고 했을 때의 상태 코드를 ~/anon.txt에 적기"
     check: { type: file_text, path: /home/rookie/anon.txt, equals: "401" }
     hint:
-      direction: "`-b`를 빼고 `-i`를 붙여 첫 줄을 읽어라."
+      direction: "`-b`를 빼고 `-i`를 붙여 첫 줄을 읽는다."
       command: "`curl -i 주소`의 첫 줄에 있는 세 자리 숫자다."
       answer:
         - "curl -i hood.lab/receipts/1040"
@@ -142,7 +142,7 @@ goals:
     text: "로그인한 채 /v2/receipts/1040을 달라고 했을 때의 상태 코드를 ~/v2.txt에 적기"
     check: { type: file_text, path: /home/rookie/v2.txt, equals: "403" }
     hint:
-      direction: "같은 쿠키, 같은 번호를 고친 창구에 보내라. 서버가 이번엔 무엇을 더 확인할까?"
+      direction: "같은 쿠키, 같은 번호를 고친 창구에 보낸다. 서버가 이번엔 무엇을 더 확인할까?"
       command: "`curl -i -b '쿠키' hood.lab/v2/receipts/번호`"
       answer:
         - "curl -i -b 'session=m4q8zt' hood.lab/v2/receipts/1040"

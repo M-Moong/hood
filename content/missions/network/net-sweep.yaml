@@ -83,7 +83,7 @@ goals:
         Nmap scan report for db (10.10.0.30)
         Nmap scan report for 10.10.0.77
     hint:
-      direction: "동네 전체를 한 번에 훑는 도구가 있다. 대역은 앞에서 읽은 `/24`다. 결과에서 한 대당 한 줄씩 나오는 말을 `grep`으로 골라라."
+      direction: "동네 전체를 한 번에 훑는 도구가 있다. 대역은 앞에서 읽은 `/24`다. 결과에서 한 대당 한 줄씩 나오는 말을 `grep`으로 고른다."
       command: "`nmap -sn 10.10.0.0/24 | grep report > ~/alive.txt`"
       answer: ["nmap -sn 10.10.0.0/24 | grep report > ~/alive.txt"]
   - id: count
@@ -97,7 +97,7 @@ goals:
     text: "이름 없이 주소만 뜬 호스트의 주소를 ~/nameless.txt에 적기"
     check: { type: file_text, path: /home/rookie/nameless.txt, equals: "10.10.0.77" }
     hint:
-      direction: "주소록에 있는 호스트는 이름이 같이 뜬다. 이름이 없는 줄을 찾아라."
+      direction: "주소록에 있는 호스트는 이름이 같이 뜬다. 이름이 없는 줄을 찾는다."
       command: "`alive.txt`나 방금 본 결과에서 `report for` 뒤에 주소만 있는 줄이다."
       answer: ["cat ~/alive.txt", "echo 10.10.0.77 > ~/nameless.txt"]
 nudge: "한 집씩 두드리지 마라. 힌트를 열어라."
@@ -119,4 +119,4 @@ cards:
       - { text: "report for 10.10.0.77", label: "이름 없이 주소만 뜬 호스트" }
       - { text: "6 hosts up", label: "살아 있는 호스트 수" }
     body: |
-      `nmap`은 남의 동네를 훑는 도구다. **허락받은 네트워크에서만** 써라. 남의 동네를 허락 없이 훑는 건 문을 한 집씩 흔들어 보는 일이다.
+      `nmap`은 남의 동네를 훑는 도구다. **허락받은 네트워크에서만** 쓴다. 남의 동네를 허락 없이 훑는 건 문을 한 집씩 흔들어 보는 일이다.

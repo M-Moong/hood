@@ -79,7 +79,7 @@ goals:
         equals: "SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.10",
       }
     hint:
-      direction: "전화를 걸면 받는 쪽이 먼저 '여보세요'를 말하는 서버가 있다. 직접 접속해 들어 봐라."
+      direction: "전화를 걸면 받는 쪽이 먼저 '여보세요'를 말하는 서버가 있다. 직접 접속해 들어 본다."
       command: "`nc -w 3 files 22`로 접속한다. `>`로 파일에 저장하면 배너가 들어간다."
       answer: ["nc -w 3 files 22 > ~/ssh.txt"]
   - id: version

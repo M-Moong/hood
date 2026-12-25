@@ -192,10 +192,10 @@ impl Mission {
         })
     }
 
-    /// HoodMan이 이 미션에서 하는 말. 일반 미션의 briefing은 미션 설명이라 뺀다.
+    /// HoodMan이 이 미션에서 하는 말. 말투를 탄다.
     pub fn spoken(&self) -> impl Iterator<Item = &str> {
         [
-            self.placement.then_some(&self.briefing),
+            Some(&self.briefing),
             Some(&self.nudge),
             Some(&self.success.line),
             Some(&self.success.assisted),

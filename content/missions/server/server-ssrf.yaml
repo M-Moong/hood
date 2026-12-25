@@ -80,7 +80,7 @@ goals:
     text: "관리 화면이 알려 준 곳까지 열어 backup_key 값을 ~/key.txt에 적기"
     check: { type: file_text, path: /home/rookie/key.txt, equals: "BK-7f21-cocoa" }
     hint:
-      direction: "화면에 다음 경로가 적혀 있다. 같은 방법으로 그 경로를 열어라."
+      direction: "화면에 다음 경로가 적혀 있다. 같은 방법으로 그 경로를 연다."
       command: "`url=` 뒤의 경로를 `/admin/backup`으로 바꾸고, 값만 `echo`로 적는다."
       answer:
         - "curl 'shop.lab/preview?url=http://127.0.0.1/admin/backup'"

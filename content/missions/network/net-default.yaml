@@ -46,21 +46,21 @@ goals:
     text: "cam1의 관리 포트 번호를 ~/port.txt에 적기"
     check: { type: file_text, path: /home/rookie/port.txt, equals: "9000" }
     hint:
-      direction: "설명서에 번호가 없다. 열린 문을 전부 훑어라."
+      direction: "설명서에 번호가 없다. 열린 문을 전부 훑는다."
       command: "`nmap -p- cam1`"
       answer: ["nmap -p- cam1", "echo 9000 > port.txt"]
   - id: serial
     text: "기본 계정으로 cam1에 로그인해 serial 값을 ~/serial.txt에 적기"
     check: { type: file_text, path: /home/rookie/serial.txt, equals: "HC-5120-77" }
     hint:
-      direction: "설명서의 로그인 한 줄을 `echo`로 만들어 `nc`에 흘려보내라."
+      direction: "설명서의 로그인 한 줄을 `echo`로 만들어 `nc`에 흘려보낸다."
       command: "`echo 'LOGIN 아이디 비밀번호' | nc -w 3 cam1 포트`"
       answer: ["echo 'LOGIN admin hoodcam' | nc -w 3 cam1 9000", "echo HC-5120-77 > serial.txt"]
   - id: safe
     text: "같은 기본 계정이 통하지 않는 카메라의 주소를 ~/safe.txt에 적기"
     check: { type: file_text, path: /home/rookie/safe.txt, equals: "10.10.0.52" }
     hint:
-      direction: "cam2에도 같은 줄을 보내 대답을 비교하고, 주소는 `getent`나 /etc/hosts에서 확인해라."
+      direction: "cam2에도 같은 줄을 보내 대답을 비교하고, 주소는 `getent`나 /etc/hosts에서 확인한다."
       command: "`echo 'LOGIN …' | nc -w 3 cam2 9000`, 그다음 `getent hosts cam2`"
       answer:
         - "echo 'LOGIN admin hoodcam' | nc -w 3 cam2 9000"

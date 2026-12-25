@@ -38,14 +38,14 @@ goals:
         - { type: file_exists, path: /home/rookie/Documents/ledger.txt }
         - { type: file_exists, path: /home/rookie/Documents/ledger.bak }
     hint:
-      direction: 원본은 그대로 두고 똑같은 걸 하나 더 만들어라.
+      direction: 원본은 그대로 두고 똑같은 걸 하나 더 만든다.
       command: "`cp 원본 사본` 꼴이다."
       answer: ["cp ~/Documents/ledger.txt ~/Documents/ledger.bak"]
   - id: remove-junk
     text: Downloads의 junk.tmp 지우기
     check: { type: missing, path: /home/rookie/Downloads/junk.tmp }
     hint:
-      direction: 지우기 전에 `ls`로 대상을 확인하는 습관을 들여라.
+      direction: 지우기 전에 `ls`로 대상을 확인하는 습관을 들인다.
       command: "`rm 파일` 이다."
       answer: ["rm ~/Downloads/junk.tmp"]
   - id: remove-cache
@@ -53,7 +53,7 @@ goals:
     check: { type: missing, path: /home/rookie/Downloads/cache }
     hint:
       direction: 폴더는 속까지 전부 지우라고 따로 말해야 한다.
-      command: "`rm`에 옵션 `-r`을 붙여라."
+      command: "`rm`에 옵션 `-r`을 붙인다."
       answer: ["rm -r ~/Downloads/cache"]
 mistakes:
   - {
@@ -76,7 +76,7 @@ mistakes:
 nudge: 지우는 게 겁나나? 후훗. 힌트를 봐도 비웃기만 할 테니 열어라.
 success:
   line: "장부를 날리지 않았군. 아쉽다, 구경거리가 생길 뻔했는데."
-  assisted: "손을 잡아 줘야 지우는 겁쟁이군. 그래도 장부는 살았다."
+  assisted: "손을 잡아 줘야 지우는군. 그래도 장부는 살았다."
   explain:
     - "`cp`는 원본을 두고 사본을 만들어서 장부가 두 개가 됐다."
     - "`rm`은 휴지통 없이 바로 지우기 때문에 대상 확인이 먼저다."

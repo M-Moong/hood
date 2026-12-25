@@ -30,6 +30,7 @@ mod tools;
 mod util;
 mod vfs;
 
+pub use cmds::ROOT_DENIED;
 pub use def::{Check, FileDef, GoalDef, GroupDef, LabDef, LabError, UserDef};
 pub use glob::Completion;
 pub use http::RouteDef;

@@ -1,28 +1,28 @@
 # 트랙 순서 = 목록 순서. 미션 폴더(missions/<id>/)가 없는 트랙은 "준비 중"으로 보인다.
 - id: terminal
   title: Terminal
-  description: 길을 찾고, 파일을 다루고, 권한을 잠급니다.
+  description: 길을 찾고, 파일을 다루고, 권한을 잠가요.
 - id: logs
   title: Log
-  description: 남은 기록에서 누가 무엇을 했는지 찾아냅니다.
+  description: 남은 기록에서 누가 무엇을 했는지 찾아내요.
 - id: network
   title: Network
-  description: HoodMan 연구실 내부망을 뒤져 숨은 서버와 열린 포트를 찾아냅니다.
+  description: HoodMan 연구실 내부망을 뒤져 숨은 서버와 열린 포트를 찾아내요.
 - id: web
   title: Web
-  description: 브라우저와 서버가 무엇을 주고받는지 봅니다.
+  description: 브라우저와 서버가 무엇을 주고받는지 봐요.
 - id: sqli
   title: SQL
-  description: 입력이 명령으로 바뀌는 순간을 잡아 막습니다.
+  description: 입력이 명령으로 바뀌는 순간을 잡아 막아요.
 - id: crypto
   title: Crypto
-  description: 잠근 척한 글을 풀고, 남겨 둔 비밀을 찾아냅니다.
+  description: 잠근 척한 글을 풀고, 남겨 둔 비밀을 찾아내요.
 - id: auth
   title: Auth
-  description: 로그인 흐름의 빈틈을 찾고 고친 모습과 견줍니다.
+  description: 로그인 흐름의 빈틈을 찾고 고친 모습과 견줘요.
 - id: server
   title: Server
-  description: 서버에 심어 둔 것을 찾고, 서버가 대신 해 주는 일을 따져 봅니다.
+  description: 서버에 심어 둔 것을 찾고, 서버가 대신 해 주는 일을 따져 봐요.
 - id: foothold
   title: Foothold
-  description: 들어온 사람의 흔적을 따라가 다시 들어올 문을 찾아냅니다.
+  description: 들어온 사람의 흔적을 따라가 다시 들어올 문을 찾아내요.

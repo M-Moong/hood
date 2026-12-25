@@ -81,7 +81,7 @@ goals:
     text: "백업 파일 속 DB 비밀번호를 ~/dbpw.txt에 적기"
     check: { type: file_text, path: /home/rookie/dbpw.txt, equals: "mocha-Winter26" }
     hint:
-      direction: "첫 페이지의 그림이 어느 폴더에 있나? 그 **폴더 주소**를 그대로 달라고 해 봐라."
+      direction: "첫 페이지의 그림이 어느 폴더에 있을까? 그 **폴더 주소**를 그대로 달라고 해 본다."
       command: "`curl hood.lab/static/`, 그다음 `.bak` 파일."
       answer:
         - "curl hood.lab/static/"
@@ -101,7 +101,7 @@ goals:
     text: "safe.hood.lab에 /static/config.php.bak을 달라고 했을 때의 상태 코드를 ~/safe.txt에 적기"
     check: { type: file_text, path: /home/rookie/safe.txt, equals: "404" }
     hint:
-      direction: "`-i`로 첫 줄을 읽어라."
+      direction: "`-i`로 첫 줄을 읽는다."
       command: "`curl -i 주소`"
       answer: ["curl -i safe.hood.lab/static/config.php.bak", "echo 404 > safe.txt"]
 mistakes:

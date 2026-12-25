@@ -1,12 +1,15 @@
 import { DailyQuiz } from "@/components/DailyQuiz";
 import { ko } from "@/i18n/ko";
+import { voices } from "@/i18n/tones";
 import { rank, useMissions } from "@/lib/missions";
+import { useSettings } from "@/lib/settings";
 
 const { steps } = ko.home;
 
 /** 랜딩: Hood가 무엇이고, 무엇을 기르고, 어떤 명령을 쓸 수 있는지 한 문서로. */
 export function Home() {
   const { data } = useMissions();
+  const voice = voices[useSettings().data?.tone ?? "hoodman"];
   return (
     <div className="@container mx-auto grid w-full max-w-[68rem] gap-6 pb-2">
       <DailyQuiz />
@@ -18,7 +21,7 @@ export function Home() {
           <p className="mt-1 text-secondary">
             <span className="mr-2 text-[0.75rem] font-semibold text-danger">HoodMan</span>
             {/* 진행도를 읽기 전에는 비워 둔다(등급이 번쩍이지 않게). */}
-            {data && ko.home.hoodman[rank(data)]}
+            {data && voice.rank[rank(data)]}
           </p>
         </div>
       </div>

@@ -61,7 +61,7 @@ goals:
     text: "로그인해서 받은 session 쿠키의 값을 ~/session.txt에 적기"
     check: { type: file_text, path: /home/rookie/session.txt, equals: "r7k2x9" }
     hint:
-      direction: "계정 파일부터 읽어라. 로그인도 폼 전송이고, 번호표는 본문이 아니라 응답 헤더 Set-Cookie에 온다."
+      direction: "계정 파일부터 읽는다. 로그인도 폼 전송이고, 번호표는 본문이 아니라 응답 헤더 Set-Cookie에 온다."
       command: "`curl -i -d 'id=…&pw=…' hood.lab/login`으로 보고 `echo 값 > 파일`로 적는다."
       answer:
         - "cat ~/account.txt"
@@ -76,15 +76,15 @@ goals:
         rookie 님, 안녕하세요.
         적립금 1200원
     hint:
-      direction: "번호표 없이 가면 누구냐고 묻는다. 요청에 쿠키를 붙여라."
+      direction: "번호표 없이 가면 누구냐고 묻는다. 요청에 쿠키를 붙인다."
       command: "`curl -b '이름=값' 주소 > 파일` 꼴이다."
       answer: ["curl -b 'session=r7k2x9' hood.lab/me > ~/me.txt"]
   - id: wifi
     text: "등급 쿠키를 바꿔 /lounge에 들어가서, 와이파이 비밀번호를 ~/wifi.txt에 적기"
     check: { type: file_text, path: /home/rookie/wifi.txt, equals: "velvet-99" }
     hint:
-      direction: "/me의 응답 헤더를 봐라. 등급을 서버가 아니라 **네게** 맡겨 뒀다. 쿠키 두 개는 `;`로 잇는다."
-      command: "`curl -b '이름=값; 이름=값' 주소` 꼴이다. grade의 값을 바꿔라."
+      direction: "/me의 응답 헤더를 본다. 등급을 서버가 아니라 **내게** 맡겨 뒀다. 쿠키 두 개는 `;`로 잇는다."
+      command: "`curl -b '이름=값; 이름=값' 주소` 꼴이다. grade의 값을 바꾼다."
       answer:
         - "curl -i -b 'session=r7k2x9' hood.lab/me"
         - "curl -b 'session=r7k2x9; grade=vip' hood.lab/lounge"

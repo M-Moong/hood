@@ -54,7 +54,7 @@ test("내보내기에 실패하면 알려 준다", async () => {
   vi.mocked(api.exportProgress).mockRejectedValue(new Error("storage"));
   open();
   fireEvent.click(await screen.findByRole("button", { name: "JSON 내보내기" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("내보내지 못했습니다.");
+  expect(await screen.findByRole("alert")).toHaveTextContent("내보내지 못했어요.");
 });
 
 test("전체 초기화는 두 번 확인한 뒤에만 지운다", async () => {

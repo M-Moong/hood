@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { vi } from "vitest";
 import { ko } from "@/i18n/ko";
+import { voices } from "@/i18n/tones";
 import * as api from "@/lib/api";
 import { useJustCleared } from "@/lib/justCleared";
 import { overview } from "@/test/fixtures";
@@ -127,7 +128,7 @@ test("고른 말투로 화면 대사를 말한다", async () => {
   });
   await open();
   await send(reply({ missing: true }));
-  expect(reaction()).toHaveTextContent("원본이 사라졌어");
+  expect(reaction()).toHaveTextContent(voices.senior.lostFile);
 });
 
 test("60초 동안 진행이 없으면 힌트를 권한다", async () => {
