@@ -1841,6 +1841,11 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
         has("web-idor", "curl hood.lab/receipts/1042", "쿠키 없이");
         has(
             "web-idor",
+            "curl hood.lab/receipts/1042 > mine.txt",
+            "쿠키 없이",
+        );
+        has(
+            "web-idor",
             &format!("curl {cookie} hood.lab/receipts/1042"),
             "~/mine.txt",
         );

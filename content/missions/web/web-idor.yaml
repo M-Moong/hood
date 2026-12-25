@@ -151,7 +151,6 @@ mistakes:
   - {
       command: "curl",
       arg: "hood.lab/receipts/1042",
-      shows: "로그인이 필요합니다",
       without: ["-b", "--cookie", "-H"],
       line: "쿠키 없이 가면 네 것도 안 준다. `-b 'session=값'`을 붙여라.",
     }
