@@ -15,7 +15,7 @@ files:
   - { path: /home/rookie, dir: true }
   - { path: /home/rookie/usb, dir: true }
   - path: /home/rookie/usb/holiday.jpg
-    content: "\x01\x02JFIF\x01\x03\x04\n\x05\x06Canon EOS\x01\x02\x03\n\x04GPS 37.5665,126.9780\x05\x06\n\x01\x02\x03thumbnail\x04\x05\x06\n"
+    content: "\x01\x02JFIF\x01\x03\x04\n\x05\x06Canon EOS\x01\x02\x03\n\x04<rdf:Description exif:GPSLatitude=\"37,33.99N\" exif:GPSLongitude=\"126,58.68E\"/>\x05\x06\n\x01\x02\x03thumbnail\x04\x05\x06\n"
   - path: /home/rookie/usb/player.bin
     content: "\x01\x02\x03HoodPlayer 2.1\x04\x05\n\x06\x01vendor=hood\x02\x03\n\x04license_key=HK-7Q2-LUNA\x05\x06\n\x01update_url=http://update.hood.lab/v2\x02\x03\n"
   - path: /home/rookie/usb/receipt.jpg
@@ -44,9 +44,14 @@ goals:
         - "echo HK-7Q2-LUNA > key.txt"
   - id: gps
     text: "holiday.jpg 속 GPS가 적힌 줄을 ~/gps.txt에 저장하기"
-    check: { type: file_text, path: /home/rookie/gps.txt, equals: "GPS 37.5665,126.9780" }
+    check:
+      {
+        type: file_text,
+        path: /home/rookie/gps.txt,
+        equals: '<rdf:Description exif:GPSLatitude="37,33.99N" exif:GPSLongitude="126,58.68E"/>',
+      }
     hint:
-      direction: "사진 안에도 글이 있다. 뽑아서 GPS가 든 줄만 골라라."
+      direction: "이 사진은 편집 프로그램이 촬영 위치를 **글로도** 적어 뒀다. 뽑아서 GPS가 든 줄만 골라라."
       command: "`strings 파일 | grep GPS > 파일`"
       answer:
         - "strings usb/holiday.jpg | grep GPS > gps.txt"
@@ -62,7 +67,7 @@ success:
   assisted: "`file`은 내용을 보고, `strings`는 속의 글만 뽑는다. **이름은 아무것도 보장하지 않는다.**"
   explain:
     - "`file`은 확장자가 아니라 **내용**을 보고 종류를 말한다. 확장자는 누구나 바꿀 수 있다."
-    - "`strings`는 실행 파일이나 사진 속에 남은 글자만 뽑는다. 박아 둔 키는 그대로 보인다."
+    - "`strings`는 글자만 뽑는다. 카메라가 넣는 GPS는 대개 이진수라 **안 보인다**(여기 것은 글로 적혀 있었다). `exiftool` 같은 전용 도구로 확인하고 지운다."
     - "`xxd`로 앞부분을 16진수로 보면 파일의 진짜 모양을 직접 확인할 수 있다."
 cards:
   - id: crypto-strings
@@ -75,5 +80,5 @@ cards:
       - { text: "xxd", label: "16진수로 보기" }
     body: |
       **원리** 파일 속에 그대로 넣은 글은 실행 파일이든 사진이든 남는다. **탐지** 배포 전 `strings`로 키·주소가 박혔는지 훑는다.
-      **방어** 키는 프로그램에 박지 않고, 사진은 올리기 전에 촬영 정보를 지운다. 허락 없이 남의 파일을 뒤지지 마라.
+      **방어** 키는 프로그램에 박지 않고, 사진의 촬영 정보는 `exiftool` 같은 도구로 확인해 지운 뒤 올린다. 허락 없이 남의 파일을 뒤지지 마라.
     more: crypto-file-contents

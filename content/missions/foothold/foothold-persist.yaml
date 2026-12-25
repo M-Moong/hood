@@ -54,6 +54,8 @@ files:
       [Service]
       ExecStart=/var/tmp/.cache/agent
       Restart=always
+      [Install]
+      WantedBy=multi-user.target
 goals:
   - id: uid
     text: "root가 아닌데 uid가 0인 계정 이름을 ~/uid.txt에 적기"
@@ -96,7 +98,7 @@ success:
   explain:
     - "uid가 0이면 이름과 상관없이 root다. 번호를 봐야 한다."
     - "`authorized_keys`에 키를 넣어 두면 비밀번호 없이 들어온다. 아는 목록과 견줘야 낯선 것이 보인다."
-    - "서비스 파일은 부팅 때마다 다시 켠다. `/tmp`나 `/var/tmp`의 숨김 파일을 돌리면 의심한다."
+    - "`enable`해 둔 서비스는 부팅 때마다 다시 켜진다(`*.wants/` 링크를 본다). `/tmp`나 `/var/tmp`의 숨김 파일을 돌리면 의심한다."
 cards:
   - id: foothold-persist
     title: "뒷문 세 곳"
@@ -104,7 +106,7 @@ cards:
     figure:
       - { text: "/etc/passwd", label: "uid 0 계정", accent: true }
       - { text: "authorized_keys", label: "낯선 SSH 키" }
-      - { text: "*.service", label: "다시 켜지는 것" }
+      - { text: "*.service", label: "enable하면 다시 켜짐" }
     body: |
       **원리** 침입자는 다시 들어올 문을 남긴다. **탐지** 계정·키·서비스 파일의 변경 감시.
       **방어** root 로그인 제한, 키 목록 정기 점검. 내가 맡은 서버에서만 본다.

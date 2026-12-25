@@ -39,6 +39,8 @@ $ grep ExecStart /etc/systemd/system/*
 
 `/tmp`나 `/var/tmp`의 숨김 파일을 돌리는 서비스는 의심합니다.
 
+서비스 파일이 있다고 부팅 때 켜지는 것은 아닙니다. `enable`해 두었거나(`*.wants/` 폴더에 링크가 생깁니다) 다른 유닛·타이머가 불러야 켜집니다. 켜 둔 목록은 `systemctl list-unit-files --state=enabled`로 봅니다. 이 실습 터미널에는 `systemctl`이 없습니다.
+
 ## 탐지와 방어
 
 계정·키·서비스 파일의 변경을 감시합니다. root 원격 로그인을 막고, 키 목록을 정기적으로 점검합니다. 하나만 닫으면 남은 문으로 다시 들어옵니다.

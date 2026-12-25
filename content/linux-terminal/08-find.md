@@ -17,7 +17,7 @@ $ find /srv/shop -type d -name conf
 
 ## 크기와 권한
 
-- `-size +1k` 1KiB보다 큰 것, `-size -1k`는 그보다 작은 것
+- `-size +1k` 1KiB보다 큰 것. 크기를 KiB로 올림해 세므로 `-size -1k`는 **빈 파일만** 나옵니다. 1KiB보다 작은 것은 `-size -1024c`
 - `-perm -o+w` 다른 사람(others)에게 쓰기 권한이 **들어 있는** 것
 - `-user 이름` 주인이 그 사람인 것
 

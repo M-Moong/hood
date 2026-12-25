@@ -1499,6 +1499,15 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
             ],
         );
         solves(
+            "crypto-strings",
+            &[
+                "file usb/*",
+                "echo receipt.jpg > fake.txt",
+                "echo HK-7Q2-LUNA > key.txt",
+                "strings usb/holiday.jpg | grep GPSLatitude > gps.txt",
+            ],
+        );
+        solves(
             "crypto-secrets",
             &[
                 "cd app",
