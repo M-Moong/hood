@@ -50,7 +50,7 @@ goals:
       answer:
         - "curl -d 'id=nobody&pw=x' hood.lab/login > no.txt"
   - id: found
-    text: "names.txt 중 실제로 있는 아이디를 ~/found.txt에 한 줄에 하나씩 적기"
+    text: "names.txt 중 실제로 있는 아이디를 ~/found.txt에 적기 (names.txt 순서, 한 줄에 하나)"
     check:
       type: file_text
       path: /home/rookie/found.txt

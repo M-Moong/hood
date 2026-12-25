@@ -151,7 +151,14 @@ mistakes:
   - {
       command: "curl",
       arg: "hood.lab/receipts/1042",
+      shows: "로그인이 필요합니다",
+      without: ["-b", "--cookie", "-H"],
       line: "쿠키 없이 가면 네 것도 안 준다. `-b 'session=값'`을 붙여라.",
+    }
+  - {
+      command: "curl",
+      shows: "주문자: rookie",
+      line: "영수증은 제대로 왔다. 화면에만 두면 안 남는다. 뒤에 `> ~/mine.txt`를 붙여라.",
     }
 nudge: "영수증 번호를 멍하니 보고만 있나. 숫자는 바꾸라고 있는 거다."
 success:

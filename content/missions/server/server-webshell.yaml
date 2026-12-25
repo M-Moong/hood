@@ -96,7 +96,7 @@ goals:
         - "mv /var/www/shop/uploads/avatar.php evidence/"
         - "mv /var/www/shop/assets/.thumb.php evidence/"
 mistakes:
-  - { command: "rm", line: "지우면 증거도 같이 사라진다. `mv`로 옮겨라, 애송이." }
+  - { command: "rm", line: "사본 없이 지우면 증거도 같이 사라진다. `mv`로 옮겨라, 애송이." }
   - { command: "chmod", arg: "+x", line: "웹셸에 실행 권한을 주다니. 친절하기도 하지. 옮겨라." }
 nudge: "파일 하나 못 찾고 빵 냄새만 맡을 건가? 힌트를 열어라."
 success:

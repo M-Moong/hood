@@ -853,6 +853,13 @@ impl Session {
                 .is_some_and(|n| (n.is_dir() || n.is_file()) && Some(n.mode) == parse_mode(mode)),
             Check::FileText { path, equals } => node(path)
                 .is_some_and(|n| matches!(&n.data, Data::File(t) if same_text(body_of(t), equals))),
+            Check::Versions {
+                path,
+                equals,
+                at_least,
+            } => node(path).is_some_and(
+                |n| matches!(&n.data, Data::File(t) if same_versions(t, equals, at_least)),
+            ),
             Check::Ran { command, arg, with } => {
                 self.ran[self.ran_from..].iter().any(|(name, args)| {
                     command.as_ref().is_none_or(|c| {
@@ -890,6 +897,40 @@ fn same_text(a: &str, b: &str) -> bool {
             .collect::<Vec<_>>()
     };
     a.trim().lines().map(words).eq(b.trim().lines().map(words))
+}
+
+fn same_versions(text: &str, equals: &str, at_least: &[String]) -> bool {
+    let (got, want) = (text.trim().lines(), equals.trim().lines());
+    got.clone().count() == want.clone().count()
+        && got.zip(want).all(|(got, want)| {
+            let (got, want) = (got.trim(), want.trim());
+            got == want
+                || want.split_once("==").is_some_and(|(name, min)| {
+                    at_least.iter().any(|n| n == name)
+                        && got
+                            .strip_prefix(name)
+                            .and_then(|rest| rest.strip_prefix("=="))
+                            .and_then(version)
+                            .zip(version(min))
+                            .is_some_and(|(got, min)| got >= min)
+                })
+        })
+}
+
+/// 점으로 나눈 숫자. 끝의 0은 떼어 `4.3`과 `4.3.0`을 같게 본다.
+fn version(text: &str) -> Option<Vec<u64>> {
+    let mut parts = text
+        .split('.')
+        .map(|p| {
+            p.bytes()
+                .all(|b| b.is_ascii_digit())
+                .then(|| p.parse().ok())?
+        })
+        .collect::<Option<Vec<u64>>>()?;
+    while parts.last() == Some(&0) {
+        parts.pop();
+    }
+    Some(parts)
 }
 
 /// 글자 경계에 맞춰 `max` 바이트 이하로 자른다.

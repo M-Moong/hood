@@ -59,6 +59,7 @@ mistakes:
   - {
       command: "cat",
       arg: "usb/player.bin",
+      shows: "\x01",
       line: "실행 파일을 그대로 쏟으면 깨진 글자 범벅이다. `strings`로 글만 뽑아라.",
     }
 nudge: "확장자는 이름표일 뿐이다. 속을 들여다보는 명령을 써라."

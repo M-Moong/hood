@@ -69,9 +69,10 @@ goals:
         - "echo imgkit > vuln.txt"
         - "echo yamlite >> vuln.txt"
   - id: fix
-    text: "requirements.txt에서 위험한 두 라이브러리를 공지의 고친 버전으로 바꾸기"
+    text: "requirements.txt에서 위험한 두 라이브러리를 공지의 고친 버전 이상으로 바꾸기"
     check:
-      type: file_text
+      type: versions
+      at_least: [imgkit, yamlite]
       path: /home/rookie/requirements.txt
       equals: |
         beanweb==2.1.0

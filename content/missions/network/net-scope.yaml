@@ -69,7 +69,7 @@ goals:
       command: "`grep 연락 roe.txt`"
       answer: ["cat roe.txt", "echo hana@hood.lab > contact.txt"]
 mistakes:
-  - { command: nmap, line: "허락서를 읽기도 전에 스캔부터? 그 손가락부터 묶어라." }
+  - { command: nmap, line: "지금은 스캔할 때가 아니라 범위를 가를 때다. `cat roe.txt`." }
   - { command: ping, line: "어디를 두드려도 되는지부터 확인해라. `cat roe.txt`." }
 nudge: "의뢰서 일곱 줄이 그리 긴가? 읽어라."
 success:

@@ -95,6 +95,11 @@ struct Mistake {
     command: String,
     arg: Option<String>,
     line: String,
+    /// 있으면 화면에 이 글이 나왔을 때만 말한다. 맞는 명령에는 조용하게.
+    shows: Option<String>,
+    /// 이 옵션 가운데 하나라도 있으면 말하지 않는다.
+    #[serde(default)]
+    without: Vec<String>,
     /// 실수가 아니라, 이 명령으로 목표를 깼을 때 건네는 한마디.
     #[serde(default)]
     cleared: bool,
@@ -188,7 +193,7 @@ impl Mission {
     }
 
     /// 입력한 줄이 미리 정해 둔 흔한 실수면 그 대사.
-    pub fn mistake(&self, line: &str, progressed: bool) -> Option<&str> {
+    pub fn mistake(&self, line: &str, progressed: bool, screen: &str) -> Option<&str> {
         // `Downloads/`와 `Downloads`는 같게 보되 `/`는 그대로 둔다.
         fn trim(a: &str) -> &str {
             match a.trim_end_matches('/') {
@@ -203,12 +208,23 @@ impl Mission {
         }
         let command = words.next()?;
         let args: Vec<&str> = words.map(trim).collect();
+        // 한 글자 옵션은 `-ib`처럼 묶어 써도 같다.
+        let has = |flag: &str| {
+            args.iter().any(|a| match flag.strip_prefix('-') {
+                Some(c) if c.len() == 1 => {
+                    a.starts_with('-') && !a.starts_with("--") && a.contains(c)
+                }
+                _ => *a == flag,
+            })
+        };
         self.mistakes
             .iter()
             .find(|m| {
                 m.cleared == progressed
                     && m.command == command
                     && m.arg.as_deref().is_none_or(|a| args.contains(&trim(a)))
+                    && m.shows.as_deref().is_none_or(|s| screen.contains(s))
+                    && !m.without.iter().any(|flag| has(flag))
             })
             .map(|m| m.line.as_str())
     }
@@ -442,12 +458,12 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
     fn mistakes_match_whole_words_and_case() {
         let tracks = mission(MISSION).unwrap();
         let m = &tracks[0].missions[0];
-        assert_eq!(m.mistake("cd downloads", false), Some("대문자"));
-        assert_eq!(m.mistake("  cd   downloads/ ", false), Some("대문자"));
-        assert_eq!(m.mistake("sl -a", false), Some("오타"));
-        assert_eq!(m.mistake("rm -r /", false), Some("뿌리"));
+        assert_eq!(m.mistake("cd downloads", false, ""), Some("대문자"));
+        assert_eq!(m.mistake("  cd   downloads/ ", false, ""), Some("대문자"));
+        assert_eq!(m.mistake("sl -a", false, ""), Some("오타"));
+        assert_eq!(m.mistake("rm -r /", false, ""), Some("뿌리"));
         for ok in ["cd Downloads", "cd downloads2", "ls", "", "rm -r /tmp"] {
-            assert_eq!(m.mistake(ok, false), None, "{ok}");
+            assert_eq!(m.mistake(ok, false, ""), None, "{ok}");
         }
     }
 
@@ -1769,6 +1785,88 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
         );
     }
 
+    /// 공지의 고친 버전보다 더 올려도 맞다. 덜 올리거나 다른 줄을 바꾸면 틀리다.
+    #[test]
+    fn server_deps_accepts_newer_safe_versions() {
+        let tracks = bundled_tracks().unwrap();
+        let m = tracks
+            .iter()
+            .flat_map(|t| &t.missions)
+            .find(|m| m.id == "server-deps")
+            .unwrap();
+        let fixed = |script: &str| {
+            let mut s = session(m);
+            s.run(&format!("sed -i '{script}' requirements.txt"));
+            s.goals()[2]
+        };
+        for ok in [
+            "s/imgkit==4.2.1/imgkit==4.9.0/; s/yamlite==5.3.0/yamlite==6.0.0/",
+            "s/4.2.1/4.10/; s/5.3.0/5.4.1/",
+        ] {
+            assert!(fixed(ok), "{ok}");
+        }
+        for bad in [
+            "s/4.2.1/4.2.9/; s/5.3.0/5.4.0/",
+            "s/4.2.1/4.3.0/",
+            "s/4.2.1/latest/; s/5.3.0/5.4.0/",
+            "s/4.2.1/4.3.0x/; s/5.3.0/5.4.0/",
+            "s/4.2.1/4.3./; s/5.3.0/5.4.0/",
+            "s/==4.2.1/>=4.3.0/; s/5.3.0/5.4.0/",
+            "s/4.2.1/4.3.0/; s/5.3.0/5.4.0/; s/2.9.0/3.0.0/",
+            "s/4.2.1/4.3.0/; s/5.3.0/5.4.0/; /logpipe/d",
+        ] {
+            assert!(!fixed(bad), "{bad}");
+        }
+    }
+
+    /// 명령이 맞았으면 흔한 실수 안내를 하지 않는다.
+    #[test]
+    fn mistakes_stay_quiet_for_right_commands() {
+        let tracks = bundled_tracks().unwrap();
+        let says = |id: &str, line: &str| {
+            let m = tracks
+                .iter()
+                .flat_map(|t| &t.missions)
+                .find(|m| m.id == id)
+                .unwrap();
+            let mut s = session(m);
+            let screen = s.run(line).text;
+            m.mistake(line, s.goals().iter().any(|g| *g), &screen)
+        };
+        let has = |id: &str, line: &str, part: &str| {
+            let said = says(id, line);
+            assert!(said.is_some_and(|l| l.contains(part)), "{line}: {said:?}");
+        };
+        let cookie = "-b 'session=m4q8zt'";
+        has("web-idor", "curl hood.lab/receipts/1042", "쿠키 없이");
+        has(
+            "web-idor",
+            &format!("curl {cookie} hood.lab/receipts/1042"),
+            "~/mine.txt",
+        );
+        has(
+            "web-idor",
+            "curl -ib session=m4q8zt hood.lab/receipts/1042",
+            "~/mine.txt",
+        );
+        has("terminal-find", "find /srv/shop id_rsa", "-name id_rsa");
+        has("web-api", "curl hood.lab/api/v1/users", "POST");
+        has("web-misconfig", "cat config.php.bak", "curl");
+        has("crypto-strings", "cat usb/player.bin", "strings");
+        for (id, line) in [
+            (
+                "web-idor",
+                "curl -b 'session=m4q8zt' hood.lab/receipts/1042 > mine.txt",
+            ),
+            ("web-idor", "curl hood.lab/receipts/1042 > mine.txt -b x"),
+            ("terminal-find", "find /srv/shop -name id_rsa"),
+            ("web-api", "curl -d id=1 hood.lab/api/v1/users"),
+            ("crypto-strings", "cat usb/player.bin | strings"),
+        ] {
+            assert_eq!(says(id, line), None, "{line}");
+        }
+    }
+
     /// 흔한 실수로 정한 입력은 새 환경에서 어떤 목표도 달성하지 않는다.
     #[test]
     fn bundled_mistakes_do_not_complete_goals() {
@@ -1778,22 +1876,26 @@ cards: [{ id: card, title: 카드, body: 본문, command: ls, figure: [{ text: l
                     Some(arg) => format!("{} {arg}", mistake.command),
                     None => mistake.command.clone(),
                 };
+                let mut s = session(m);
+                let screen = s.run(&line).text;
+                assert!(s.goals().iter().all(|g| !g), "{}: {line}", m.id);
+                // 화면에 나온 글을 보는 실수는 `quiet_mistakes`에서 따로 확인한다.
+                if mistake.shows.as_ref().is_some_and(|s| !screen.contains(s)) {
+                    continue;
+                }
                 if mistake.command != "sudo" && !m.mistakes.iter().any(|x| x.command == "sudo") {
                     let sudo = format!("sudo {line}");
                     assert_eq!(
-                        m.mistake(&sudo, mistake.cleared),
+                        m.mistake(&sudo, mistake.cleared, &screen),
                         Some(mistake.line.as_str())
                     );
                 }
                 assert_eq!(
-                    m.mistake(&line, mistake.cleared),
+                    m.mistake(&line, mistake.cleared, &screen),
                     Some(mistake.line.as_str()),
                     "{}: {line}",
                     m.id
                 );
-                let mut s = session(m);
-                s.run(&line);
-                assert!(s.goals().iter().all(|g| !g), "{}: {line}", m.id);
             }
         }
     }

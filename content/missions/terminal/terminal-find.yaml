@@ -135,6 +135,7 @@ mistakes:
   - {
       command: find,
       arg: id_rsa,
+      shows: "‘id_rsa’",
       line: "이름만 덜렁 적으면 그 이름의 **폴더**에서 찾는 줄 안다. `-name id_rsa`.",
     }
   - { command: Find, line: "첫 글자를 크게 쓰면 모르는 명령이다. `find`." }

@@ -75,6 +75,12 @@ pub enum Check {
         path: String,
         equals: String,
     },
+    /// `FileText`처럼 줄마다 같아야 하되, `at_least`에 적은 이름의 `이름==버전` 줄은 더 높은 버전도 된다.
+    Versions {
+        path: String,
+        equals: String,
+        at_least: Vec<String>,
+    },
     /// 성공한 명령 중에 이름이 `command`이고 인자에 `arg`(대소문자 무시)가 들어 있는 것이 있다.
     /// `with`는 같은 명령 줄에 있어야 하는 낱말들이다. 묶음마다 그중 하나가 낱말 그대로(부분 일치 아님) 있으면 된다.
     Ran {
@@ -168,7 +174,8 @@ impl Check {
             | Self::DirExists { path }
             | Self::FileExists { path }
             | Self::Missing { path }
-            | Self::FileText { path, .. } => abs(path),
+            | Self::FileText { path, .. }
+            | Self::Versions { path, .. } => abs(path),
             Self::Mode { path, mode } => {
                 abs(path)?;
                 parse_mode(mode)

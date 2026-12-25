@@ -630,7 +630,7 @@ fn input(
         }
     });
     let mistake = m
-        .mistake(line, progressed)
+        .mistake(line, progressed, &r.output)
         .filter(|_| !line.starts_with(SAVE))
         .map(str::to_string);
     let mut output = r.output;

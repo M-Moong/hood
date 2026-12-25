@@ -108,6 +108,7 @@ mistakes:
   - {
       command: cat,
       arg: config.php.bak,
+      shows: "No such file",
       line: "네 컴퓨터에는 없다. 서버에 있는 파일은 `curl`로 달라고 해라.",
     }
 nudge: "남의 서랍이 열려 있는데 쳐다만 보나?"

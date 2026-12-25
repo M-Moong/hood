@@ -101,6 +101,7 @@ mistakes:
   - {
       command: curl,
       arg: hood.lab/api/v1/users,
+      shows: "use POST",
       line: "그냥 달라면 GET이다. 이 창구는 `-d`로 값을 보내야(POST) 대답한다.",
     }
 nudge: "문서를 읽어 놓고도 옛 창구가 안 보이나?"
