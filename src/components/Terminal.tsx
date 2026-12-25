@@ -47,6 +47,8 @@ interface Props {
   fontSize: number;
   /** 명령 한 줄을 처리해 화면에 쓸 출력을 돌려준다. */
   run: (line: string) => Promise<TerminalReply>;
+  /** 한글을 쳤을 때의 HoodMan 대사. */
+  hangul?: readonly string[];
 }
 
 const toTerminal = (s: string) => s.replace(/\r?\n/g, "\r\n");
@@ -73,7 +75,17 @@ function focusAfter(inside: HTMLElement) {
 }
 
 /** xterm.js 가상 터미널. 장식 틀 없이 부모를 꽉 채운다. 입력 편집은 `lineEditor`, 명령 해석은 Rust 시뮬레이터. */
-export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, run }: Props) {
+export function Terminal({
+  label,
+  stage,
+  title,
+  resumed,
+  log,
+  prompt,
+  fontSize,
+  run,
+  hangul: lines = ko.mission.hangul,
+}: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<{ term: XTerm; refit: () => void }>(null);
   const latest = useRef(run);
@@ -82,7 +94,7 @@ export function Terminal({ label, stage, title, resumed, log, prompt, fontSize, 
   const turn = useRef(0);
   const warnHangul = () =>
     setToast((t) => ({
-      text: t?.text ?? ko.mission.hangul[turn.current++ % ko.mission.hangul.length]!,
+      text: t?.text ?? lines[turn.current++ % lines.length]!,
     }));
 
   useEffect(() => {

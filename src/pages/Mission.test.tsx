@@ -119,6 +119,17 @@ test("필요한 파일을 잃으면 한 번 말하고 되찾으면 거둔다", a
   expect(reaction()).toBeNull();
 });
 
+test("고른 말투로 화면 대사를 말한다", async () => {
+  vi.mocked(api.getSettings).mockResolvedValue({
+    zoom: 100,
+    progressView: "cards",
+    tone: "senior",
+  });
+  await open();
+  await send(reply({ missing: true }));
+  expect(reaction()).toHaveTextContent("원본이 사라졌어");
+});
+
 test("60초 동안 진행이 없으면 힌트를 권한다", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   await open();

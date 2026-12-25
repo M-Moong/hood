@@ -70,6 +70,16 @@ pub enum ProgressView {
     Path,
 }
 
+/// HoodMan 말투: 원래 말투 / 친절한 선배 / 게임 진행자.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Tone {
+    #[default]
+    Hoodman,
+    Senior,
+    Host,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Settings {
@@ -78,6 +88,8 @@ pub struct Settings {
     /// 이 필드가 없던 저장값도 읽는다.
     #[serde(default)]
     pub progress_view: ProgressView,
+    #[serde(default)]
+    pub tone: Tone,
 }
 
 impl Default for Settings {
@@ -85,6 +97,7 @@ impl Default for Settings {
         Self {
             zoom: 100,
             progress_view: ProgressView::default(),
+            tone: Tone::default(),
         }
     }
 }
@@ -426,6 +439,7 @@ mod tests {
     const LARGE: Settings = Settings {
         zoom: 113,
         progress_view: ProgressView::Cards,
+        tone: Tone::Hoodman,
     };
 
     #[test]
@@ -438,6 +452,7 @@ mod tests {
         store.complete_mission("a", true).unwrap();
         let path = Settings {
             progress_view: ProgressView::Path,
+            tone: Tone::Host,
             ..LARGE
         };
         store.set_settings(path).unwrap();
@@ -450,6 +465,28 @@ mod tests {
         assert_eq!(store.settings().unwrap(), path);
         // Windows는 열린 DB 파일이 있으면 폴더를 지우지 못한다(os error 32).
         drop(store);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn tone_survives_export_and_old_files_still_open() {
+        let mut store = Store::in_memory().unwrap();
+        // 말투가 없던 가져오기 파일.
+        let old = r#"{"formatVersion":2,"exportedAt":1,"missions":[],"settings":{"zoom":120}}"#;
+        store.import(old).unwrap();
+        assert_eq!(store.settings().unwrap().tone, Tone::Hoodman);
+        assert_eq!(store.settings().unwrap().zoom, 120);
+
+        let host = Settings {
+            tone: Tone::Host,
+            ..LARGE
+        };
+        store.set_settings(host).unwrap();
+        let dir = temp("tone");
+        let file = fs::read_to_string(store.export(&dir).unwrap()).unwrap();
+        store.reset().unwrap();
+        store.import(&file).unwrap();
+        assert_eq!(store.settings().unwrap(), host);
         fs::remove_dir_all(dir).unwrap();
     }
 

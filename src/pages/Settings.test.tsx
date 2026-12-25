@@ -18,12 +18,29 @@ function open() {
   );
 }
 
-test("확대는 단축키 안내 한 줄뿐이고 설정 묶음은 내 데이터·업데이트·안내다", async () => {
+test("확대는 단축키 안내 한 줄뿐이고 설정 묶음은 말투·내 데이터·업데이트·안내다", async () => {
   open();
   expect(screen.getByText("확대·축소: Ctrl +/-, 초기화: Ctrl 0")).toBeInTheDocument();
-  expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+  expect(screen.getByRole("group", { name: "HoodMan 말투" })).toBeInTheDocument();
+  expect(screen.getAllByRole("radio")).toHaveLength(3);
   for (const name of ["내 데이터", "업데이트", "안내"])
     expect(screen.getByRole("region", { name })).toBeInTheDocument();
+});
+
+test("말투를 고르면 바로 저장하고 선택이 옮겨 간다. 저장값이 없으면 원래 말투다", async () => {
+  vi.mocked(api.getSettings).mockResolvedValue({ zoom: 100, progressView: "cards" });
+  vi.mocked(api.setSettings).mockResolvedValue();
+  open();
+  const original = screen.getByRole("radio", { name: /무뚝뚝한 악당/ });
+  await vi.waitFor(() => expect(original).toBeChecked());
+  const senior = screen.getByRole("radio", { name: /친절한 선배/ });
+  fireEvent.click(senior);
+  await vi.waitFor(() => expect(senior).toBeChecked());
+  expect(vi.mocked(api.setSettings).mock.calls[0]![0]).toEqual({
+    zoom: 100,
+    progressView: "cards",
+    tone: "senior",
+  });
 });
 
 test("내보내면 저장한 파일 경로를 알려 준다", async () => {

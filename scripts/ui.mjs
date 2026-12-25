@@ -40,7 +40,12 @@ function load() {
     tracks.some((t) => t.missions.length),
     "content/missions에서 미션을 못 읽음",
   );
-  return { tracks, fail: parse(read("missions", "fail-lines.yaml")) };
+  const tones = Object.fromEntries(
+    ls("tones")
+      .flatMap((f) => parse(read("tones", f)))
+      .map((v) => [v.line.trimEnd(), v]),
+  );
+  return { tracks, tones, fail: parse(read("missions", "fail-lines.yaml")) };
 }
 
 const server = await createServer({

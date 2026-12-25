@@ -8,6 +8,8 @@ export interface Settings {
   /** 화면 배율(%). */
   zoom: number;
   progressView: "cards" | "path";
+  /** HoodMan 말투. 저장값이 없으면 "hoodman". */
+  tone?: "hoodman" | "senior" | "host";
 }
 
 export const getAppInfo = () => invoke<AppInfo>("app_info");

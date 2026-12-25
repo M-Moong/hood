@@ -192,6 +192,22 @@ impl Mission {
         })
     }
 
+    /// HoodMan이 이 미션에서 하는 말. 일반 미션의 briefing은 미션 설명이라 뺀다.
+    pub fn spoken(&self) -> impl Iterator<Item = &str> {
+        [
+            self.placement.then_some(&self.briefing),
+            Some(&self.nudge),
+            Some(&self.success.line),
+            Some(&self.success.assisted),
+        ]
+        .into_iter()
+        .flatten()
+        .chain(&self.fail_lines)
+        .chain(self.mistakes.iter().map(|m| &m.line))
+        .map(String::as_str)
+        .filter(|l| !l.is_empty())
+    }
+
     /// 입력한 줄이 미리 정해 둔 흔한 실수면 그 대사.
     pub fn mistake(&self, line: &str, progressed: bool, screen: &str) -> Option<&str> {
         // `Downloads/`와 `Downloads`는 같게 보되 `/`는 그대로 둔다.

@@ -9,6 +9,7 @@ import { StageResult } from "@/components/StageResult";
 import { Terminal, type TerminalReply } from "@/components/Terminal";
 import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
+import { voices } from "@/i18n/tones";
 import {
   checkMission,
   missionHint,
@@ -19,6 +20,7 @@ import {
   type Hint,
   type MissionResult,
   type MissionStarted,
+  type Settings,
 } from "@/lib/api";
 import { useJustCleared } from "@/lib/justCleared";
 import { findMission, nextMission, stageNumber, useMissions } from "@/lib/missions";
@@ -45,6 +47,8 @@ function MissionView({ missionId }: { missionId: string }) {
   const client = useQueryClient();
   const { data: overview, isError: overviewFailed } = useMissions();
   const settings = useSettings().data;
+  // 부를 때의 저장값을 읽는다: 먼저 만든 콜백도 지금 말투로 말한다.
+  const voice = () => voices[client.getQueryData<Settings>(["settings"])?.tone ?? "hoodman"];
   const [attempt, setAttempt] = useState(0);
   const [mission, setMission] = useState<MissionStarted | null>(null);
   const [startFailed, setStartFailed] = useState(false);
@@ -80,7 +84,7 @@ function MissionView({ missionId }: { missionId: string }) {
     setMission(s);
     setDone(s.done);
     setHints(s.hints);
-    setReaction(s.missing ? ko.mission.lostFile : null);
+    setReaction(s.missing ? voice().lostFile : null);
     setMissing(s.missing);
     setNudged(false);
     setResult(null);
@@ -226,6 +230,7 @@ function MissionView({ missionId }: { missionId: string }) {
     return (
       <GameOver
         reason={overReason}
+        line={voice().gameOverLine}
         retry={() => reset.mutate()}
         pending={reset.isPending}
         failed={reset.isError}
@@ -260,7 +265,7 @@ function MissionView({ missionId }: { missionId: string }) {
       setMissing(r.missing);
       // 파일을 잃은 순간에만 한 번 말한다. 되찾으면 그 말을 거둔다.
       if (r.missing && !missing) {
-        setReaction(ko.mission.lostFile);
+        setReaction(voice().lostFile);
       } else if (!r.missing && missing) {
         setReaction(r.mistake);
       } else if (r.mistake) setReaction(r.mistake);
@@ -281,7 +286,7 @@ function MissionView({ missionId }: { missionId: string }) {
       if (!r.result || boss) return r;
       const first = !overview?.completions.some((c) => c.missionId === missionId);
       useJustCleared.setState({ id: missionId, first });
-      const lines = ko.mission.clearLines;
+      const lines = voice().clearLines;
       const quip = lines[Math.floor(Math.random() * lines.length)]!;
       // 왼쪽 HoodMan 칸과 터미널이 같은 한마디를 한다.
       setResult({ ...r.result, line: quip });
@@ -666,7 +671,7 @@ function MissionView({ missionId }: { missionId: string }) {
               onClose={keepGoing}
             >
               <p id="boss-ask" className="mb-3 font-semibold">
-                {ko.mission.bossAsk}
+                {voice().bossAsk}
               </p>
               <div className="flex justify-end gap-2">
                 <Button variant="outline" onClick={keepGoing}>
@@ -716,6 +721,7 @@ function MissionView({ missionId }: { missionId: string }) {
                 prompt={mission.prompt}
                 fontSize={terminalFontSize(settings?.zoom)}
                 run={run}
+                hangul={voice().hangul}
               />
             )}
           </div>
@@ -727,6 +733,7 @@ function MissionView({ missionId }: { missionId: string }) {
 
 /** 보스에서 되돌릴 수 없는 실수를 했을 때의 엔딩 화면. */
 function GameOver(props: {
+  line: string;
   reason: string | null;
   retry: () => void;
   pending: boolean;
@@ -746,7 +753,7 @@ function GameOver(props: {
       >
         {ko.mission.gameOver}
       </h2>
-      <p className="text-[1.125rem]">{ko.mission.gameOverLine}</p>
+      <p className="text-[1.125rem]">{props.line}</p>
       {props.reason && (
         <p className="max-w-[36rem]">
           <Inline>{props.reason}</Inline>

@@ -1,12 +1,13 @@
 //! 미션 IPC command. 얇은 어댑터: 입력 검증·진행도 기록만 하고 시뮬레이션은 `core-lab-env`가 맡는다.
 //! 실제 셸·프로세스·파일·네트워크를 쓰지 않는다 (ADR 0002).
 use crate::commands::{AppState, storage};
-use core_content::{Card, Mission, Track};
+use core_content::{Card, Mission, Track, Voices};
 use core_lab_env::{
     Completion as TabCompletion, EnvConfig, EnvError, LabEnv, Reply, SAVE, Screen, View,
 };
-use core_progress::Completion;
+use core_progress::{Completion, Tone};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::hash::{BuildHasher, RandomState};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -65,6 +66,8 @@ pub struct MissionState {
     tracks: Vec<Track>,
     /// 보스 공통 실패 멘트.
     fail_lines: Vec<String>,
+    /// 원래 대사 → 다른 말투.
+    tones: HashMap<String, Voices>,
     inner: Mutex<Inner>,
 }
 
@@ -78,6 +81,7 @@ impl MissionState {
         Self {
             tracks,
             fail_lines,
+            tones: core_content::bundled_tones().expect("번들한 말투 파일"),
             inner: Mutex::new(Inner {
                 env: LabEnv::new(defs, EnvConfig::default()),
                 run: None,
@@ -88,6 +92,18 @@ impl MissionState {
     fn lock(&self) -> MutexGuard<'_, Inner> {
         // 세션은 메모리 값이라 poison 뒤에도 계속 써도 된다.
         self.inner.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// `tone`의 말로 바꾼다. 없는 대사는 원래 그대로.
+    fn say(&self, tone: Tone, line: &str) -> String {
+        let voices = self.tones.get(line.trim_end());
+        match tone {
+            Tone::Hoodman => None,
+            Tone::Senior => voices.map(|v| &v.senior),
+            Tone::Host => voices.map(|v| &v.host),
+        }
+        .map_or(line, String::as_str)
+        .to_string()
     }
 
     fn mission(&self, id: &str) -> Result<&Mission, String> {
@@ -394,6 +410,11 @@ fn overview(app: &AppState, missions: &MissionState) -> Result<Overview, String>
     })
 }
 
+/// 저장된 말투. `app.store()`를 잡은 채로 부르면 교착된다.
+fn tone(app: &AppState) -> Tone {
+    app.store().settings().unwrap_or_default().tone
+}
+
 fn hint_view(m: &Mission, goal: usize, level: u8) -> Option<HintView> {
     let h = m.goals[goal].hint.as_ref()?;
     let text = match level {
@@ -422,7 +443,12 @@ fn persist(app: &AppState, run: &Run) {
 }
 
 /// 환경을 막 만들었거나 초기화했을 때: 진행 상태를 새로 두고 화면 정보를 돌려준다.
-fn begin(missions: &MissionState, inner: &mut Inner, v: View) -> Result<MissionStarted, String> {
+fn begin(
+    missions: &MissionState,
+    inner: &mut Inner,
+    v: View,
+    tone: Tone,
+) -> Result<MissionStarted, String> {
     let m = missions.mission(&v.lab_id)?;
     inner.run = Some(Run {
         session: v.session.clone(),
@@ -438,7 +464,12 @@ fn begin(missions: &MissionState, inner: &mut Inner, v: View) -> Result<MissionS
     Ok(MissionStarted {
         session: v.session,
         mission_id: v.lab_id,
-        briefing: m.briefing.clone(),
+        // 일반 미션의 briefing은 미션 설명이라 말투를 타지 않는다.
+        briefing: if m.placement {
+            missions.say(tone, &m.briefing)
+        } else {
+            m.briefing.clone()
+        },
         goals: m
             .goals
             .iter()
@@ -449,7 +480,7 @@ fn begin(missions: &MissionState, inner: &mut Inner, v: View) -> Result<MissionS
             .collect(),
         done: v.goals,
         prompt: v.prompt,
-        nudge: m.nudge.clone(),
+        nudge: missions.say(tone, &m.nudge),
         placement: m.placement,
         resumed: false,
         log: Vec::new(),
@@ -467,7 +498,7 @@ fn start(
     let mut inner = missions.lock();
     let v = inner.env.start(mission_id).map_err(code)?;
     let session = v.session.clone();
-    let mut started = begin(missions, &mut inner, v)?;
+    let mut started = begin(missions, &mut inner, v, tone(app))?;
     // 못 읽거나 깨진 기록은 없는 것으로 본다.
     let Some(saved) = app
         .store()
@@ -514,7 +545,7 @@ fn start(
     {
         let _ = app.store().delete_run(mission_id);
         let v = inner.env.reset(&session).map_err(code)?;
-        return begin(missions, &mut inner, v);
+        return begin(missions, &mut inner, v, tone(app));
     }
     // 보스는 "확인" 전까지 달성 여부를 알려 주지 않는다.
     if m.placement {
@@ -547,7 +578,7 @@ fn reset(app: &AppState, missions: &MissionState, session: &str) -> Result<Missi
         app.store().delete_run(&run.mission).map_err(storage)?;
     }
     let v = inner.env.reset(session).map_err(code)?;
-    begin(missions, &mut inner, v)
+    begin(missions, &mut inner, v, tone(app))
 }
 
 fn input(
@@ -624,7 +655,7 @@ fn input(
             assisted,
             secs,
             sections: run.record.sections(m),
-            line: line.clone(),
+            line: missions.say(tone(app), line),
             explain: m.success.explain.clone(),
             save_failed,
         }
@@ -632,7 +663,7 @@ fn input(
     let mistake = m
         .mistake(line, progressed, &r.output)
         .filter(|_| !line.starts_with(SAVE))
-        .map(str::to_string);
+        .map(|quip| missions.say(tone(app), quip));
     let mut output = r.output;
     // 끝낸 화면의 HoodMan 칸은 클리어 대사가 차지하므로, 깬 한마디는 터미널에 남긴다.
     if progressed
@@ -698,7 +729,7 @@ fn check(app: &AppState, missions: &MissionState, session: &str) -> Result<Check
                 assisted: false,
                 secs: run.elapsed().as_secs(),
                 sections: run.record.sections(m),
-                line: m.success.line.clone(),
+                line: missions.say(tone(app), &m.success.line),
                 explain: m.success.explain.clone(),
                 save_failed,
             },
@@ -706,10 +737,11 @@ fn check(app: &AppState, missions: &MissionState, session: &str) -> Result<Check
     }
     app.store().delete_run(&m.id).map_err(storage)?;
     let v = inner.env.reset(session).map_err(code)?;
-    let restarted = Box::new(begin(missions, &mut inner, v)?);
+    let tone = tone(app);
+    let restarted = Box::new(begin(missions, &mut inner, v, tone)?);
     let pool: Vec<&String> = missions.fail_lines.iter().chain(&m.fail_lines).collect();
     Ok(Checked::Failed {
-        line: fail_line(app, &pool),
+        line: missions.say(tone, &fail_line(app, &pool)),
         met,
         restarted,
     })
@@ -849,6 +881,29 @@ mod tests {
             assert!(input(app, ms, session, line).unwrap().result.is_none());
         }
         input(app, ms, session, "cat welcome.txt").unwrap()
+    }
+
+    #[test]
+    fn tone_applies_at_once_and_missing_lines_stay_original() {
+        let (app, ms) = state();
+        let say = |tone| {
+            let settings = core_progress::Settings {
+                tone,
+                ..Default::default()
+            };
+            app.store().set_settings(settings).unwrap();
+            let s = start(&app, &ms, FIRST).unwrap();
+            let mistake = input(&app, &ms, &s.session, "sl").unwrap().mistake;
+            (s.briefing, s.nudge, mistake.unwrap())
+        };
+        let original = say(Tone::Hoodman);
+        let senior = say(Tone::Senior);
+        let host = say(Tone::Host);
+        // 일반 미션의 설명은 그대로다.
+        assert!(original.0 == senior.0 && original.0 == host.0);
+        assert!(original.1 != senior.1 && senior.1 != host.1);
+        assert!(original.2 != senior.2 && senior.2 != host.2);
+        assert_eq!(ms.say(Tone::Host, "없는 대사"), "없는 대사");
     }
 
     #[test]

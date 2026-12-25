@@ -547,6 +547,16 @@ export const ko = {
   settings: {
     zoomHint: `확대·축소: ${mod} +/-, 초기화: ${mod} 0`,
     saveError: "설정을 저장하지 못했습니다.",
+    tone: "HoodMan 말투",
+    /** 예시는 같은 상황(한참 멈췄을 때)의 대사. */
+    tones: {
+      hoodman: {
+        name: "무뚝뚝한 악당",
+        sample: "화면만 노려본다고 답이 나오나? 힌트 버튼은 장식이 아니다.",
+      },
+      senior: { name: "친절한 선배", sample: "어디서 막혔어? 힌트 버튼 눌러도 괜찮아." },
+      host: { name: "게임 진행자", sample: "잠시 정지 상태! 힌트 버튼이 대기 중입니다." },
+    },
     data: "내 데이터",
     export: "JSON 내보내기",
     exported: "저장한 파일:",

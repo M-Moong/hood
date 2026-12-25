@@ -3,7 +3,16 @@ import { useRef, useState } from "react";
 import { DevTools } from "@/components/DevTools";
 import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
-import { exportProgress, getLogDir, importProgress, resetAll } from "@/lib/api";
+import type { Tone } from "@/i18n/tones";
+import {
+  exportProgress,
+  getLogDir,
+  importProgress,
+  resetAll,
+  setSettings,
+  type Settings as SettingsValue,
+} from "@/lib/api";
+import { useSettings } from "@/lib/settings";
 import { useInstallUpdate, useUpdate } from "@/lib/update";
 
 function ResetAll() {
@@ -186,6 +195,51 @@ function Updates() {
   );
 }
 
+function ToneChoice() {
+  const client = useQueryClient();
+  const { data } = useSettings();
+  const save = useMutation({
+    mutationFn: setSettings,
+    // 저장에 실패하면 저장된 값으로 되돌려 보여 준다.
+    onError: () => client.invalidateQueries({ queryKey: ["settings"] }),
+  });
+  const pick = (tone: Tone) => {
+    const now = client.getQueryData<SettingsValue>(["settings"]);
+    if (!now) return;
+    client.setQueryData(["settings"], { ...now, tone });
+    save.mutate({ ...now, tone });
+  };
+
+  return (
+    <fieldset className="rounded-md border border-border bg-panel p-4 break-keep">
+      <legend className="sr-only">{ko.settings.tone}</legend>
+      <h2 aria-hidden className="mb-3 font-semibold">
+        {ko.settings.tone}
+      </h2>
+      {(Object.keys(ko.settings.tones) as Tone[]).map((tone) => (
+        <label key={tone} className="flex cursor-pointer items-start gap-2 py-1.5">
+          <input
+            type="radio"
+            name="tone"
+            className="mt-1 accent-accent"
+            checked={!!data && (data.tone ?? "hoodman") === tone}
+            onChange={() => pick(tone)}
+          />
+          <span>
+            {ko.settings.tones[tone].name}
+            <span className="block text-muted">{ko.settings.tones[tone].sample}</span>
+          </span>
+        </label>
+      ))}
+      {save.isError && (
+        <p role="alert" className="mt-2 text-danger">
+          {ko.settings.saveError}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
 export function Settings() {
   const exporting = useMutation({ mutationFn: exportProgress });
   const logDir = useQuery({ queryKey: ["log_dir"], queryFn: getLogDir });
@@ -228,6 +282,7 @@ export function Settings() {
           <ResetAll />
         </section>
         <div className="grid gap-4">
+          <ToneChoice />
           <Updates />
           <section
             aria-labelledby="settings-about"

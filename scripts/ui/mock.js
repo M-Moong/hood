@@ -27,6 +27,7 @@
       assisted: i % 3 === 2,
     }));
   };
+  const say = (line) => D.tones[line.trimEnd()]?.[get("tone", "hoodman")] ?? line;
   const prompt = "rookie@hoodlab:~$ ";
   const start = (id) => {
     const m = all.find((x) => x.id === id);
@@ -34,11 +35,11 @@
     return {
       session: "s1",
       missionId: id,
-      briefing: m.briefing,
+      briefing: m.placement ? say(m.briefing) : m.briefing,
       goals: m.goals.map((g) => ({ id: g.id, text: g.text })),
       done: [...st.done],
       prompt,
-      nudge: m.nudge ?? "",
+      nudge: say(m.nudge ?? ""),
       placement: m.placement,
       resumed: get("resumed") === "1",
       log: [],
@@ -50,16 +51,21 @@
     assisted: Object.keys(st.h).length > 0,
     secs: 214,
     sections: st.sections,
-    line: st.m.success.line,
+    line: say(st.m.success.line),
     explain: st.m.success.explain,
     saveFailed: false,
   });
   const H = {
     app_info: () => ({ name: "Hood", version: "0.0.0-ui" }),
-    get_settings: () => ({ zoom: +get("zoom", 100), progressView: get("view", "cards") }),
+    get_settings: () => ({
+      zoom: +get("zoom", 100),
+      progressView: get("view", "cards"),
+      tone: get("tone", "hoodman"),
+    }),
     set_settings: (a) => {
       localStorage.setItem("zoom", a.settings.zoom);
       localStorage.setItem("view", a.settings.progressView);
+      localStorage.setItem("tone", a.settings.tone);
     },
     export_progress: () => "{}",
     import_progress: () => null,
@@ -106,7 +112,7 @@
         prompt,
         done: st.m.placement ? st.done.map(() => false) : [...st.done],
         failed: !ok && !!l,
-        mistake: mis ? mis.line : null,
+        mistake: mis ? say(mis.line) : null,
         missing: false,
         result: !st.m.placement && st.done.every(Boolean) ? result() : null,
         gameOver: false,
@@ -129,7 +135,7 @@
         ? { type: "cleared", result: result() }
         : {
             type: "failed",
-            line: D.fail[0],
+            line: say(D.fail[0]),
             met: st.done.filter(Boolean).length,
             restarted: start(st.m.id),
           },

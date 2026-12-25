@@ -7,6 +7,7 @@ import { ChapterCards, ChapterPath } from "@/components/Chapters";
 import { QueryState } from "@/components/QueryState";
 import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
+import { voices } from "@/i18n/tones";
 import { markIntroSeen, setSettings, type Overview, type Settings } from "@/lib/api";
 import { nextMission, stageNumber, useMissions } from "@/lib/missions";
 import { useSettings } from "@/lib/settings";
@@ -129,6 +130,7 @@ function Intro({ data }: { data: Overview }) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const first = nextMission(data)?.mission;
+  const lines = voices[useSettings().data?.tone ?? "hoodman"].intro;
   const go = useMutation({
     mutationFn: ({ missionId }: { missionId: string }) => markIntroSeen().then(() => missionId),
     // 표시를 저장하지 못해도 시작은 한다(다음 실행에 소개가 한 번 더 나올 뿐이다).
@@ -143,7 +145,7 @@ function Intro({ data }: { data: Overview }) {
       <h1 className="sr-only">{ko.nav.missions}</h1>
       {face("size-24")}
       <div className="text-[1.125rem] leading-relaxed">
-        {ko.intro.lines.map((line) => (
+        {lines.map((line) => (
           <p key={line}>{line}</p>
         ))}
       </div>
