@@ -19,7 +19,7 @@ files:
       (cat으로 읽는 파일이 아니다. sqlite3 dump.db "SELECT ..." 로 물어봐라.)
   - path: /home/rookie/auth.py
     content: |
-      # 가입할 때: salt는 계정마다 새로 뽑은 임의의 글자
+      # 가입할 때: salt는 계정마다 새로 뽑은 임의의 값 (실제로는 16바이트쯤. 여기서는 줄여 씀)
       stored = sha256(salt + password).hexdigest()
   - path: /home/rookie/words.txt
     content: |

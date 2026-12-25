@@ -2,7 +2,7 @@ title: 대신 다녀오는 서버
 order: 2
 minutes: 8
 briefing: |
-  shop.lab의 '미리보기'는 네가 준 주소를 **서버가 대신** 열어 보여 준다. `curl 'shop.lab/preview?url=http://blog.lab/today'`
+  점검을 맡은 shop.lab의 '미리보기'는 네가 준 주소를 **서버가 대신** 열어 보여 준다. `curl 'shop.lab/preview?url=http://blog.lab/today'`
   관리 화면 shop.lab/admin은 밖에서는 안 열린다. 그 응답 코드를 ~/direct.txt에 적고, 서버에게 대신 열게 해라.
   서버는 자기 자신을 `127.0.0.1`이라 부른다. 결과는 ~/admin.txt, 백업 키는 ~/key.txt, 고친 /v2의 대답은 ~/v2.txt에.
 user: rookie

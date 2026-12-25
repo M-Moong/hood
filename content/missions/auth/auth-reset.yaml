@@ -2,7 +2,7 @@ title: 추측되는 재설정 링크
 order: 3
 minutes: 9
 briefing: |
-  hood.lab에 rookie의 비밀번호 재설정을 요청하면 링크가 온다. token을 풀어 ~/token.txt에 적고,
+  점검 메모 ~/brief.txt부터 봐라. hood.lab에 rookie의 비밀번호 재설정을 요청하면 링크가 온다. token을 풀어 ~/token.txt에 적고,
   같은 모양으로 owner의 token을 만들어 재설정 화면을 ~/owner.txt에 저장해라. 바꾸지는 마라, 확인만.
   고친 /v2/reset에도 내가 만든 token을 보내 응답을 ~/v2.txt에 남겨라.
 user: rookie

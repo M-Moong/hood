@@ -36,7 +36,7 @@
 
 - TryHackMe 공식 경로 페이지: 자동 접속이 거절됨(429). 제3자 요약은 서로 달라 근거로 쓰지 않았다.
 - picoCTF Primer와 picoctf.org: 주소가 풀리지 않거나 연결이 끊김. CyLab 안내 페이지만 읽었다.
-- ATT&CK T1070.002(로그 삭제) 페이지: 빈 응답. 상위 기법 [T1070][t1070]으로 대신했다.
+- ATT&CK T1070.002(로그 삭제) 페이지: 처음에는 빈 응답이었다. 지금은 [T1685.006][t1685]으로 옮겨졌다.
 - Hack The Box Starting Point: 찾아 읽지 않았다.
 
 ## 2. 다른 과정은 무엇을 어떤 순서로 가르치나
@@ -115,14 +115,14 @@
 | log-timeline | 두 기록 잇기 | 들어온 뒤 | `grep >>` | ★★ | [T1078][t1078] | ✅ | 기존 |
 | **log-spray** | 비밀번호 뿌리기, 잠금 회피 | 시끄러운 IP는 미끼, 조용한 IP가 뚫음 | `awk '$(NF-3)'`, `sort -u \| uniq -c` | ★★★ | [T1110.003][spray], [인증 CS][csauth] | ✅ | 만듦 |
 | log-webattack | 접속 기록 속 공격 서명 | 스캐너·`../`·`' OR`가 남긴 줄, 그중 `200`인 것 | `grep -E`, `%27` 읽기 | ★★★ | [T1190][t1190], [A09][top10] | ✅ | 만듦 |
-| log-gap | 지워진 로그 | 서버 기록과 따로 보낸 사본을 견주니 구간이 빔 | `diff`, `awk`로 시각 간격, `history` 파일 | ★★★ | [T1070][t1070], [Logging CS][cslog] | ✅ | 만듦 |
+| log-gap | 지워진 로그 | 서버 기록과 따로 보낸 사본을 견주니 구간이 빔 | `diff`, `awk`로 시각 간격, `history` 파일 | ★★★ | [T1685.006][t1685], [Logging CS][cslog] | ✅ | 만듦 |
 | log-hoodlog | 보스: 미끼 가르기 | | | ★★★ | | ✅ | 기존 |
 
 | 공격 | 원리 | 탐지 | 방어 |
 |---|---|---|---|
 | 무차별 대입 | 한 계정에 여러 비밀번호 | 한 출발지의 연속 실패 | 잠금·속도 제한, MFA ([T1110][t1110]) |
 | 뿌리기 | 여러 계정에 흔한 비밀번호 | 출발지별 **계정 수** | MFA, 흔한 비밀번호 거절 ([T1110.003][spray], [63B][nist63]) |
-| 로그 삭제 | 흔적 감추기 | 시간 구멍, 원격 보관본과 비교 | 로그를 밖으로 보내고 쓰기 권한 제한 ([T1070][t1070]) |
+| 로그 삭제 | 흔적 감추기 | 시간 구멍, 원격 보관본과 비교 | 로그를 밖으로 보내고 쓰기 권한 제한 ([T1685.006][t1685]) |
 
 ### 5.3 Network — 목표: 허락 범위 안에서 살아 있는 것과 열린 것을 찾고, 평문 통신의 위험을 안다
 
@@ -188,10 +188,10 @@
 
 | 미션 | 배우는 것 | 상황 | 쓰는 명령 · 푸는 방식 | 난이도 | 근거 | 엔진 | 상태 |
 |---|---|---|---|---|---|---|---|
-| crypto-encoding | base64·hex·ROT13은 잠금이 아니다 | "암호화했다"는 설정 파일 | `base64 -d`, `xxd -r -p`, `tr` | ★★ | [Bandit 10~12][bandit], [T1132.001][t1132] | ✅ | 만듦 |
+| crypto-encoding | base64·hex·ROT13은 잠금이 아니다 | "암호화했다"는 설정 파일 | `base64 -d`, `xxd -r -p`, `tr` | ★★ | [Bandit 10~12][bandit], [CWE-261][cwe261] | ✅ | 만듦 |
 | crypto-strings | 파일 속 글 찾기 | 확장자가 거짓말하는 파일 | `file strings xxd` | ★★ | [Bandit 9, 13][bandit] | ✅ (글로 흉내 낸 파일) | 만듦 |
 | crypto-secrets | 코드·설정에 박힌 비밀 | 배포 폴더의 `.env`, 백업, 기록 파일 | `grep -r`, `find` | ★★ | [T1552.001][t1552], [A04][top10] | ✅ | 만듦 |
-| crypto-token | 손님이 읽고 고칠 수 있는 토큰 | base64 쿠키의 역할을 바꿔 다시 만듦. 서명 있는 서버는 거절 | `base64`, `curl -b` | ★★★ | [WSTG 10.10][wstgtoc], [A08][top10] | ✅ (정해 둔 값만 인정) | 만듦 |
+| crypto-token | 손님이 읽고 고칠 수 있는 토큰 | base64 쿠키의 역할을 바꿔 다시 만듦. 서명 있는 서버는 거절 | `base64`, `curl -b` | ★★★ | [WSTG 10.1][wstgtoc], [A08][top10] | ✅ (정해 둔 값만 인정) | 만듦 |
 | crypto 보스 | 위 넷 + 해시 | 퇴사자가 남긴 노트북 폴더 | | ★★★ | | ✅ | 만듦 |
 
 | 공격 | 원리 | 탐지 | 방어 |
@@ -373,7 +373,7 @@ E2~E4·E6도 지금 원칙(실제 프로세스·소켓 없음, [ADR 0002](adr/00
 [t1040]: https://attack.mitre.org/techniques/T1040/
 [t1046]: https://attack.mitre.org/techniques/T1046/
 [cron]: https://attack.mitre.org/techniques/T1053/003/
-[t1070]: https://attack.mitre.org/techniques/T1070/
+[t1685]: https://attack.mitre.org/techniques/T1685/006/
 [t1078]: https://attack.mitre.org/techniques/T1078/
 [t1083]: https://attack.mitre.org/techniques/T1083/
 [t1087]: https://attack.mitre.org/techniques/T1087/001/
@@ -381,7 +381,7 @@ E2~E4·E6도 지금 원칙(실제 프로세스·소켓 없음, [ADR 0002](adr/00
 [t1110]: https://attack.mitre.org/techniques/T1110/
 [crack]: https://attack.mitre.org/techniques/T1110/002/
 [spray]: https://attack.mitre.org/techniques/T1110/003/
-[t1132]: https://attack.mitre.org/techniques/T1132/001/
+[cwe261]: https://cwe.mitre.org/data/definitions/261.html
 [t1136]: https://attack.mitre.org/techniques/T1136/001/
 [t1190]: https://attack.mitre.org/techniques/T1190/
 [webshell]: https://attack.mitre.org/techniques/T1505/003/

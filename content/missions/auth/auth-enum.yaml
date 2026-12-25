@@ -2,7 +2,7 @@ title: 문구가 흘리는 명단
 order: 1
 minutes: 8
 briefing: |
-  ~/names.txt에서 hood.lab에 실제로 있는 아이디를 골라 ~/found.txt에 적어라(명단 순서, 한 줄에 하나).
+  점검을 맡은 hood.lab이다. ~/names.txt에서 실제로 있는 아이디를 골라 ~/found.txt에 적어라(명단 순서, 한 줄에 하나).
   없는 아이디에게 하는 말은 ~/no.txt, 고친 창구 /v2/login이 있는 아이디에게 하는 말은 ~/v2.txt.
   비밀번호는 몰라도 된다. 서버가 다 말해 준다.
 user: rookie
