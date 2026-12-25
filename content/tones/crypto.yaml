@@ -20,7 +20,7 @@
 # crypto-strings
 - line: "~/usb에 주워 온 USB 파일 셋이 있다. 확장자를 믿지 마라.\n사실은 글인 파일의 이름(폴더 빼고)은 ~/fake.txt, player.bin에 박힌 license_key 값은 ~/key.txt.\nholiday.jpg 속 GPS가 적힌 줄은 ~/gps.txt에 모아라."
   senior: "주워 온 USB에서 옮긴 파일 셋이 ~/usb에 있어. 확장자는 누구나 바꿀 수 있으니까 내용으로 확인하자.\n사실은 글인 파일의 이름은 폴더 없이 ~/fake.txt에, player.bin에 박힌 license_key 값은 ~/key.txt에 적어.\nholiday.jpg 안에서 GPS가 적힌 줄은 ~/gps.txt에 저장해."
-  host: "이번 종목은 위장 판별입니다. 무대는 주워 온 USB의 파일 셋이 담긴 ~/usb입니다.\n사실은 글인 파일의 이름(폴더 빼고)을 ~/fake.txt에, player.bin에 박힌 license_key 값을 ~/key.txt에 적으십시오.\nholiday.jpg 속 GPS가 적힌 줄은 ~/gps.txt에 모으십시오."
+  host: "주워 온 USB의 파일 셋이 ~/usb에 담겨 있습니다. 확장자는 믿을 수 없습니다.\n사실은 글인 파일의 이름(폴더 빼고)을 ~/fake.txt에, player.bin에 박힌 license_key 값을 ~/key.txt에 적으십시오.\nholiday.jpg 속 GPS가 적힌 줄은 ~/gps.txt에 모으십시오."
 - line: "확장자는 이름표일 뿐이다. 속을 들여다보는 명령을 써라."
   senior: "이름만 봐서는 알 수 없어. 파일 내용을 판별해 주거나 안의 글을 뽑아 주는 명령을 찾아보고, 막히면 힌트를 열자."
   host: "이름표에 발이 묶였습니다. 속을 보는 법은 힌트에 있습니다."
@@ -54,7 +54,7 @@
 # crypto-token
 - line: "~/account.txt로 hood.lab에 로그인하면 token을 준다. 풀어서 ~/token.txt에 적고, 등급을 admin으로 바꿔\n/admin 응답을 ~/admin.txt에 저장해라. 서명을 확인하는 /v2/admin에도 보내 ~/v2.txt에 남겨라."
   senior: "서버가 손님에게 준 token을 그대로 믿으면 어떻게 되는지 직접 보자.\n~/account.txt에 있는 계정으로 hood.lab에 로그인해서 받은 token을 풀어 ~/token.txt에 적어. 등급을 admin으로 바꿔 /admin 응답을 ~/admin.txt에 저장하고, 서명을 확인하는 /v2/admin에도 보내 ~/v2.txt에 남겨."
-  host: "이번 종목은 출입증 검증입니다. ~/account.txt의 계정으로 hood.lab에 로그인하면 token이 발급됩니다.\ntoken을 풀어 ~/token.txt에 적고, 등급을 admin으로 바꿔 /admin 응답을 ~/admin.txt에 저장하십시오.\n서명을 확인하는 /v2/admin에도 보내 결과를 ~/v2.txt에 남기십시오."
+  host: "~/account.txt의 계정으로 hood.lab에 로그인하면 token이 발급됩니다.\ntoken을 풀어 ~/token.txt에 적고, 등급을 admin으로 바꿔 /admin 응답을 ~/admin.txt에 저장하십시오.\n서명을 확인하는 /v2/admin에도 보내 결과를 ~/v2.txt에 남기십시오."
 - line: "손님 손에 있는 출입증이다. 거기 적힌 글을 손님이 못 고칠 이유가 있나?"
   senior: "token은 네가 들고 있는 거니까 안에 뭐가 적혔는지 먼저 풀어 봐. 다음 단계가 막히면 힌트를 열자."
   host: "출입증은 손님이 보관합니다. 무엇을 할 수 있을지, 힌트가 기다립니다."

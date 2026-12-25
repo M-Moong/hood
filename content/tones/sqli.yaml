@@ -43,7 +43,7 @@
 # sql-quote
 - line: "Web에서 봤지? 이 검색창은 네가 친 글자를 SQL 문장의 `WHERE` 뒤에 끼운다. `curl -i 'hood.lab/search?q=latte'`\n그럼 질문이다, 애송이. 검색어로 작은따옴표 `'` 하나를 보내면 어떻게 될까?\n`'`는 큰따옴표로 감싸라. 빈칸은 주소에 못 넣으니(요청 줄 `GET 주소 HTTP/1.1`이 빈칸으로 칸을 나눈다) `curl -G --data-urlencode \"q=검색어\" 주소`에 맡겨라."
   senior: "Web에서 본 것처럼 이 검색창은 네가 친 글자를 SQL 문장의 `WHERE` 뒤에 끼워 넣어. `curl -i 'hood.lab/search?q=latte'`로 먼저 확인해 봐.\n그럼 검색어로 작은따옴표 `'` 하나만 보내면 어떻게 될까? 직접 해 보자.\n`'`를 보낼 땐 큰따옴표로 감싸. 빈칸은 주소에 그대로 못 넣어. 요청 줄 `GET 주소 HTTP/1.1`이 빈칸으로 칸을 나누거든. 그럴 땐 `curl -G --data-urlencode \"q=검색어\" 주소`를 쓰면 돼."
-  host: "이번 종목은 따옴표 하나입니다. Web에서 확인한 대로, 검색어는 SQL 문장의 `WHERE` 뒤에 들어갑니다. 시작 요청은 `curl -i 'hood.lab/search?q=latte'`입니다.\n과제는 작은따옴표 `'` 하나를 보냈을 때의 결과 확인입니다.\n`'`는 큰따옴표로 감싸십시오. 요청 줄 `GET 주소 HTTP/1.1`은 빈칸으로 칸을 나누므로, 빈칸이 있으면 `curl -G --data-urlencode \"q=검색어\" 주소`를 사용합니다."
+  host: "Web에서 확인한 대로, 검색어는 SQL 문장의 `WHERE` 뒤에 들어갑니다. 시작 요청은 `curl -i 'hood.lab/search?q=latte'`입니다.\n과제는 작은따옴표 `'` 하나를 보냈을 때의 결과 확인입니다.\n`'`는 큰따옴표로 감싸십시오. 요청 줄 `GET 주소 HTTP/1.1`은 빈칸으로 칸을 나누므로, 빈칸이 있으면 `curl -G --data-urlencode \"q=검색어\" 주소`를 사용합니다."
 - line: "따옴표 세 개까지 갈 것 없다. 하나만, 큰따옴표로 감싸서 보내라."
   senior: "따옴표를 셋이나 넣을 필요는 없어. 검색어는 하나만 두고 주소를 큰따옴표로 감싸서 보내 봐."
   host: "따옴표 초과입니다. 검색어는 하나, 감싸는 것은 큰따옴표입니다."
@@ -83,7 +83,7 @@
 # sql-union
 - line: "이 검색창은 menu 표만 뒤진다. 하지만 `UNION`은 다른 SELECT의 줄을 결과 밑에 붙이는 말이다.\n먼저 `curl -i -G --data-urlencode \"q=' UNION SELECT 1 --\" hood.lab/search`를 보내고 서버가 뭐라는지 읽어라.\n뒷방 열쇠가 DB 어딘가에 있다. SQLite는 표 목록을 `sqlite_master` 표(name, sql 열)에 적어 둔다."
   senior: "검색창이 menu 표만 뒤지게 돼 있어도 안심 못 해. `UNION`은 다른 SELECT의 줄을 결과 밑에 붙이거든.\n우선 `curl -i -G --data-urlencode \"q=' UNION SELECT 1 --\" hood.lab/search`를 보내고 서버 대답을 읽어 봐.\n목표는 DB 어딘가에 있는 뒷방 열쇠야. SQLite는 표 목록을 `sqlite_master` 표(name, sql 열)에 적어 둬."
-  host: "이번 종목은 옆 표 탐색입니다. 검색창의 담당은 menu 표뿐이지만, `UNION`은 다른 SELECT의 줄을 결과 밑에 붙입니다.\n첫 요청은 `curl -i -G --data-urlencode \"q=' UNION SELECT 1 --\" hood.lab/search`입니다.\n목표는 DB에 숨은 뒷방 열쇠이며, SQLite의 표 목록은 `sqlite_master` 표(name, sql 열)에 있습니다."
+  host: "검색창의 담당은 menu 표뿐입니다. 하지만 `UNION`은 다른 SELECT의 줄을 결과 밑에 붙입니다.\n첫 요청은 `curl -i -G --data-urlencode \"q=' UNION SELECT 1 --\" hood.lab/search`입니다.\n목표는 DB에 숨은 뒷방 열쇠이며, SQLite의 표 목록은 `sqlite_master` 표(name, sql 열)에 있습니다."
 - line: "DB 파일은 저 서버 안에 있다. 네 손에 있는 건 검색창 하나다, 애송이."
   senior: "그 DB 파일은 서버 안에 있어서 네가 바로 열 수 없어. 검색창에 보내는 글자로만 물어볼 수 있어."
   host: "DB 파일은 서버 안에 있습니다. 사용할 수 있는 입구는 검색창 하나입니다."
@@ -143,7 +143,7 @@
 # sql-hash
 - line: "SQL 인젝션으로 표가 털리면 그다음은? 점검에서 빼낸 회원 표 사본 ~/dump.db다. 비밀번호 대신 긴 글자(해시)만 있지? 안심하긴 이르다.\nold_members에서 minji와 해시가 똑같은 계정은 ~/twin.txt, minji의 비밀번호는 ~/minji.txt에 적어라.\nmembers 표는 소금을 쳤다. ~/auth.py를 읽고 hoodman의 비밀번호를 ~/boss.txt에 적어라. 후보는 ~/words.txt다."
   senior: "SQL 인젝션으로 표가 새면 비밀번호는 괜찮을까? 점검에서 빼낸 회원 표 사본 ~/dump.db로 확인해 보자. 비밀번호 대신 긴 글자(해시)가 있지만 그것만으로는 안심 못 해.\nold_members에서 minji랑 해시가 똑같은 계정은 ~/twin.txt에, minji의 비밀번호는 ~/minji.txt에 적어 줘.\nmembers 표는 salt를 섞어서 저장했어. ~/auth.py에서 섞는 방식을 읽고 hoodman의 비밀번호를 ~/boss.txt에 적어. 후보 낱말은 ~/words.txt에 있어."
-  host: "이번 종목은 해시 대결입니다. SQL 인젝션 점검에서 확보한 회원 표 사본 ~/dump.db에는 비밀번호 대신 긴 글자(해시)가 있습니다.\nold_members에서 minji와 해시가 같은 계정은 ~/twin.txt에, minji의 비밀번호는 ~/minji.txt에 적으십시오.\nmembers 표는 소금을 친 상태입니다. ~/auth.py를 읽고 hoodman의 비밀번호를 ~/boss.txt에 적으십시오. 후보 목록은 ~/words.txt입니다."
+  host: "SQL 인젝션 점검에서 회원 표 사본 ~/dump.db가 확보됐습니다. 여기에는 비밀번호 대신 긴 글자(해시)가 있습니다.\nold_members에서 minji와 해시가 같은 계정은 ~/twin.txt에, minji의 비밀번호는 ~/minji.txt에 적으십시오.\nmembers 표는 소금을 친 상태입니다. ~/auth.py를 읽고 hoodman의 비밀번호를 ~/boss.txt에 적으십시오. 후보 목록은 ~/words.txt입니다."
 - line: "그건 파일 전체의 지문 하나다. 낱말 **하나씩** 해시해야 견줄 수 있다."
   senior: "파일을 통째로 주면 해시가 하나만 나와서 견줄 수가 없어. 낱말을 **하나씩** 해시해 보자."
   host: "파일 전체의 해시가 나왔습니다. 낱말 **하나씩** 계산해야 비교할 수 있습니다."

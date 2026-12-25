@@ -83,7 +83,7 @@
 # log-count
 - line: "새벽에 누가 문을 두드렸다. 감으로 말하지 말고 세어라.\n실패가 몰린 IP는 ~/suspect.txt, 그 IP의 Failed 줄 수는 ~/count.txt, 그 IP가 뚫은 계정은 ~/account.txt다."
   senior: "새벽에 누가 로그인을 계속 시도했어. 눈대중 말고 숫자로 말해야 다들 믿어 줘.\n실패가 몰린 IP는 ~/suspect.txt에, 그 IP의 Failed 줄 수는 ~/count.txt에, 그 IP가 뚫은 계정은 ~/account.txt에 적어."
-  host: "이번 종목은 집계입니다. 새벽에 반복된 로그인 시도가 기록됐습니다.\n실패가 몰린 IP를 ~/suspect.txt에, 그 IP의 Failed 줄 수를 ~/count.txt에, 뚫린 계정을 ~/account.txt에 적으십시오."
+  host: "새벽에 누군가 문을 계속 두드렸습니다. 감이 아니라 숫자로 판정합니다.\n실패가 몰린 IP를 ~/suspect.txt에, 그 IP의 Failed 줄 수를 ~/count.txt에, 뚫린 계정을 ~/account.txt에 적으십시오."
 - line: "숫자 하나 세는 데 그렇게 오래 걸리나? 힌트를 열어라."
   senior: "먼저 셀 줄만 골라내고, 그다음에 세면 돼. 순서가 안 잡히면 힌트를 열어 봐."
   host: "집계 발표가 늦어집니다. 세는 순서는 힌트에 있습니다."
@@ -123,7 +123,7 @@
 # log-timeline
 - line: "203.0.113.77, 들어온 뒤에 뭘 했을까? 기록 하나로는 반쪽이다.\n로그인 성공 줄과 웹 요청 줄을 차례로 ~/timeline.txt에 잇고, 가져간 백업 파일 경로를 ~/stolen.txt에 적어라."
   senior: "203.0.113.77이 들어온 건 알았으니, 이제 그 뒤에 뭘 했는지 봐야 해. 로그 하나만으로는 안 보여.\n로그인 성공 줄을 먼저, 웹 요청 줄을 그다음에 ~/timeline.txt에 이어 붙이고, 가져간 백업 파일 경로는 ~/stolen.txt에 적어."
-  host: "이번 종목은 시간표 복원입니다. 추적 대상은 203.0.113.77입니다.\n로그인 성공 줄과 웹 요청 줄을 차례로 ~/timeline.txt에 잇고, 가져간 백업 파일 경로를 ~/stolen.txt에 적으십시오."
+  host: "203.0.113.77은 들어온 뒤에 무엇을 했을까요?\n로그인 성공 줄과 웹 요청 줄을 차례로 ~/timeline.txt에 잇고, 가져간 백업 파일 경로를 ~/stolen.txt에 적으십시오."
 - line: "시간 순서대로 생각하면 된다. 그게 안 되면 힌트를 열어라."
   senior: "먼저 로그인한 기록, 그다음 웹에서 한 일 순서로 따라가 봐. 막히면 힌트를 열자."
   host: "시간표가 중간에서 끊겼습니다. 기준은 시간 순서, 도움은 힌트입니다."
@@ -143,7 +143,7 @@
 # log-spray
 - line: "하룻밤 로그인 기록이다. 제일 시끄러운 IP만 막으면 된다고? 후훗.\n실패가 가장 많은 IP는 ~/loud.txt, 가장 여러 계정을 두드린 IP는 ~/spray.txt에 적어라.\n그놈이 Failed를 남긴 계정 수는 ~/count.txt, 끝내 뚫은 계정은 ~/victim.txt다."
   senior: "하룻밤 로그인 기록이야. 제일 시끄러운 IP만 막고 끝내면 놓치는 게 생길 수 있어.\n실패가 가장 많은 IP는 ~/loud.txt에, 가장 여러 계정을 두드린 IP는 ~/spray.txt에 따로 적어 보자.\n뒤의 IP가 Failed를 남긴 계정 수는 ~/count.txt에, 끝내 뚫은 계정은 ~/victim.txt에 적어."
-  host: "이번 종목은 조용한 침입자 찾기입니다. 자료는 하룻밤 로그인 기록입니다.\n실패가 가장 많은 IP를 ~/loud.txt에, 가장 여러 계정을 두드린 IP를 ~/spray.txt에 적으십시오.\n후자가 Failed를 남긴 계정 수는 ~/count.txt, 끝내 뚫은 계정은 ~/victim.txt입니다."
+  host: "밤새 쌓인 로그인 기록이 도착했습니다. 시끄러운 IP 하나만 막는다고 끝이 아닙니다.\n실패가 가장 많은 IP를 ~/loud.txt에, 가장 여러 계정을 두드린 IP를 ~/spray.txt에 적으십시오.\n후자가 Failed를 남긴 계정 수는 ~/count.txt, 끝내 뚫은 계정은 ~/victim.txt입니다."
 - line: "시끄러운 놈만 노려보는군. 조용한 놈을 세어 봐라."
   senior: "실패 횟수만 보지 말고, IP마다 몇 개의 계정을 건드렸는지도 세 봐. 어려우면 힌트를 열자."
   host: "횟수 순위와 계정 수 순위는 다릅니다. 두 번째 순위를 내는 법은 힌트에 있습니다."
@@ -163,7 +163,7 @@
 # log-webattack
 - line: "/var/log/nginx/access.log에 누가 문을 긁었다. 404만 잔뜩 받은 놈(~/scanner.txt)은 소란일 뿐이다.\n`200`, 곧 **통했을지 모르는** 요청부터 잡아라: `../` 줄은 ~/trav.txt, `UNION` 줄은 ~/union.txt에 그대로,\n그 두 줄의 주인 IP는 ~/attacker.txt다."
   senior: "/var/log/nginx/access.log에 공격 흔적이 있어. 404만 잔뜩 받은 IP는 ~/scanner.txt에 적어 둬. 그건 대개 헛손질이야.\n더 급한 건 `200`으로 답한, **통했을지 모르는** 요청이야. `../`가 든 줄은 ~/trav.txt에, `UNION`이 든 줄은 ~/union.txt에 그대로 담고,\n그 두 줄을 보낸 IP는 ~/attacker.txt에 적어."
-  host: "이번 종목은 접속 기록 감식입니다. 무대는 /var/log/nginx/access.log입니다.\n404를 가장 많이 받은 IP는 ~/scanner.txt에 적습니다. 핵심은 `200`, 곧 **통했을지 모르는** 요청입니다.\n`../` 줄은 ~/trav.txt에, `UNION` 줄은 ~/union.txt에 그대로 저장하고, 두 줄의 IP를 ~/attacker.txt에 적으십시오."
+  host: "무대는 /var/log/nginx/access.log, 누군가 문을 긁은 현장입니다.\n404를 가장 많이 받은 IP는 ~/scanner.txt에 적습니다. 핵심은 `200`, 곧 **통했을지 모르는** 요청입니다.\n`../` 줄은 ~/trav.txt에, `UNION` 줄은 ~/union.txt에 그대로 저장하고, 두 줄의 IP를 ~/attacker.txt에 적으십시오."
 - line: "404만 쳐다보는군. 먼저 볼 건 200 쪽이다."
   senior: "404는 못 찾았다는 응답이야. 위험한 건 200을 받은 요청이니까 거기부터 거르자. 막히면 힌트를 열어."
   host: "404에 카메라가 오래 머물고 있습니다. 먼저 볼 것은 200 응답이며, 힌트도 있습니다."
@@ -180,7 +180,7 @@
 # log-gap
 - line: "incident/server/auth.log는 서버에 남은 기록, incident/logserver/auth.log는 따로 보내 둔 사본이다.\n`diff`로 견줘 사라진 줄 수를 ~/count.txt, 그 시간에 로그인에 성공한 IP를 ~/ip.txt에 적어라.\n침입자가 root로 친 명령 기록 incident/server/bash_history에서 기록을 지운 명령 줄은 ~/how.txt에 저장한다."
   senior: "서버에 남은 기록은 누가 손댔을 수 있어. 다행히 따로 보내 둔 사본이 있으니 둘을 비교하면 돼.\n서버 쪽은 incident/server/auth.log, 사본은 incident/logserver/auth.log야. `diff`로 견줘서 사라진 줄 수는 ~/count.txt에, 그 시간에 로그인에 성공한 IP는 ~/ip.txt에 적어.\n침입자가 root로 친 명령은 incident/server/bash_history에 있어. 거기서 기록을 지운 명령 줄을 ~/how.txt에 저장해 줘."
-  host: "이번 종목은 사라진 새벽 복원입니다. 서버 기록은 incident/server/auth.log, 따로 보낸 사본은 incident/logserver/auth.log입니다.\n`diff`로 비교해 사라진 줄 수를 ~/count.txt에, 그 시간에 로그인에 성공한 IP를 ~/ip.txt에 적으십시오.\n침입자가 root로 친 명령 기록은 incident/server/bash_history입니다. 기록을 지운 명령 줄을 ~/how.txt에 저장하십시오."
+  host: "두 기록이 서로 맞지 않습니다. 서버 기록은 incident/server/auth.log, 따로 보낸 사본은 incident/logserver/auth.log입니다.\n`diff`로 비교해 사라진 줄 수를 ~/count.txt에, 그 시간에 로그인에 성공한 IP를 ~/ip.txt에 적으십시오.\n침입자가 root로 친 명령 기록은 incident/server/bash_history입니다. 기록을 지운 명령 줄을 ~/how.txt에 저장하십시오."
 - line: "두 파일을 눈으로 견줄 셈인가? 차이를 말해 주는 명령이 있다."
   senior: "두 파일을 번갈아 읽으면 빠뜨리기 쉬워. 차이만 뽑아 주는 명령을 써 보고, 헷갈리면 힌트를 열자."
   host: "두 기록의 대조가 길어집니다. 차이만 뽑는 명령은 힌트에서 확인하십시오."

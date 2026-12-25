@@ -40,7 +40,7 @@
 # server-deps
 - line: "남이 만든 부품이 낡으면 내 서버가 뚫린다. 설치 목록은 ~/deps.txt, 취약 공지는 ~/advisories.txt다.\nweb 서버 8080에 떠 있는 관리 도구의 버전부터 `nmap -sV -p 8080 web`으로 알아내 ~/ver.txt에 적어라.\n공지보다 낮은 라이브러리를 ~/vuln.txt에 적고, ~/requirements.txt를 고친 버전으로 바꿔라."
   senior: "네가 안 짠 코드라도 낡으면 우리 서버의 구멍이 돼. 설치 목록은 ~/deps.txt, 취약 공지는 ~/advisories.txt야.\n먼저 `nmap -sV -p 8080 web`으로 web 서버 8080의 관리 도구 버전을 알아내서 ~/ver.txt에 적어.\n그다음 공지보다 낮은 라이브러리를 ~/vuln.txt에 적고, ~/requirements.txt를 고친 버전으로 바꿔 줘."
-  host: "이번 종목은 부품 점검입니다. 설치 목록은 ~/deps.txt, 취약 공지는 ~/advisories.txt입니다.\n`nmap -sV -p 8080 web`으로 web 서버 8080의 관리 도구 버전을 확인해 ~/ver.txt에 적으십시오.\n공지보다 낮은 라이브러리를 ~/vuln.txt에 적고, ~/requirements.txt를 고친 버전으로 바꾸십시오."
+  host: "남이 만든 부품이 낡으면 서버가 뚫립니다. 설치 목록은 ~/deps.txt, 취약 공지는 ~/advisories.txt입니다.\n`nmap -sV -p 8080 web`으로 web 서버 8080의 관리 도구 버전을 확인해 ~/ver.txt에 적으십시오.\n공지보다 낮은 라이브러리를 ~/vuln.txt에 적고, ~/requirements.txt를 고친 버전으로 바꾸십시오."
 - line: "이름만 훑고 끝낼 건가? 버전을 견줘라."
   senior: "이름이 공지에 있다고 다 위험한 건 아니야. 버전 숫자를 나란히 놓고 비교해 봐. 헷갈리면 힌트를 열자."
   host: "이름만 훑는 중입니다. 판정 기준은 버전이며, 비교법은 힌트에 있습니다."

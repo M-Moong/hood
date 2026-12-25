@@ -3,7 +3,7 @@
 # net-scope
 - line: "스캔부터 하면 범죄자다. roe.txt(점검 의뢰서)를 읽어라.\n제외된 주소는 ~/exclude.txt, assets.txt에서 **점검해도 되는 주소**만 순서대로 ~/targets.txt,\n문제가 생기면 연락할 주소는 ~/contact.txt에 적는다."
   senior: "허락 범위를 모르고 스캔하면 점검이 아니라 범죄가 돼. 그래서 roe.txt(점검 의뢰서)부터 같이 읽을 거야.\n제외된 주소는 ~/exclude.txt에, assets.txt에서 **점검해도 되는 주소**만 순서대로 ~/targets.txt에 적어.\n문제가 생기면 연락할 주소는 ~/contact.txt에 남겨 두면 돼."
-  host: "이번 종목은 범위 판정입니다. 스캔보다 roe.txt(점검 의뢰서) 확인이 먼저입니다.\n제외 주소는 ~/exclude.txt, assets.txt 중 **점검해도 되는 주소**만 순서대로 ~/targets.txt,\n문제 발생 시 연락할 주소는 ~/contact.txt에 적으십시오."
+  host: "스캔은 아직 이릅니다. roe.txt(점검 의뢰서) 확인이 먼저입니다.\n제외 주소는 ~/exclude.txt, assets.txt 중 **점검해도 되는 주소**만 순서대로 ~/targets.txt,\n문제 발생 시 연락할 주소는 ~/contact.txt에 적으십시오."
 - line: "지금은 스캔할 때가 아니라 범위를 가를 때다. `cat roe.txt`."
   senior: "아직 스캔하면 안 돼. 어디까지 허락받았는지 정하기 전이잖아. `cat roe.txt`로 의뢰서부터 보자."
   host: "스캔 반칙입니다. 이번 종목은 범위 판정이며, 의뢰서는 `cat roe.txt`로 확인합니다."
@@ -54,7 +54,7 @@
 # net-names
 - line: "사람은 이름으로 부르고 컴퓨터는 주소로 찾는다. 이름과 주소를 적어 둔 주소록이 `/etc/hosts`다.\n`getent hosts 이름`이 그 주소록을 대신 찾아 준다. ~/memo.txt에 오늘 점검할 서버가 적혀 있다."
   senior: "우리는 이름으로 부르지만 컴퓨터는 주소로 찾아가. 그 둘을 짝지어 둔 주소록이 `/etc/hosts`야.\n직접 뒤지지 않아도 `getent hosts 이름`이 대신 찾아 줘. 오늘 점검할 서버는 ~/memo.txt에 있어."
-  host: "이번 종목은 이름 찾기입니다. 이름과 주소를 적어 둔 주소록은 `/etc/hosts`,\n대신 찾아 주는 명령은 `getent hosts 이름`입니다. 오늘의 점검 대상은 ~/memo.txt에 있습니다."
+  host: "사람은 이름으로 부르고 컴퓨터는 주소로 찾습니다. 그 짝을 적어 둔 주소록은 `/etc/hosts`,\n대신 찾아 주는 명령은 `getent hosts 이름`입니다. 오늘의 점검 대상은 ~/memo.txt에 있습니다."
 - line: "주소록부터 열어 봐라. 힌트도 있다."
   senior: "이름과 주소는 주소록에서 맞춰 보면 돼. 거기부터 열어 보고, 막히면 힌트를 봐."
   host: "이름과 주소의 짝이 안 맞은 채입니다. 주소록을 확인하거나 힌트를 요청하십시오."
@@ -144,7 +144,7 @@
 # net-default
 - line: "허락받은 카메라 두 대(cam1, cam2)를 점검한다. manual.txt에 출고 때 계정이 적혀 있다.\n관리 포트 번호는 ~/port.txt, 기본 계정이 통하는 카메라가 알려 주는 serial 값은 ~/serial.txt,\n비밀번호를 바꿔 **안 뚫리는** 카메라의 주소는 ~/safe.txt에 적어라."
   senior: "이번엔 허락받은 카메라 두 대(cam1, cam2)를 볼 거야. 출고 때 계정을 그대로 쓰는지가 핵심이고, 그 계정은 manual.txt에 있어.\n관리 포트 번호는 ~/port.txt에, 기본 계정이 통하는 카메라가 알려 주는 serial 값은 ~/serial.txt에 적어.\n비밀번호를 바꿔서 **안 뚫리는** 카메라의 주소는 ~/safe.txt야."
-  host: "이번 종목은 카메라 점검입니다. 허락받은 대상은 두 대(cam1, cam2), 출고 계정은 manual.txt에 있습니다.\n관리 포트 번호는 ~/port.txt, 기본 계정이 통하는 카메라의 serial 값은 ~/serial.txt,\n비밀번호를 바꿔 **안 뚫리는** 카메라의 주소는 ~/safe.txt에 적으십시오."
+  host: "카메라 두 대(cam1, cam2)가 점검대에 올랐습니다. 모두 허락받은 대상이며, 출고 계정은 manual.txt에 있습니다.\n관리 포트 번호는 ~/port.txt, 기본 계정이 통하는 카메라의 serial 값은 ~/serial.txt,\n비밀번호를 바꿔 **안 뚫리는** 카메라의 주소는 ~/safe.txt에 적으십시오."
 - line: "ssh가 아니다. 이 관리 포트는 `nc`로 한 줄 보내면 대답한다."
   senior: "이 카메라의 관리 포트는 ssh로 말하지 않아서 안 된 거야. `nc`로 한 줄을 보내면 대답해."
   host: "ssh는 이 종목의 도구가 아닙니다. 관리 포트는 `nc`로 보낸 한 줄에 응답합니다."
