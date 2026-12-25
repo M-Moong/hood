@@ -18,3 +18,12 @@ export function Markdown({ children }: { children: string }) {
     </div>
   );
 }
+
+/** 한 줄 문구(목표, HoodMan 한마디): `백틱` 짝만 코드 모양으로 바꾸고 나머지 글자는 그대로 둔다. */
+export function Inline({ children }: { children: string }) {
+  return (
+    <span className="inline-code">
+      {children.split(/`([^`]+)`/).map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part))}
+    </span>
+  );
+}

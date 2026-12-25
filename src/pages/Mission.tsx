@@ -3,7 +3,7 @@ import { Check, ChevronLeft, ChevronRight, Circle, Lightbulb, RotateCcw } from "
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { CardToggle, ConceptCard } from "@/components/ConceptCard";
-import { Markdown } from "@/components/Markdown";
+import { Inline, Markdown } from "@/components/Markdown";
 import { PanelResizer, usePanelWidth } from "@/components/PanelResizer";
 import { StageResult } from "@/components/StageResult";
 import { Terminal, type TerminalReply } from "@/components/Terminal";
@@ -348,7 +348,9 @@ function MissionView({ missionId }: { missionId: string }) {
               >
                 <p className="text-[0.6875rem] font-semibold text-accent-hover">HoodMan</p>
                 {result ? (
-                  <p data-testid="hoodman-success">{result.line}</p>
+                  <p data-testid="hoodman-success">
+                    <Inline>{result.line}</Inline>
+                  </p>
                 ) : (
                   <>
                     <Markdown>{mission.briefing.trim().replace(/\n/g, "  \n")}</Markdown>
@@ -357,7 +359,7 @@ function MissionView({ missionId }: { missionId: string }) {
                         data-testid="hoodman-reaction"
                         className="mt-2 border-t border-border pt-2 font-semibold text-warning"
                       >
-                        {reaction}
+                        <Inline>{reaction}</Inline>
                       </p>
                     )}
                   </>
@@ -454,7 +456,7 @@ function MissionView({ missionId }: { missionId: string }) {
                         <Circle className="mt-1 size-4 shrink-0 text-muted" aria-hidden />
                       )}
                       <span className={done[i] ? "text-muted line-through" : undefined}>
-                        {g.text}
+                        <Inline>{g.text}</Inline>
                         {!boss && (
                           <span className="sr-only">
                             {" "}
@@ -745,7 +747,11 @@ function GameOver(props: {
         {ko.mission.gameOver}
       </h2>
       <p className="text-[1.125rem]">{ko.mission.gameOverLine}</p>
-      {props.reason && <p className="max-w-[36rem]">{props.reason}</p>}
+      {props.reason && (
+        <p className="max-w-[36rem]">
+          <Inline>{props.reason}</Inline>
+        </p>
+      )}
       <Button size="lg" onClick={props.retry} disabled={props.pending}>
         {ko.mission.gameOverRetry}
       </Button>

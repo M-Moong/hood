@@ -267,6 +267,15 @@ main:has(> div > [data-fill]) {
 }
 
 /* 개념 카드 본문·"더 보기": 제목 단계 h2 > h3, 코드는 더 어두운 바탕(--bg)으로 구분. */
+:is(.markdown, .inline-code) code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background: var(--overlay);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.1em 0.4em;
+}
+
 .markdown {
   font-size: 0.9375rem;
   line-height: 1.7;
@@ -316,14 +325,6 @@ main:has(> div > [data-fill]) {
   }
   li::marker {
     color: var(--text-muted);
-  }
-  code {
-    font-family: var(--font-mono);
-    font-size: 0.875em;
-    background: var(--overlay);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    padding: 0.1em 0.4em;
   }
   /* 인라인 코드는 중간에서 끊기지 않는다. 칸보다 길 때만 칸 안에서 줄을 바꾼다(inline-block은 칸 폭까지만 커진다). */
   :not(pre) > code {

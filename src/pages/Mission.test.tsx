@@ -288,3 +288,16 @@ test("힌트를 누를 때 세션이 만료됐으면 알리고 다시 시작한�
   expect(api.startMission).toHaveBeenCalledOnce();
   expect(screen.queryByRole("alert")).toBeNull();
 });
+
+it("목표와 실수 안내의 백틱은 코드로, 힌트 정답의 셸 백틱은 글자 그대로 보인다", async () => {
+  vi.mocked(api.startMission).mockResolvedValue({
+    ...started,
+    goals: [{ id: "x", text: "`id` 치기" }, started.goals[1]!],
+    hints: [{ goal: 0, level: 3, text: "echo `id`" }],
+  });
+  await open();
+  expect(screen.getByText("id", { selector: "code" })).toBeInTheDocument();
+  expect(screen.getByText("echo `id`")).toBeInTheDocument();
+  await send(reply({ mistake: "`cat`으로 봐라" }));
+  expect(reaction()).toHaveTextContent(/^cat으로 봐라$/);
+});

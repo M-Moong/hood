@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Inline } from "@/components/Markdown";
 import { Button } from "@/components/ui/button";
 import { ko } from "@/i18n/ko";
 import type { MissionResult } from "@/lib/api";
@@ -128,7 +129,7 @@ export function StageResult({
                 <span className="min-w-0">
                   {s.goals.map((i) => (
                     <span key={i} className="block">
-                      {goals[i]?.text}
+                      <Inline>{goals[i]?.text ?? ""}</Inline>
                     </span>
                   ))}
                 </span>
