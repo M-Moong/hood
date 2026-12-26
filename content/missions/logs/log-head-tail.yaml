@@ -140,7 +140,7 @@ mistakes:
   - {
       command: "head",
       arg: "/var/log/auth.log",
-      line: "줄 수를 안 고르면 10줄이 나온다. `-n 3`을 붙여라.",
+      line: "줄 수를 안 정하면 10줄이 나온다. `-n 3`을 붙여라.",
     }
 nudge: "긴 파일 앞에서 얼어붙었나? 힌트를 열어라."
 success:

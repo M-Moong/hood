@@ -137,7 +137,7 @@ mistakes:
   - {
       command: "echo",
       arg: "root",
-      line: "`root`는 맞고 또 맞았을 뿐 뚫리지 않았다. `Accepted` 줄을 봐라.",
+      line: "`root`는 실컷 두들겨 맞았을 뿐 뚫리지 않았다. `Accepted` 줄을 봐라.",
     }
   - {
       command: "uniq",

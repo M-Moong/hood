@@ -3,7 +3,7 @@ order: 4
 minutes: 5
 briefing: |
   CRON이 떠드는 소리까지 다 읽을 셈이냐? 필요 없는 줄은 치워라.
-  CRON 뺀 기록은 ~/clean.txt, 대소문자 안 가린 invalid 줄은 ~/invalid.txt, 줄 번호 붙인 Accepted 줄은 ~/accepted.txt다.
+  CRON 뺀 기록은 ~/clean.txt, 대소문자를 가리지 않고 찾은 invalid 줄은 ~/invalid.txt, 줄 번호 붙인 Accepted 줄은 ~/accepted.txt다.
 user: rookie
 cwd: /home/rookie
 groups:
@@ -259,7 +259,7 @@ mistakes:
 nudge: "잡음에 파묻혔군. 힌트를 열어라."
 success:
   line: "…흥. 시끄러운 것과 중요한 것을 가를 줄은 아는군."
-  assisted: "거르는 것까지 남이 걸러 줬군. `-v`, `-i`, `-n` 세 글자다."
+  assisted: "거르는 것마저 남이 해 줬군. `-v`, `-i`, `-n` 세 글자다."
   explain:
     - "`-v`는 글자가 든 줄을 빼고 나머지를 남겼다."
     - "`-i`는 대소문자를 무시해서 `Invalid`와 `invalid`를 함께 잡았다."

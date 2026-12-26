@@ -3,7 +3,7 @@ order: 10
 minutes: 10
 briefing: |
   incident/server/auth.log는 서버에 남은 기록, incident/logserver/auth.log는 따로 보내 둔 사본이다.
-  `diff`로 견줘 사라진 줄 수를 ~/count.txt, 그 시간에 로그인에 성공한 IP를 ~/ip.txt에 적어라.
+  `diff`로 견줘 사라진 줄 수를 ~/count.txt, 사라진 구간에서 로그인에 성공한 IP를 ~/ip.txt에 적어라.
   침입자가 root로 친 명령 기록 incident/server/bash_history에서 기록을 지운 명령 줄은 ~/how.txt에 저장한다.
 user: rookie
 cwd: /home/rookie
