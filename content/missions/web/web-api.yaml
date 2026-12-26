@@ -2,7 +2,7 @@ title: 화면 없는 창구
 order: 9
 minutes: 8
 briefing: |
-  hood.lab은 화면 말고 앱이 쓰는 창구(API)도 연다. 문서 /api/docs를 ~/docs.json에 저장해라.
+  hood.lab은 화면 말고 앱이 쓰는 창구(API)도 열어 둔다. 문서 /api/docs를 ~/docs.json에 저장해라.
   끄기로 해 놓고 안 끈 옛 창구에서 관리자(role admin)의 email을 ~/admin.txt에,
   새 창구(v2)에 같은 걸 달라고 했을 때의 상태 코드를 ~/v2.txt에 적어라.
 user: rookie
@@ -107,7 +107,7 @@ mistakes:
 nudge: "문서를 읽어 놓고도 옛 창구가 안 보이나?"
 success:
   line: "…후훗. 버린 줄 알았던 문으로 관리자를 끌어냈군."
-  assisted: "번호까지 돌려 줬다. 문서의 `deprecated`부터 보는 버릇을 들여라."
+  assisted: "번호 돌려 가며 묻는 것까지 알려 줬다. 문서의 `deprecated`부터 보는 버릇을 들여라."
   explain:
     - "API는 화면 없이 데이터(주로 JSON)를 주고받는 창구다. `curl`로 직접 말할 수 있다."
     - "새 창구 v2는 직원 토큰을 확인했지만, 끄지 않은 v1은 아무 확인 없이 개인 정보를 내줬다."

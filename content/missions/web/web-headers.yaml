@@ -2,9 +2,9 @@ title: 봉투에 적힌 것들
 order: 3
 minutes: 6
 briefing: |
-  요청과 응답에는 봉투 글씨, 헤더가 있다. 보낸 것까지 보기는 `-v`, 받은 것만은 `-I`, 고쳐 적기는 `-H '이름: 값'`.
+  요청과 응답에는 봉투 글씨, 헤더가 있다. 보낸 것까지 보려면 `-v`, 받은 것만 보려면 `-I`, 고쳐 적으려면 `-H '이름: 값'`이다.
   네 User-Agent 값은 ~/me.txt, 서버의 Server 값은 ~/server.txt에 적어라.
-  /stamp는 휴대폰에게만 도장을 준다. 휴대폰인 척해서 출석 코드를 ~/code.txt에 적어라.
+  /stamp는 휴대폰에만 도장을 준다. 휴대폰인 척해서 받은 출석 코드를 ~/code.txt에 적어라.
 user: rookie
 cwd: /home/rookie
 groups:

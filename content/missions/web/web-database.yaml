@@ -2,7 +2,7 @@ title: 입력이 닿는 곳
 order: 7
 minutes: 6
 briefing: |
-  이 가게 개발자는 실수로 헤더 X-Debug-Query에 자기 질문을 흘리고 있다. `curl -i 'hood.lab/search?q=latte'`
+  이 가게 개발자는 실수로 헤더 X-Debug-Query에 DB에 던지는 질문을 흘리고 있다. `curl -i 'hood.lab/search?q=latte'`
   서버가 뒤지는 표의 이름은 ~/table.txt에, mocha를 검색했을 때의 X-Debug-Query 줄은 ~/query.txt에 담아라.
   네 회원 페이지는 /member?id=2다. 1번 회원의 별명을 ~/owner.txt에 적어라.
 user: rookie

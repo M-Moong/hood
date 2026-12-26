@@ -62,7 +62,7 @@ mistakes:
   - {
       command: "curl",
       arg: "/menu",
-      line: "어느 서버의 /menu냐? 서버 이름부터 부른다. `hood.lab/menu`.",
+      line: "어느 서버의 /menu냐? 서버 이름부터 불러라. `hood.lab/menu`.",
     }
   - {
       command: "cd",
