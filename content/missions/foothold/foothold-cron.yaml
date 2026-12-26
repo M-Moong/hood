@@ -3,7 +3,7 @@ order: 2
 minutes: 8
 briefing: |
   정해진 시각에 명령을 돌리는 것이 **예약 작업**(cron)이다. 이 서버의 설정은 `/etc/cron.d/`에 있고, 여섯째 칸이 실행 계정이다.
-  root가 돌리는 스크립트 중 누구나 **내용**을 고칠 수 있는 것은 ~/file.txt, **폴더**가 열려 바꿔치기되는 것은 ~/dir.txt에.
+  root가 돌리는 스크립트 중 누구나 **내용**을 고칠 수 있는 것은 ~/file.txt, **폴더**가 열려 바꿔치기할 수 있는 것은 ~/dir.txt에.
   앞의 것이 몇 분마다 도는지 숫자만 ~/every.txt에 적어라. 고치지는 마라. 찾아서 알리는 일이다.
 user: rookie
 cwd: /home/rookie

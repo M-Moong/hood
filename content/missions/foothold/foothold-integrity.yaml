@@ -3,7 +3,7 @@ order: 4
 minutes: 8
 briefing: |
   ~/app의 파일 중 하나가 몰래 바뀌었다. 깨끗할 때의 해시 목록이 ~/clean.sha256, 원본 사본이 ~/backup에 있다.
-  바뀐 파일의 경로는 ~/changed.txt, 덧붙은 줄이 비밀번호를 보내는 IP는 ~/ip.txt에 적어라.
+  바뀐 파일의 경로는 ~/changed.txt, 덧붙은 줄이 비밀번호를 보내는 곳의 IP는 ~/ip.txt에 적어라.
   그다음 순서가 중요하다. 바뀐 파일을 **먼저** ~/evidence에 복사해 두고, 원본으로 되돌려라.
 user: rookie
 cwd: /home/rookie
