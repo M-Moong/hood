@@ -3,7 +3,7 @@ order: 1
 minutes: 5
 briefing: |
   내부망에서 길을 찾으려면 먼저 내 주소부터 알아야 한다. `ip addr`(줄여서 `ip a`)가 알려 준다.
-  `inet` 줄의 숫자가 내 주소다. 뒤의 `/24`는 같은 동네를 가르는 표시다.
+  `inet` 줄의 숫자가 내 주소다. 뒤의 `/24`는 어디까지가 같은 동네인지 알리는 표시다.
 user: rookie
 cwd: /home/rookie
 groups:

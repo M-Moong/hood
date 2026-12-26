@@ -96,8 +96,8 @@ goals:
       answer: ["cat ~/memo.txt", "getent hosts gateway db shade", "echo shade > ~/lost.txt"]
 nudge: "주소록부터 열어 봐라. 힌트도 있다."
 success:
-  line: "…흥. 이름과 주소는 이어 놨군. 이름이 없다고 없는 서버는 아니라는 것도 기억해 둬라."
-  assisted: "주소록 찾는 법은 알려 줬다. 이름이 안 나온다고 서버가 없는 건 아니다."
+  line: "…흥. 이름과 주소는 이어 놨군. 이름이 안 나온다고 서버가 없는 건 아니라는 것도 기억해 둬라."
+  assisted: "주소록에서 찾는 법은 알려 줬다. 이름이 안 나온다고 서버가 없는 건 아니다."
   explain:
     - "`/etc/hosts`는 이름과 주소를 한 줄씩 짝지어 둔 주소록이다. `getent hosts 이름`이 이걸 대신 찾아 준다."
     - "주소를 넣으면 거꾸로 이름이 나온다. `getent hosts 10.10.0.30` → `db`."

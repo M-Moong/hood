@@ -3,7 +3,7 @@ order: 2
 minutes: 5
 briefing: |
   게이트웨이는 동네 밖으로 나가는 문이다. 살아 있는지 두드려 보는 게 `ping`이다.
-  `ping`은 끝없이 보내니 `-c 3`처럼 횟수를 정해라. 끝 통계에 `received`와 `packet loss`가 나온다.
+  `ping`은 끝없이 보내니 `-c 3`처럼 횟수를 정해라. 마지막 통계에 `received`와 `packet loss`가 나온다.
 user: rookie
 cwd: /home/rookie
 groups:
@@ -100,7 +100,7 @@ goals:
         ]
 nudge: "두드려 보지도 않고 서버가 죽었는지 어떻게 아나? 힌트를 열어라."
 success:
-  line: "…크크. 두드려서 확인하는 법은 익혔군. 문이 닫혔는지 꺼졌는지는 아직 모르겠지만."
+  line: "…크크. 두드려서 확인하는 법은 익혔군. 문이 닫힌 건지 서버가 꺼진 건지는 아직 모르겠지만."
   assisted: "두드리는 법은 알려 줬다. `-c`로 횟수를 정하고 `packet loss`를 읽어라."
   explain:
     - "`ping -c 3 gateway`는 3번 두드려 3번 답을 받았다. `0% packet loss`는 하나도 안 잃었다는 뜻이다."

@@ -2,7 +2,7 @@ title: 열린 문 찾기
 order: 5
 minutes: 7
 briefing: |
-  서버 한 대에는 문(포트)이 65535개 있다. 어느 문이 열렸는지는 `nmap 호스트`가 본다.
+  서버 한 대에는 문(포트)이 65535개 있다. 어느 문이 열렸는지는 `nmap 호스트`로 본다.
   `-p 22,80`은 고른 문만, `-p-`는 전부 본다. `open`은 열림, `closed`는 닫힘, `filtered`는 방화벽이 막은 문이다.
 user: rookie
 cwd: /home/rookie
@@ -97,7 +97,7 @@ goals:
       answer: ["nmap -p- files", "echo 7331 > ~/hidden.txt"]
 nudge: "문이 몇 개인지 세어 봤나? 힌트를 열어라."
 success:
-  line: "…흥. 구석에 숨은 문까지 찾아내다니. 문은 열려 있으면 누구든 두드린다는 것도 알겠군."
+  line: "…흥. 구석에 숨은 문까지 찾아내다니. 열린 문은 누구든 두드린다는 것도 알겠군."
   assisted: "문 찾는 법은 보여 줬다. 기본 검사는 흔한 포트만, `-p-`는 전부 본다."
   explain:
     - "`nmap files`는 흔한 문만 훑어 `22`는 `open`, `23`은 `filtered`로 보여 준다."
