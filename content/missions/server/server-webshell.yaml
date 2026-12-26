@@ -2,9 +2,9 @@ title: 사진첩 속의 손님
 order: 1
 minutes: 8
 briefing: |
-  빵집 서버에 누가 **웹셸**을 심었다. 주소로 부르기만 하면 서버가 대신 명령을 돌려 주는 파일이지.
+  빵집 서버에 누가 **웹셸**을 심었다. 주소로 부르기만 하면 서버가 대신 명령을 실행해 주는 파일이지.
   접속 기록은 ~/access.log, 웹 폴더는 /var/www/shop이다. 기록에 안 남은 것이 하나 더 있다.
-  파일 이름은 ~/shell.txt, 올린 IP는 ~/ip.txt, 둘째의 경로는 ~/hidden.txt에. 그리고 지우지 말고 ~/evidence로 옮겨라.
+  파일 이름은 ~/shell.txt, 올린 IP는 ~/ip.txt, 둘째 웹셸의 경로는 ~/hidden.txt에. 그리고 지우지 말고 ~/evidence로 옮겨라.
 user: rookie
 cwd: /home/rookie
 groups:

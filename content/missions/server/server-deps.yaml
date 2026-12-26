@@ -2,7 +2,7 @@ title: 낡은 부품 하나
 order: 3
 minutes: 8
 briefing: |
-  남이 만든 부품이 낡으면 내 서버가 뚫린다. 설치 목록은 ~/deps.txt, 취약 공지는 ~/advisories.txt다.
+  남이 만든 부품이 낡으면 네 서버가 뚫린다. 설치 목록은 ~/deps.txt, 취약 공지는 ~/advisories.txt다.
   web 서버 8080에 떠 있는 관리 도구의 버전부터 `nmap -sV -p 8080 web`으로 알아내 ~/ver.txt에 적어라.
   공지보다 낮은 라이브러리를 ~/vuln.txt에 적고, ~/requirements.txt를 고친 버전으로 바꿔라.
 user: rookie
