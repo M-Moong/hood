@@ -153,7 +153,7 @@
   host: "힌트 사용 통과입니다. 이번 허점은 **본인 것인지** 확인하지 않은 것입니다."
 
 # web-database
-- line: "이 가게 개발자는 실수로 헤더 X-Debug-Query에 DB에 던지는 질문을 흘리고 있다. `curl -i 'hood.lab/search?q=latte'`\n서버가 뒤지는 표의 이름은 ~/table.txt에, mocha를 검색했을 때의 X-Debug-Query 줄은 ~/query.txt에 담아라.\n네 회원 페이지는 /member?id=2다. 1번 회원의 별명을 ~/owner.txt에 적어라."
+- line: "이 가게 개발자는 실수로 헤더 X-Debug-Query에 데이터베이스에 던지는 질문을 흘리고 있다. `curl -i 'hood.lab/search?q=latte'`\n서버가 뒤지는 표의 이름은 ~/table.txt에, mocha를 검색했을 때의 X-Debug-Query 줄은 ~/query.txt에 담아라.\n네 회원 페이지는 /member?id=2다. 1번 회원의 별명을 ~/owner.txt에 적어라."
   senior: "네가 입력한 글자가 서버 안에서 어디로 가는지 볼 기회야. 개발자가 실수로 X-Debug-Query 헤더에 DB한테 묻는 문장을 흘리고 있거든. `curl -i 'hood.lab/search?q=latte'`부터 보내 봐.\n서버가 뒤지는 표 이름은 ~/table.txt에, mocha를 검색했을 때의 X-Debug-Query 줄은 ~/query.txt에 담아 줘.\n네 회원 페이지는 /member?id=2야. 1번 회원의 별명을 ~/owner.txt에 적으면 돼."
   host: "이번에는 도전자가 친 글자를 쫓습니다. 서버의 질문 문장이 X-Debug-Query 헤더로 새고 있습니다. 시작 요청은 `curl -i 'hood.lab/search?q=latte'`입니다.\n뒤지는 표의 이름은 ~/table.txt에, mocha 검색의 X-Debug-Query 줄은 ~/query.txt에 담으십시오.\n도전자의 회원 페이지는 /member?id=2입니다. 1번 회원의 별명을 ~/owner.txt에 적으십시오."
 - line: "그건 회원을 뒤지는 표다. 물은 건 **latte를 검색할 때** 뒤지는 표다."
