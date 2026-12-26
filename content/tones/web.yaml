@@ -52,7 +52,7 @@
   host: "헤더가 두 동강 났습니다. `-H 'User-Agent: HoodPhone'`처럼 따옴표로 묶어야 합니다."
 - line: "그건 문에 댈 이름이다. 출석 코드는 문이 열린 뒤에 나온다."
   senior: "그건 서버한테 내밀 이름이지 코드가 아니야. 문이 열린 응답에서 출석 코드를 찾아봐."
-  host: "그것은 문을 지날 때 대는 이름입니다. 출석 코드는 문이 열린 뒤의 응답에 있습니다."
+  host: "그 값은 문 앞에서 대는 이름입니다. 출석 코드는 문이 열린 뒤의 응답에 있습니다."
 - line: "`User-Agent:`는 이름이다. 파일에는 그 뒤의 **값**만 적어라."
   senior: "`User-Agent:`까지 같이 적어서 안 맞는 거야. 콜론 뒤의 **값**만 파일에 남겨 줘."
   host: "`User-Agent:`는 헤더의 이름입니다. 인정되는 것은 **값**뿐입니다."
@@ -135,7 +135,7 @@
 # web-idor
 - line: "~/account.txt의 계정으로 /login에 들어가 /me가 알려 주는 네 영수증을 ~/mine.txt에 저장해라.\n영수증 번호가 눈에 거슬리지? 사장(hood_owner)의 영수증에 적힌 금고 메모를 ~/memo.txt에 적어라.\n남의 번호를 달라고 했을 때의 상태 코드도 적어라. 로그인 없이 받은 것은 ~/anon.txt, 고친 창구 /v2/receipts/에서 받은 것은 ~/v2.txt다."
   senior: "로그인을 확인하는 것과 네 것인지 확인하는 건 다른 검사야. 먼저 ~/account.txt의 계정으로 /login에 로그인하고, /me가 알려 주는 네 영수증을 ~/mine.txt에 저장해.\n영수증에 번호가 붙어 있지? 사장(hood_owner)의 영수증에 적힌 금고 메모를 ~/memo.txt에 적어 줘.\n마지막으로 남의 번호를 달라고 했을 때의 상태 코드를 비교할 거야. 로그인 없이 받은 건 ~/anon.txt, 고친 창구 /v2/receipts/에서 받은 건 ~/v2.txt에 적어."
-  host: "1라운드입니다. ~/account.txt의 계정으로 /login에 입장해, /me가 알려 주는 본인 영수증을 ~/mine.txt에 저장하십시오.\n2라운드 목표는 사장(hood_owner)의 영수증에 적힌 금고 메모이며, ~/memo.txt에 적습니다.\n3라운드는 남의 번호를 요청했을 때의 상태 코드 비교입니다. 로그인 없이는 ~/anon.txt, 수정된 창구 /v2/receipts/에서는 ~/v2.txt입니다."
+  host: "1라운드입니다. ~/account.txt의 계정으로 /login에 로그인해, /me가 알려 주는 본인 영수증을 ~/mine.txt에 저장하십시오.\n2라운드 목표는 사장(hood_owner)의 영수증에 적힌 금고 메모이며, ~/memo.txt에 적습니다.\n3라운드는 남의 번호를 요청했을 때의 상태 코드 비교입니다. 로그인 없이는 ~/anon.txt, 수정된 창구 /v2/receipts/에서는 ~/v2.txt입니다."
 - line: "쿠키 없이 가면 네 것도 안 준다. `-b 'session=값'`을 붙여라."
   senior: "쿠키가 없으면 서버는 네가 누군지 몰라서 네 영수증도 안 줘. `-b 'session=값'`을 붙여 봐."
   host: "누구인지 밝히지 않았습니다. `-b 'session=값'`이 있어야 본인 영수증이 나옵니다."
@@ -144,7 +144,7 @@
   host: "영수증은 받았지만 아직 저장 전입니다. 뒤에 `> ~/mine.txt`를 붙이십시오."
 - line: "영수증 번호를 멍하니 보고만 있나. 숫자는 바꾸라고 있는 거다."
   senior: "주소 끝의 영수증 번호를 눈여겨봐. 그 숫자를 바꾸면 뭐가 올지 생각해 보고, 막히면 힌트를 열자."
-  host: "영수증 번호에서 시선이 안 떨어집니다. 숫자는 바꿀 수 있습니다. 힌트도 준비됐습니다."
+  host: "도전자의 시선이 영수증 번호에서 안 떨어집니다. 숫자는 바꿀 수 있습니다. 힌트도 준비됐습니다."
 - line: "후훗… 숫자 하나 바꿨을 뿐인데 사장 주머니가 열렸군."
   senior: "번호 하나로 남의 영수증이 열렸지? 이걸 IDOR라고 해."
   host: "금고 메모 확보, 통과입니다!"
@@ -153,7 +153,7 @@
   host: "힌트 사용 통과입니다. 이번 허점은 **본인 것인지** 확인하지 않은 것입니다."
 
 # web-database
-- line: "이 가게 개발자는 실수로 헤더 X-Debug-Query에 데이터베이스에 던지는 질문을 흘리고 있다. `curl -i 'hood.lab/search?q=latte'`\n서버가 뒤지는 표의 이름은 ~/table.txt에, mocha를 검색했을 때의 X-Debug-Query 줄은 ~/query.txt에 담아라.\n네 회원 페이지는 /member?id=2다. 1번 회원의 별명을 ~/owner.txt에 적어라."
+- line: "이 가게 개발자는 실수로 데이터베이스에 던지는 질문을 헤더 X-Debug-Query에 흘리고 있다. `curl -i 'hood.lab/search?q=latte'`\n서버가 뒤지는 표의 이름은 ~/table.txt에, mocha를 검색했을 때의 X-Debug-Query 줄은 ~/query.txt에 담아라.\n네 회원 페이지는 /member?id=2다. 1번 회원의 별명을 ~/owner.txt에 적어라."
   senior: "네가 입력한 글자가 서버 안에서 어디로 가는지 볼 기회야. 개발자가 실수로 X-Debug-Query 헤더에 DB한테 묻는 문장을 흘리고 있거든. `curl -i 'hood.lab/search?q=latte'`부터 보내 봐.\n서버가 뒤지는 표 이름은 ~/table.txt에, mocha를 검색했을 때의 X-Debug-Query 줄은 ~/query.txt에 담아 줘.\n네 회원 페이지는 /member?id=2야. 1번 회원의 별명을 ~/owner.txt에 적으면 돼."
   host: "이번에는 도전자가 친 글자를 쫓습니다. 서버의 질문 문장이 X-Debug-Query 헤더로 새고 있습니다. 시작 요청은 `curl -i 'hood.lab/search?q=latte'`입니다.\n뒤지는 표의 이름은 ~/table.txt에, mocha 검색의 X-Debug-Query 줄은 ~/query.txt에 담으십시오.\n도전자의 회원 페이지는 /member?id=2입니다. 1번 회원의 별명을 ~/owner.txt에 적으십시오."
 - line: "그건 회원을 뒤지는 표다. 물은 건 **latte를 검색할 때** 뒤지는 표다."
@@ -175,7 +175,7 @@
 # web-api
 - line: "hood.lab은 화면 말고 앱이 쓰는 창구(API)도 열어 둔다. 문서 /api/docs를 ~/docs.json에 저장해라.\n끄기로 해 놓고 안 끈 옛 창구에서 관리자(role admin)의 email을 ~/admin.txt에,\n새 창구(v2)에 같은 걸 달라고 했을 때의 상태 코드를 ~/v2.txt에 적어라."
   senior: "hood.lab에는 화면 말고 앱이 쓰는 창구(API)도 있어. 새 창구를 잘 고쳐도 옛 창구가 남아 있으면 거기로 샐 수 있거든. 먼저 문서 /api/docs를 ~/docs.json에 저장해.\n그다음 끄기로 해 놓고 안 끈 옛 창구에서 관리자(role admin)의 email을 찾아 ~/admin.txt에 적어 줘.\n새 창구(v2)에도 같은 걸 달라고 해 보고, 상태 코드는 ~/v2.txt에 적어."
-  host: "hood.lab에는 화면 말고 앱이 쓰는 창구(API)도 있습니다. 첫 과제는 문서 /api/docs를 ~/docs.json에 저장하는 것입니다.\n끄기로 해 놓고 안 끈 옛 창구에서 관리자(role admin)의 email을 찾아 ~/admin.txt에 적으십시오.\n새 창구(v2)에 같은 요청을 보낸 상태 코드는 ~/v2.txt에 적습니다."
+  host: "hood.lab에는 화면 말고 앱이 쓰는 창구(API)도 있습니다. 첫 과제는 문서 /api/docs를 ~/docs.json에 저장하는 것입니다.\n끄기로 해 놓고 안 끈 옛 창구에서 관리자(role admin)의 email을 찾아 ~/admin.txt에 적으십시오.\n새 창구(v2)에 같은 요청을 보냈을 때의 상태 코드는 ~/v2.txt에 적습니다."
 - line: "그냥 달라면 GET이다. 이 창구는 `-d`로 값을 보내야(POST) 대답한다."
   senior: "값 없이 그냥 요청하면 GET이라서 거절돼. 이 창구는 `-d`로 값을 실어 보내야(POST) 대답해."
   host: "GET 요청은 거절됩니다. 이 창구는 `-d`를 쓴 전송(POST)만 받습니다."

@@ -2,7 +2,7 @@ title: 거짓말하는 확장자
 order: 2
 minutes: 8
 briefing: |
-  ~/usb에 주워 온 USB의 파일 셋이 있다. 확장자를 믿지 마라.
+  ~/usb에 주워 온 USB에서 옮긴 파일 셋이 있다. 확장자를 믿지 마라.
   사실은 글인 파일의 이름(폴더 빼고)은 ~/fake.txt, player.bin에 박힌 license_key 값은 ~/key.txt.
   holiday.jpg 속 GPS가 적힌 줄은 ~/gps.txt에 모아라.
 user: rookie

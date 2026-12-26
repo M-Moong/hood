@@ -83,7 +83,7 @@ goals:
         - "cat /home/minji/todo.txt"
         - "echo Latte-Tiger-88 > pw.txt"
 mistakes:
-  - { command: "sudo", line: "관리자 권한이 있으면 둘러볼 것도 없지. 네 계정은 권한이 **낮은** 계정이다." }
+  - { command: "sudo", line: "관리자 권한이 있으면 둘러볼 것도 없지. 네 계정은 권한이 **낮다**." }
   - {
       command: "cat",
       arg: "/etc/shadow",

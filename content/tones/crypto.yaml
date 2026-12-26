@@ -18,7 +18,7 @@
   host: "힌트 사용 통과입니다. base64, 16진수, rot13은 **규칙만 알면 누구나** 되돌릴 수 있습니다."
 
 # crypto-strings
-- line: "~/usb에 주워 온 USB의 파일 셋이 있다. 확장자를 믿지 마라.\n사실은 글인 파일의 이름(폴더 빼고)은 ~/fake.txt, player.bin에 박힌 license_key 값은 ~/key.txt.\nholiday.jpg 속 GPS가 적힌 줄은 ~/gps.txt에 모아라."
+- line: "~/usb에 주워 온 USB에서 옮긴 파일 셋이 있다. 확장자를 믿지 마라.\n사실은 글인 파일의 이름(폴더 빼고)은 ~/fake.txt, player.bin에 박힌 license_key 값은 ~/key.txt.\nholiday.jpg 속 GPS가 적힌 줄은 ~/gps.txt에 모아라."
   senior: "주워 온 USB에서 옮긴 파일 셋이 ~/usb에 있어. 확장자는 누구나 바꿀 수 있으니까 내용으로 확인하자.\n사실은 글인 파일의 이름은 폴더 없이 ~/fake.txt에, player.bin에 박힌 license_key 값은 ~/key.txt에 적어.\nholiday.jpg 안에서 GPS가 적힌 줄은 ~/gps.txt에 저장해."
   host: "주워 온 USB의 파일 셋이 ~/usb에 담겨 있습니다. 확장자는 믿을 수 없습니다.\n사실은 글인 파일의 이름(폴더 빼고)을 ~/fake.txt에, player.bin에 박힌 license_key 값을 ~/key.txt에 적으십시오.\nholiday.jpg 속 GPS가 적힌 줄은 ~/gps.txt에 모으십시오."
 - line: "확장자는 이름표일 뿐이다. 속을 들여다보는 명령을 써라."
