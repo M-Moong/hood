@@ -141,7 +141,7 @@ mistakes:
   - { command: Find, line: "첫 글자를 크게 쓰면 모르는 명령이다. `find`." }
 nudge: "폴더를 하나하나 열어 볼 셈인가? `man find`라도 쳐 봐라."
 success:
-  line: "…흥. 숨김 폴더 속 열쇠까지 한 줄에 끌어냈군."
+  line: "…흥. 숨김 폴더 속 열쇠까지 한 줄로 끌어냈군."
   assisted: "조건까지 떠먹였다. `-name`, `-size`, `-perm`. 이 셋은 외워 둬라."
   explain:
     - "`find 폴더 조건`은 그 아래 모든 폴더(숨김 포함)를 훑어 조건에 맞는 경로를 내놓는다."

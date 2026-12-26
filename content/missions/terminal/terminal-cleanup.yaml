@@ -3,7 +3,7 @@ order: 4
 minutes: 5
 briefing: |
   쓰레기를 치워라. 단, 지운 건 두 번 다시 돌아오지 않는다.
-  겁이 있다면 중요한 장부(Documents/ledger.txt)부터 ledger.bak으로 복사해 둬라.
+  겁이 난다면 중요한 장부(Documents/ledger.txt)부터 ledger.bak으로 복사해 둬라.
 user: rookie
 cwd: /home/rookie
 groups:

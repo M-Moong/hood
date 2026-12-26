@@ -50,7 +50,7 @@ goals:
 mistakes:
   - { command: chmod, arg: "777", line: "777?! 대문을 떼어 놓고 보안이라 우기는 꼴이군." }
   - { command: chmod, arg: "400", line: "너 자신도 못 고치게 잠갔군. 주인에겐 쓰기도 줘야지." }
-  - { command: chmod, arg: +x, line: "아무에게나 실행 권한을 뿌렸군. 주인만이다, `u+x`." }
+  - { command: chmod, arg: +x, line: "아무에게나 실행 권한을 뿌렸군. 주인에게만 줘야지, `u+x`." }
   - { command: chmod, arg: "755", line: "남에게까지 실행 권한을 퍼 줬군. 주인만이라고 했다." }
 nudge: 자물쇠 앞에서 얼어붙었나? 힌트가 열쇠다, 애송이.
 success:
