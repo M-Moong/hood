@@ -2,7 +2,7 @@ title: 안 거쳐도 되는 문
 order: 4
 minutes: 8
 briefing: |
-  "2단계 인증이 있으니 안전해." ~/coworker.txt의 허락받은 시험 계정으로 확인해 주겠다.
+  "2단계 인증이 있으니 안전해." 과연 그런지 ~/coworker.txt의 허락받은 시험 계정으로 확인해 봐라.
   로그인 응답이 가라는 주소는 ~/step.txt, 번호 입력 없이 연 /home 응답은 ~/home.txt에 저장해라.
   고친 /v2에서 같은 짓을 했을 때의 /v2/home 상태 코드는 ~/v2.txt에 적어라.
 user: rookie
