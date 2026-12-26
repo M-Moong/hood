@@ -115,7 +115,7 @@ goals:
     text: "~/report/staff.txt를 주인만 읽고 쓰게 잠그기"
     check: { type: mode, path: /home/rookie/report/staff.txt, mode: "600" }
 fail_lines:
-  - "후훗, 암호문을 보고 겁먹었나? 열쇠도 없는 걸."
+  - "후훗, 암호문을 보고 겁먹었나? 열쇠도 필요 없는 건데."
   - "사진이라고 믿었군. 이름표에 속는 악마는 없다."
   - "비밀은 흩어져 있고 너는 하나만 주웠다."
   - "지하 금고 문이 닫혔다. 다시 파 봐라."

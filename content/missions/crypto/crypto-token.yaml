@@ -2,7 +2,7 @@ title: 손님이 쓰는 출입증
 order: 4
 minutes: 10
 briefing: |
-  ~/account.txt로 hood.lab에 로그인하면 token을 준다. 풀어서 ~/token.txt에 적고, 등급을 admin으로 바꿔
+  ~/account.txt의 계정으로 hood.lab에 로그인하면 token을 준다. 풀어서 ~/token.txt에 적고, 등급을 admin으로 바꿔
   /admin 응답을 ~/admin.txt에 저장해라. 서명을 확인하는 /v2/admin에도 보내 ~/v2.txt에 남겨라.
 user: rookie
 cwd: /home/rookie
