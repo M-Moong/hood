@@ -49,7 +49,11 @@ goals:
 mistakes:
   - { command: cat, arg: share/master.key, line: "Permission denied. 당연하지, 네 것이 아니니까." }
   - { command: cat, arg: master.key, line: "Permission denied. 당연하지, 네 것이 아니니까." }
-  - { command: echo, arg: share/plan.txt, line: "이름만 적으라고 했다. 폴더 경로까지 읊을 필요 없다." }
+  - {
+      command: echo,
+      arg: share/plan.txt,
+      line: "이름만 적으라고 했다. 폴더 경로까지 읊을 필요 없다.",
+    }
   - { command: echo, arg: diary.txt, line: "`rw-------`는 주인만 손댈 수 있다. '그 외' 칸을 봐라." }
   - { command: echo, arg: menu.txt, line: "`r--`는 읽기만 된다. 고치려면 `w`가 있어야지." }
 nudge: 글자 열 개를 못 읽어서 쩔쩔매는군. 힌트를 원하나?
